@@ -1,0 +1,165 @@
+{
+  "servers": {
+    "cli-bridge": {
+      "transport": "stdio",
+      "command": "${CODEMODE_ROOT}/../cli-bridge-rs",
+      "args": [],
+      "cwd": "${CODEMODE_ROOT}/../..",
+      "env": {
+        "PATH": "/home/celos/tools/parse-venv/bin:/home/celos/tools:/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.dsh-standalone/.home/.local/bin:${PATH}"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 20000,
+      "toolLoading": "eager",
+      "platforms": [
+        "linux",
+        "darwin"
+      ]
+    },
+    "craft-anything": {
+      "transport": "stdio",
+      "command": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli",
+      "args": [
+        "mcp"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/craft-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand",
+      "platforms": [
+        "linux",
+        "darwin"
+      ]
+    },
+    "api-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "dist/cli.js",
+        "mcp",
+        "--no-learn"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/api-anything",
+      "env": {
+        "API_ANYTHING_HOME": "${CODEMODE_ROOT}/../../.api-anything"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "rea": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "scripts/rea.mjs",
+        "mcp"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea",
+      "env": {
+        "GHIDRA_INSTALL_DIR": "/home/celos/tools/ghidra_12.2_PUBLIC",
+        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.7.1-all.jar"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand"
+    },
+    "rea-android": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "scripts/rea.mjs",
+        "mcp"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea-android",
+      "env": {
+        "GHIDRA_INSTALL_DIR": "/home/celos/tools/ghidra_12.2_PUBLIC",
+        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.7.1-all.jar"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 45000,
+      "toolLoading": "on-demand"
+    },
+    "webcrawl": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "dist/bin.js"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/webcrawl/packages/mcp",
+      "env": {
+        "WEBCRAWL_MODE": "local"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "rust-anything": {
+      "transport": "stdio",
+      "command": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rust-anything/rust-anything",
+      "args": [
+        "mcp"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rust-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 20000,
+      "toolLoading": "on-demand",
+      "platforms": [
+        "linux",
+        "darwin"
+      ]
+    },
+    "alterego": {
+      "transport": "stdio",
+      "command": "${PYTHON_BIN:-python3}",
+      "args": [
+        "${CODEMODE_ROOT}/../pc-agent-stdio.py"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../..",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 60000,
+      "toolLoading": "on-demand"
+    },
+    "superagent": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "superagent-bridge.mjs"
+      ],
+      "cwd": "${CODEMODE_ROOT}",
+      "env": {
+        "SUPERAGENT_BRIDGE_URL": "http://127.0.0.1:9401",
+        "SUPERAGENT_BRIDGE_TOKEN": "079aed00557f790a755c335fbef6992f9435207c44cb99be"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 20000,
+      "toolLoading": "eager"
+    },
+    "binbridge": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "binbridge.mjs"
+      ],
+      "cwd": "${CODEMODE_ROOT}",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 15000,
+      "toolLoading": "eager"
+    },
+    "skarn": {
+      "transport": "stdio",
+      "command": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/skarn/skarn",
+      "args": [
+        "serve"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/skarn",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    }
+  }
+}

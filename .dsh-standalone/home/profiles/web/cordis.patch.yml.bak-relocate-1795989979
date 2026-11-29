@@ -1,0 +1,278 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
+  config:
+    preference: dark
+# Two access modes only: Strict (read-only, every action asks) and Full access
+# (no sandbox, no prompts). The intermediate workspace-write preset and any
+# other configured entry are deliberately absent, so the selector offers these
+# two plus a non-selectable `custom` label when knobs match neither.
+- id: permission
+  name: "@deepseek-ai/dsh-permission-presets"
+  config:
+    presets:
+      strict:
+        sandbox: read-only
+        approval: ask
+        name: Strict
+        description: Reads only, and asks before every action that needs approval.
+      full:
+        sandbox: danger-full-access
+        approval: never
+        name: Full access
+        description: No sandbox and no approval prompts.
+    defaultPreset: full
+# The installer spawns `pnpm` from PATH, and this box has no pnpm there. Point
+# it at the corepack shim that already exists instead of installing one.
+- id: plugin-manager
+  name: "@deepseek-ai/dsh-plugin-manager"
+  config:
+    pnpmCommand: /home/celos/parrot-ai/node/bin/pnpm
+# dsh-superagent: this profile's own orchestrator state, separate from the
+# parrot-ai instance so the two never share one SQLite database.
+- id: dsh-superagent
+  name: dsh-superagent
+  config:
+    stateDir: /home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.dsh-standalone/home/state/superagent
+    bridgePort: 9401
+    bridgeToken: 079aed00557f790a755c335fbef6992f9435207c44cb99be
+  disabled: false
+# Mounted so this instance has the GitHub Source settings block the deployment
+# check needs. Its source stays disabled in settings, so the live watcher on
+# the parrot-ai instance (:3082) remains the only one polling GitHub.
+- id: dsh-superagent-github
+  name: dsh-superagent/github-watch
+  disabled: true
+- id: dsh-superagent-worker-preset
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    id: dsh-superagent-worker
+    name: dsh-superagent executor
+    description: Executor Sessions only, not for manual selection. Foreground
+      commands over 5 s move to the background; only execution tools are
+      mounted.
+    order: 90
+    plugins:
+      - id: persona
+        name: '@deepseek-ai/dsh-persona'
+        config:
+          prefix: You are a coding agent powered by the {{model}} model.
+      - id: agent-instructions
+        name: '@deepseek-ai/dsh-agent-instructions'
+        config:
+          maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
+      # A foreground command waits at most 5 s, then the shell tool moves it to a background job.
+      - id: shell
+        name: cordis:group
+        group: true
+        isolate:
+          shell: true
+        config:
+          - id: bash-sandbox
+            name: '@deepseek-ai/dsh-bash-sandbox'
+            disabled: !!js process.platform === 'win32'
+            config:
+              timeoutMs: 5000
+              maxTimeoutMs: 5000
+          - id: pwsh-sandbox
+            name: '@deepseek-ai/dsh-pwsh-sandbox'
+            disabled: !!js process.platform !== 'win32'
+            config:
+              timeoutMs: 5000
+              maxTimeoutMs: 5000
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+      - id: tool-fs
+        name: '@deepseek-ai/dsh-tool-fs'
+      - id: tool-fs-search
+        name: '@deepseek-ai/dsh-tool-fs-search'
+        config:
+          sampleOverCapGlobResults: false
+      # A wait for a job ends after 5 s too; the job's end wakes the worker with its result.
+      - id: tool-jobs
+        name: '@deepseek-ai/dsh-tool-jobs'
+        config:
+          waitTimeoutMs: 5000
+          maxWaitTimeoutMs: 5000
+      - id: skill-filesystem
+        name: '@deepseek-ai/dsh-skill-filesystem'
+      - id: tool-skill
+        name: '@deepseek-ai/dsh-tool-skill'
+      - id: compaction
+        name: cordis:group
+        group: true
+        isolate:
+          compaction: true
+          toolResultPruner: true
+        config:
+          - id: compaction-basic
+            name: '@deepseek-ai/dsh-compaction-basic'
+          - id: command-compact
+            name: '@deepseek-ai/dsh-command-compact'
+          - id: tool-result-pruner
+            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+            config:
+              thresholdChars: 8192
+              headChars: 4096
+              tailChars: 1024
+      - id: delegation
+        name: cordis:group
+        group: true
+        isolate:
+          workflowEngine: true
+        config:
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              modelSelection: true
+              modelDiscovery: true
+              agentPreset: standard
+      - id: tool-todo
+        name: '@deepseek-ai/dsh-tool-todo'
+        config:
+          allowParallelInProgress: true
+      - id: tool-web
+        name: '@deepseek-ai/dsh-tool-web'
+        config:
+          fetch: false
+          searchTimeoutMs: 60000
+# The agent preset of the main Session (ROUTER_PRESET in src/app/sessions.ts). The worker's 5-second shell and job waits, so a command or a wait does not hold back the next candidates, and
+# only what the main Session uses: no subagents, web, file search or writes, todo list, questions to a person, presenting,
+# plan mode, plugin manager, scheduling, goals or workflows. No persona: the main Session's prompt is complete, so it has
+# no other section.
+- id: dsh-superagent-router-preset
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    id: dsh-superagent-router
+    name: dsh-superagent main Session
+    description: The main Session only, not for manual selection. Foreground
+      commands and task waits over 5 s move to the background; only routing
+      tools are mounted.
+    order: 91
+    plugins:
+      - id: agent-instructions
+        name: '@deepseek-ai/dsh-agent-instructions'
+        config:
+          maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
+      - id: shell
+        name: cordis:group
+        group: true
+        isolate:
+          shell: true
+        config:
+          - id: bash-sandbox
+            name: '@deepseek-ai/dsh-bash-sandbox'
+            disabled: !!js process.platform === 'win32'
+            config:
+              timeoutMs: 5000
+              maxTimeoutMs: 5000
+          - id: pwsh-sandbox
+            name: '@deepseek-ai/dsh-pwsh-sandbox'
+            disabled: !!js process.platform !== 'win32'
+            config:
+              timeoutMs: 5000
+              maxTimeoutMs: 5000
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+      - id: tool-fs
+        name: '@deepseek-ai/dsh-tool-fs'
+        config:
+          write: false
+          edit: false
+      - id: tool-jobs
+        name: '@deepseek-ai/dsh-tool-jobs'
+        config:
+          waitTimeoutMs: 5000
+          maxWaitTimeoutMs: 5000
+      - id: skill-filesystem
+        name: '@deepseek-ai/dsh-skill-filesystem'
+      - id: tool-skill
+        name: '@deepseek-ai/dsh-tool-skill'
+      - id: compaction
+        name: cordis:group
+        group: true
+        isolate:
+          compaction: true
+          toolResultPruner: true
+        config:
+          - id: compaction-basic
+            name: '@deepseek-ai/dsh-compaction-basic'
+          - id: command-compact
+            name: '@deepseek-ai/dsh-command-compact'
+          - id: tool-result-pruner
+            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+            config:
+              thresholdChars: 8192
+              headChars: 4096
+              tailChars: 1024
+- id: mcp-client-codemode
+  disabled: false
+
+# --- subagent delegation repair (2026-11-29) -------------------------------
+# @deepseek-ai/dsh-web-app disables the built-in spawn delegation tool, leaving
+# only the claude-code and codex products as subagent providers. Both are
+# unauthenticated on this box (each CLI answers "Not logged in"), so every
+# delegation attempt died before producing output. Re-enable the in-process
+# spawn provider, which runs on this harness's own model credentials, and raise
+# the shared per-tree capacity from its default of 8 to 24.
+- id: subagent
+  name: '@deepseek-ai/dsh-subagent'
+  config:
+    maxActiveSubagents: 24
+    maxDepth: 1
+- id: tool-subagent-control
+  name: '@deepseek-ai/dsh-tool-subagent-control'
+  disabled: false
+- id: tool-subagent
+  name: '@deepseek-ai/dsh-tool-subagent'
+  config:
+    provider: spawn
+    toolName: subagent
+  disabled: false
+
+# --- product subagent pipelines (2026-11-29) -------------------------------
+# Neither product ships with credentials on this box. Both are routed at
+# DeepSeek's API using the key already in home/.credentials.yaml:
+#   claude-code -> https://api.deepseek.com/anthropic  (Anthropic Messages wire)
+#   codex       -> https://api.deepseek.com/v1         (OpenAI Responses wire,
+#                  configured in $HOME/.codex/config.toml)
+# The subprocess seam scrubs ambient credentials, so the key must be supplied
+# here explicitly rather than inherited from the parent environment.
+- id: subagent-claude-code
+  name: '@deepseek-ai/dsh-subagent-claude-code'
+  config:
+    model: deepseek-flash
+    env:
+      ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
+      ANTHROPIC_AUTH_TOKEN: sk-5315f21ed7304bf0a741b784d14a39be
+      ANTHROPIC_MODEL: deepseek-flash
+      ANTHROPIC_SMALL_FAST_MODEL: deepseek-flash
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '1048576'
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+- id: subagent-codex
+  name: '@deepseek-ai/dsh-subagent-codex'
+  config:
+    env:
+      DEEPSEEK_API_KEY: sk-5315f21ed7304bf0a741b784d14a39be

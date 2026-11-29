@@ -1,0 +1,50 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
+  config:
+    preference: dark
+# Two access modes only: Strict (read-only, every action asks) and Full access
+# (no sandbox, no prompts). The intermediate workspace-write preset and any
+# other configured entry are deliberately absent, so the selector offers these
+# two plus a non-selectable `custom` label when knobs match neither.
+- id: permission
+  name: "@deepseek-ai/dsh-permission-presets"
+  config:
+    presets:
+      strict:
+        sandbox: read-only
+        approval: ask
+        name: Strict
+        description: Reads only, and asks before every action that needs approval.
+      full:
+        sandbox: danger-full-access
+        approval: never
+        name: Full access
+        description: No sandbox and no approval prompts.
+    defaultPreset: full
+# The installer spawns `pnpm` from PATH, and this box has no pnpm there. Point
+# it at the corepack shim that already exists instead of installing one.
+- id: plugin-manager
+  name: "@deepseek-ai/dsh-plugin-manager"
+  config:
+    pnpmCommand: /home/celos/parrot-ai/node/bin/pnpm
+# dsh-superagent: this profile's own orchestrator state, separate from the
+# parrot-ai instance so the two never share one SQLite database.
+- id: dsh-superagent
+  name: dsh-superagent
+  config:
+    stateDir: /home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.dsh-standalone/home/state/superagent
+    bridgePort: 9401
+    bridgeToken: 079aed00557f790a755c335fbef6992f9435207c44cb99be
+  disabled: false
+# The live watcher already runs on the parrot-ai instance (:3082). Keep this
+# instance's watcher off so one GitHub event never gets two agents.
+- id: dsh-superagent-github
+  name: dsh-superagent/github-watch
+  disabled: true

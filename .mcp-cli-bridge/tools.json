@@ -1,0 +1,729 @@
+{
+  "tools": [
+    {
+      "name": "repo_status",
+      "description": "Show the manifest entry for one installed capability.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/caps.mjs",
+        "show",
+        "{{repo}}"
+      ],
+      "params": {
+        "repo": {
+          "description": "Repository directory name",
+          "required": true,
+          "enum": [
+            "anything-cli",
+            "anythingmcp",
+            "api-anything",
+            "CLI-Anything",
+            "craft-anything",
+            "deepseek-harness",
+            "dsh-rust-anything",
+            "dsh-superagent-prototype",
+            "mcp-anything",
+            "migrate-anything",
+            "parse-anything",
+            "RAG-Anything",
+            "rea",
+            "REA-ReverseEngineerAndroid",
+            "rust-anything",
+            "Understand-Anything",
+            "webcrawl-anything",
+            "alterego"
+          ]
+        }
+      }
+    },
+    {
+      "name": "repo_list",
+      "description": "List installed capabilities (each owns its runtime under the app).",
+      "command": [
+        "bash",
+        "-c",
+        "for d in .dsh-standalone/home/capabilities/*/; do [ -d \"$d\" ] && basename \"$d\"; done"
+      ],
+      "params": {}
+    },
+    {
+      "name": "parse_document",
+      "description": "Extract text or JSON from a document (pdf, docx, pptx, html, md, image).",
+      "command": [
+        "/home/celos/tools/parse-venv/bin/parse-anything",
+        "{{path}}",
+        "-f",
+        "{{format}}"
+      ],
+      "timeoutMs": 180000,
+      "params": {
+        "path": {
+          "description": "File path",
+          "required": true
+        },
+        "format": {
+          "description": "Output format",
+          "default": "json",
+          "enum": [
+            "json",
+            "content"
+          ]
+        }
+      }
+    },
+    {
+      "name": "rust_anything_analyze",
+      "description": "Ranked Rust migration plan for a repository.",
+      "command": [
+        ".dsh-standalone/home/capabilities/rust-anything/rust-anything",
+        "analyze",
+        "{{repo}}"
+      ],
+      "timeoutMs": 180000,
+      "params": {
+        "repo": {
+          "description": "Workspace-relative repo path",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "scan_ports",
+      "description": "Service/version port scan of a host with nmap.",
+      "command": [
+        "nmap",
+        "-sV",
+        "-Pn",
+        "-T4",
+        "-p",
+        "{{ports}}",
+        "{{target}}"
+      ],
+      "timeoutMs": 600000,
+      "timeout": 600000,
+      "params": {
+        "target": {
+          "description": "Host or IP to scan",
+          "required": true
+        },
+        "ports": {
+          "description": "Port list",
+          "default": "22,80,443,8080,8443"
+        }
+      }
+    },
+    {
+      "name": "fingerprint_web",
+      "description": "Identify web technologies and server versions with whatweb.",
+      "command": [
+        "whatweb",
+        "-q",
+        "--no-errors",
+        "{{url}}"
+      ],
+      "timeoutMs": 120000,
+      "params": {
+        "url": {
+          "description": "Target URL",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "scan_web_server",
+      "description": "Nikto web server misconfiguration scan.",
+      "command": [
+        "nikto",
+        "-h",
+        "{{url}}",
+        "-nointeractive",
+        "-maxtime",
+        "240s"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "url": {
+          "description": "Target URL",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "scan_templates",
+      "description": "Nuclei template scan (CVE/misconfig/exposure) using local templates.",
+      "command": [
+        "nuclei",
+        "-u",
+        "{{url}}",
+        "-silent",
+        "-severity",
+        "{{severity}}",
+        "-stats=false",
+        "-no-color"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "url": {
+          "description": "Target URL",
+          "required": true
+        },
+        "severity": {
+          "description": "Severity filter",
+          "default": "medium,high,critical"
+        }
+      }
+    },
+    {
+      "name": "fuzz_paths",
+      "description": "Content discovery with ffuf.",
+      "command": [
+        "ffuf",
+        "-u",
+        "{{url}}/FUZZ",
+        "-w",
+        "{{wordlist}}",
+        "-mc",
+        "200,204,301,302,307,401,403",
+        "-s"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "url": {
+          "description": "Base URL (no trailing slash)",
+          "required": true
+        },
+        "wordlist": {
+          "description": "Wordlist path",
+          "default": "/usr/share/seclists/Discovery/Web-Content/common.txt"
+        }
+      }
+    },
+    {
+      "name": "enum_paths",
+      "description": "Directory enumeration with gobuster.",
+      "command": [
+        "gobuster",
+        "dir",
+        "-u",
+        "{{url}}",
+        "-w",
+        "{{wordlist}}",
+        "-q",
+        "-t",
+        "20"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "url": {
+          "description": "Target URL",
+          "required": true
+        },
+        "wordlist": {
+          "description": "Wordlist path",
+          "default": "/usr/share/seclists/Discovery/Web-Content/common.txt"
+        }
+      }
+    },
+    {
+      "name": "scan_sqli",
+      "description": "SQL injection probe with sqlmap (safe defaults, batch mode).",
+      "command": [
+        "sqlmap",
+        "-u",
+        "{{url}}",
+        "--batch",
+        "--smart",
+        "--level",
+        "1",
+        "--risk",
+        "1"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "url": {
+          "description": "Target URL with parameters",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_generate",
+      "description": "Generate a new MCP server from a codebase or API spec (offline, no LLM).",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "generate",
+        "{{source}}",
+        "-o",
+        "{{out}}",
+        "--name",
+        "{{name}}",
+        "--no-llm"
+      ],
+      "timeoutMs": 900000,
+      "params": {
+        "source": {
+          "description": "Codebase path or API spec URL/file",
+          "required": true
+        },
+        "out": {
+          "description": "Output directory",
+          "required": true
+        },
+        "name": {
+          "description": "Server name",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_analyze",
+      "description": "Analyze a codebase or API spec for MCP tool surface (offline).",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "analyze",
+        "{{source}}",
+        "--no-llm"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "source": {
+          "description": "Codebase path or API spec",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_quick",
+      "description": "One-shot MCP server build from a spec URL, file or folder (offline).",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "quick",
+        "{{source}}",
+        "-o",
+        "{{out}}",
+        "--no-llm"
+      ],
+      "timeoutMs": 900000,
+      "params": {
+        "source": {
+          "description": "API spec URL, spec file or code folder",
+          "required": true
+        },
+        "out": {
+          "description": "Output directory",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_validate",
+      "description": "Validate a generated MCP server against its contract.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "validate",
+        "{{dir}}"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "dir": {
+          "description": "Generated server directory",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_eval",
+      "description": "Evaluate a running or on-disk MCP server's tool quality.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "eval",
+        "{{target}}",
+        "--format",
+        "text"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "target": {
+          "description": "Server folder, start command or http URL",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "cli_hub_list",
+      "description": "List installable CLIs in the CLI-Anything catalog.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/cli-hub",
+        "list"
+      ],
+      "timeoutMs": 120000,
+      "env": {
+        "HOME": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.homes/cli-hub"
+      },
+      "params": {}
+    },
+    {
+      "name": "cli_hub_info",
+      "description": "Show catalog details for one CLI-Anything CLI.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/cli-hub",
+        "info",
+        "{{name}}"
+      ],
+      "timeoutMs": 120000,
+      "env": {
+        "HOME": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.homes/cli-hub"
+      },
+      "params": {
+        "name": {
+          "description": "CLI name, e.g. blender or freecad",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "cli_hub_install",
+      "description": "Install a CLI-Anything harness by name.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/cli-hub",
+        "install",
+        "{{name}}"
+      ],
+      "timeoutMs": 600000,
+      "env": {
+        "HOME": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.homes/cli-hub"
+      },
+      "params": {
+        "name": {
+          "description": "CLI name to install",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "rust_bridge",
+      "description": "Scaffold a Rust crate with bindings for one migration unit.",
+      "command": [
+        ".dsh-standalone/home/capabilities/rust-anything/rust-anything",
+        "bridge",
+        "{{root}}",
+        "{{unit}}"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "root": {
+          "description": "Repository root",
+          "required": true
+        },
+        "unit": {
+          "description": "Migration unit id from analyze",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "rust_diff",
+      "description": "Replay recorded cases against the Rust module and report mismatches.",
+      "command": [
+        ".dsh-standalone/home/capabilities/rust-anything/rust-anything",
+        "diff",
+        "{{crate}}"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "crate": {
+          "description": "Crate folder made by bridge",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "rust_bench",
+      "description": "Time recorded cases on the original and on the Rust port.",
+      "command": [
+        ".dsh-standalone/home/capabilities/rust-anything/rust-anything",
+        "bench",
+        "{{crate}}"
+      ],
+      "timeoutMs": 900000,
+      "params": {
+        "crate": {
+          "description": "Crate folder made by bridge",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "rust_report",
+      "description": "Write REPORT.md and card.svg for a ported unit.",
+      "command": [
+        ".dsh-standalone/home/capabilities/rust-anything/rust-anything",
+        "report",
+        "{{crate}}"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "crate": {
+          "description": "Crate folder made by bridge",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "craft_doctor",
+      "description": "Check craft-anything install, engines, AI backends and MCP server.",
+      "command": [
+        ".dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli",
+        "doctor",
+        "--format",
+        "json"
+      ],
+      "timeoutMs": 180000,
+      "params": {}
+    },
+    {
+      "name": "craft_commands",
+      "description": "List every craft-anything tool as JSON.",
+      "command": [
+        ".dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli",
+        "commands",
+        "--format",
+        "json"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "craft_capabilities",
+      "description": "Report toolsets, tool availability and engines for this install.",
+      "command": [
+        ".dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli",
+        "capabilities",
+        "--format",
+        "json"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "craft_triage",
+      "description": "Open a file and run a first-pass triage.",
+      "command": [
+        ".dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli",
+        "triage",
+        "{{path}}",
+        "--format",
+        "json"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "path": {
+          "description": "File to triage",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "craft_report",
+      "description": "Write an investigation report (Markdown/HTML) from findings and evidence.",
+      "command": [
+        ".dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli",
+        "report",
+        "{{path}}",
+        "--format",
+        "md"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "path": {
+          "description": "Target path to open first",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "searx_search",
+      "description": "Search the web through the local SearXNG instance: free, keyless, private. Returns at most 8 results with title, url and a 200-char snippet.",
+      "command": [
+        "/home/celos/tools/searx_search.sh",
+        "{{query}}"
+      ],
+      "timeoutMs": 30000,
+      "params": {
+        "query": {
+          "description": "Search query",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "jadx_decompile",
+      "description": "Decompile an APK/DEX/JAR to Java sources with jadx. Writes sources under the output dir and returns jadx's log.",
+      "command": [
+        "jadx",
+        "-d",
+        "{{outdir}}",
+        "--no-res",
+        "{{path}}"
+      ],
+      "timeoutMs": 240000,
+      "params": {
+        "path": {
+          "description": "APK/DEX/JAR path",
+          "required": true
+        },
+        "outdir": {
+          "description": "Directory to write sources",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "img_convert",
+      "description": "Convert or resize an image with ImageMagick (e.g. PNG to JPEG, or resize to 800x600).",
+      "command": [
+        "convert",
+        "{{input}}",
+        "-resize",
+        "{{size}}",
+        "{{output}}"
+      ],
+      "timeoutMs": 60000,
+      "params": {
+        "input": {
+          "description": "Source image",
+          "required": true
+        },
+        "output": {
+          "description": "Destination image path",
+          "required": true
+        },
+        "size": {
+          "description": "Geometry like 800x600 or 50%",
+          "default": "100%"
+        }
+      }
+    },
+    {
+      "name": "doc_convert",
+      "description": "Convert a document (docx, odt, pptx, xlsx, html) to another format with LibreOffice headless, e.g. to pdf.",
+      "command": [
+        "soffice",
+        "--headless",
+        "--convert-to",
+        "{{format}}",
+        "--outdir",
+        "{{outdir}}",
+        "{{path}}"
+      ],
+      "timeoutMs": 180000,
+      "params": {
+        "path": {
+          "description": "Document path",
+          "required": true
+        },
+        "format": {
+          "description": "Target format, e.g. pdf",
+          "default": "pdf"
+        },
+        "outdir": {
+          "description": "Output directory",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "media_probe",
+      "description": "Inspect a media file with ffprobe: duration, codecs, resolution, streams (JSON).",
+      "command": [
+        "ffprobe",
+        "-v",
+        "error",
+        "-show_format",
+        "-show_streams",
+        "-of",
+        "json",
+        "{{path}}"
+      ],
+      "timeoutMs": 60000,
+      "params": {
+        "path": {
+          "description": "Media file path",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "caps_list",
+      "description": "List every capability the gateway can reach, with its launch command.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/caps.mjs",
+        "list"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "caps_verify",
+      "description": "Fail when the generated gateway configs have drifted from the manifest.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/caps.mjs",
+        "verify"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "caps_gen",
+      "description": "Regenerate upstreams.json, tools.json and binaries.json from the manifest.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/caps.mjs",
+        "gen"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "caps_doctor",
+      "description": "Resolve every upstream command and cwd; report each broken capability.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/caps.mjs",
+        "doctor"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "caps_matrix",
+      "description": "Print the upstream/wrapper/binary matrix for this app.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/caps.mjs",
+        "matrix"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "caps_show",
+      "description": "Show the manifest entry for one capability or wrapper by name.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/caps.mjs",
+        "show",
+        "{{name}}"
+      ],
+      "timeoutMs": 60000,
+      "params": {
+        "name": {
+          "description": "Capability or wrapper name",
+          "required": true
+        }
+      }
+    }
+  ]
+}

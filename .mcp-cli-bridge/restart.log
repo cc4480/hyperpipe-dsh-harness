@@ -1,0 +1,19 @@
+=== restart 2026-11-29T06:27:42-06:00 ===
+unit=app-deepai\x2dcode@c218dbc98eec4999b600c28310f99323.service
+env vars: 61
+Running as unit: deepai-code-app-1795955266.service; invocation ID: 6710297cdd1d49aba7ba986070a2d8ea
+app now:
+976586 /opt/DeepAI Code/deepai-code
+=== done ===
+=== restart 2026-11-29T06:33:06-06:00 ===
+unit=app-deepai\x2dcode@c218dbc98eec4999b600c28310f99323.service
+env vars: 61
+Running as unit: deepai-code-app-1795955590.service; invocation ID: 2c8e6dee28344e8db0f54c0e30696786
+app now:
+982182 /opt/DeepAI Code/deepai-code
+=== done ===
+=== restart 2026-11-29T06:39:39-06:00 ===
+Running as unit: deepai-code-app-1795955981.service; invocation ID: 42570c0ff3a349c09f6a79399e7c05ca
+app pid: 988475
+gateway: 
+=== done ===

@@ -1,0 +1,10 @@
+type Rec = Record<string, unknown>;
+export declare function formatSearch(res: Rec): string;
+export declare function formatScrape(res: Rec): string;
+export declare function formatMap(res: Rec): string;
+export declare function formatCrawl(res: Rec): string;
+export declare function formatRerank(res: Rec): string;
+export declare function formatCredits(res: Rec): string;
+export declare function formatTargets(res: Rec): string;
+export declare function formatMonitor(res: Rec): string;
+export {};

@@ -1,0 +1,547 @@
+{
+  "tools": [
+    {
+      "name": "repo_status",
+      "description": "Latest commit and branch of one cloned repo.",
+      "command": [
+        "git",
+        "-C",
+        "repos/{{repo}}",
+        "log",
+        "-1",
+        "--format=%h %s (%ci)"
+      ],
+      "params": {
+        "repo": {
+          "description": "Repository directory name",
+          "required": true,
+          "enum": [
+            "anything-cli",
+            "anythingmcp",
+            "api-anything",
+            "CLI-Anything",
+            "craft-anything",
+            "deepseek-harness",
+            "dsh-rust-anything",
+            "dsh-superagent-prototype",
+            "mcp-anything",
+            "migrate-anything",
+            "parse-anything",
+            "RAG-Anything",
+            "rea",
+            "REA-ReverseEngineerAndroid",
+            "rust-anything",
+            "Understand-Anything",
+            "webcrawl-anything",
+            "alterego"
+          ]
+        }
+      }
+    },
+    {
+      "name": "repo_list",
+      "description": "List cloned repositories in the workspace.",
+      "command": [
+        "bash",
+        "-c",
+        "for d in repos/*/; do [ -d \"$d.git\" ] && basename \"$d\"; done"
+      ],
+      "params": {}
+    },
+    {
+      "name": "parse_document",
+      "description": "Extract text or JSON from a document (pdf, docx, pptx, html, md, image).",
+      "command": [
+        "/home/celos/tools/parse-venv/bin/parse-anything",
+        "{{path}}",
+        "-f",
+        "{{format}}"
+      ],
+      "timeoutMs": 180000,
+      "params": {
+        "path": {
+          "description": "File path",
+          "required": true
+        },
+        "format": {
+          "description": "Output format",
+          "default": "json",
+          "enum": [
+            "json",
+            "content"
+          ]
+        }
+      }
+    },
+    {
+      "name": "rust_anything_analyze",
+      "description": "Ranked Rust migration plan for a repository.",
+      "command": [
+        "repos/rust-anything/target/release/rust-anything",
+        "analyze",
+        "{{repo}}"
+      ],
+      "timeoutMs": 180000,
+      "params": {
+        "repo": {
+          "description": "Workspace-relative repo path",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "scan_ports",
+      "description": "Service/version port scan of a host with nmap.",
+      "command": [
+        "nmap",
+        "-sV",
+        "-Pn",
+        "-T4",
+        "-p",
+        "{{ports}}",
+        "{{target}}"
+      ],
+      "timeoutMs": 600000,
+      "timeout": 600000,
+      "params": {
+        "target": {
+          "description": "Host or IP to scan",
+          "required": true
+        },
+        "ports": {
+          "description": "Port list",
+          "default": "22,80,443,8080,8443"
+        }
+      }
+    },
+    {
+      "name": "fingerprint_web",
+      "description": "Identify web technologies and server versions with whatweb.",
+      "command": [
+        "whatweb",
+        "-q",
+        "--no-errors",
+        "{{url}}"
+      ],
+      "timeoutMs": 120000,
+      "params": {
+        "url": {
+          "description": "Target URL",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "scan_web_server",
+      "description": "Nikto web server misconfiguration scan.",
+      "command": [
+        "nikto",
+        "-h",
+        "{{url}}",
+        "-nointeractive",
+        "-maxtime",
+        "240s"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "url": {
+          "description": "Target URL",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "scan_templates",
+      "description": "Nuclei template scan (CVE/misconfig/exposure) using local templates.",
+      "command": [
+        "nuclei",
+        "-u",
+        "{{url}}",
+        "-silent",
+        "-severity",
+        "{{severity}}",
+        "-stats=false",
+        "-no-color"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "url": {
+          "description": "Target URL",
+          "required": true
+        },
+        "severity": {
+          "description": "Severity filter",
+          "default": "medium,high,critical"
+        }
+      }
+    },
+    {
+      "name": "fuzz_paths",
+      "description": "Content discovery with ffuf.",
+      "command": [
+        "ffuf",
+        "-u",
+        "{{url}}/FUZZ",
+        "-w",
+        "{{wordlist}}",
+        "-mc",
+        "200,204,301,302,307,401,403",
+        "-s"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "url": {
+          "description": "Base URL (no trailing slash)",
+          "required": true
+        },
+        "wordlist": {
+          "description": "Wordlist path",
+          "default": "/usr/share/seclists/Discovery/Web-Content/common.txt"
+        }
+      }
+    },
+    {
+      "name": "enum_paths",
+      "description": "Directory enumeration with gobuster.",
+      "command": [
+        "gobuster",
+        "dir",
+        "-u",
+        "{{url}}",
+        "-w",
+        "{{wordlist}}",
+        "-q",
+        "-t",
+        "20"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "url": {
+          "description": "Target URL",
+          "required": true
+        },
+        "wordlist": {
+          "description": "Wordlist path",
+          "default": "/usr/share/seclists/Discovery/Web-Content/common.txt"
+        }
+      }
+    },
+    {
+      "name": "scan_sqli",
+      "description": "SQL injection probe with sqlmap (safe defaults, batch mode).",
+      "command": [
+        "sqlmap",
+        "-u",
+        "{{url}}",
+        "--batch",
+        "--smart",
+        "--level",
+        "1",
+        "--risk",
+        "1"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "url": {
+          "description": "Target URL with parameters",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_generate",
+      "description": "Generate a new MCP server from a codebase or API spec (offline, no LLM).",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "generate",
+        "{{source}}",
+        "-o",
+        "{{out}}",
+        "--name",
+        "{{name}}",
+        "--no-llm"
+      ],
+      "timeoutMs": 900000,
+      "params": {
+        "source": {
+          "description": "Codebase path or API spec URL/file",
+          "required": true
+        },
+        "out": {
+          "description": "Output directory",
+          "required": true
+        },
+        "name": {
+          "description": "Server name",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_analyze",
+      "description": "Analyze a codebase or API spec for MCP tool surface (offline).",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "analyze",
+        "{{source}}",
+        "--no-llm"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "source": {
+          "description": "Codebase path or API spec",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_quick",
+      "description": "One-shot MCP server build from a spec URL, file or folder (offline).",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "quick",
+        "{{source}}",
+        "-o",
+        "{{out}}",
+        "--no-llm"
+      ],
+      "timeoutMs": 900000,
+      "params": {
+        "source": {
+          "description": "API spec URL, spec file or code folder",
+          "required": true
+        },
+        "out": {
+          "description": "Output directory",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_validate",
+      "description": "Validate a generated MCP server against its contract.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "validate",
+        "{{dir}}"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "dir": {
+          "description": "Generated server directory",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "mcp_eval",
+      "description": "Evaluate a running or on-disk MCP server's tool quality.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/mcp-anything",
+        "eval",
+        "{{target}}",
+        "--format",
+        "text"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "target": {
+          "description": "Server folder, start command or http URL",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "cli_hub_list",
+      "description": "List installable CLIs in the CLI-Anything catalog.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/cli-hub",
+        "list"
+      ],
+      "timeoutMs": 120000,
+      "env": {
+        "HOME": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.homes/cli-hub"
+      },
+      "params": {}
+    },
+    {
+      "name": "cli_hub_info",
+      "description": "Show catalog details for one CLI-Anything CLI.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/cli-hub",
+        "info",
+        "{{name}}"
+      ],
+      "timeoutMs": 120000,
+      "env": {
+        "HOME": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.homes/cli-hub"
+      },
+      "params": {
+        "name": {
+          "description": "CLI name, e.g. blender or freecad",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "cli_hub_install",
+      "description": "Install a CLI-Anything harness by name.",
+      "command": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.venv-tools/bin/cli-hub",
+        "install",
+        "{{name}}"
+      ],
+      "timeoutMs": 600000,
+      "env": {
+        "HOME": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.homes/cli-hub"
+      },
+      "params": {
+        "name": {
+          "description": "CLI name to install",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "rust_bridge",
+      "description": "Scaffold a Rust crate with bindings for one migration unit.",
+      "command": [
+        "repos/rust-anything/target/release/rust-anything",
+        "bridge",
+        "{{root}}",
+        "{{unit}}"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "root": {
+          "description": "Repository root",
+          "required": true
+        },
+        "unit": {
+          "description": "Migration unit id from analyze",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "rust_diff",
+      "description": "Replay recorded cases against the Rust module and report mismatches.",
+      "command": [
+        "repos/rust-anything/target/release/rust-anything",
+        "diff",
+        "{{crate}}"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "crate": {
+          "description": "Crate folder made by bridge",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "rust_bench",
+      "description": "Time recorded cases on the original and on the Rust port.",
+      "command": [
+        "repos/rust-anything/target/release/rust-anything",
+        "bench",
+        "{{crate}}"
+      ],
+      "timeoutMs": 900000,
+      "params": {
+        "crate": {
+          "description": "Crate folder made by bridge",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "rust_report",
+      "description": "Write REPORT.md and card.svg for a ported unit.",
+      "command": [
+        "repos/rust-anything/target/release/rust-anything",
+        "report",
+        "{{crate}}"
+      ],
+      "timeoutMs": 300000,
+      "params": {
+        "crate": {
+          "description": "Crate folder made by bridge",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "craft_doctor",
+      "description": "Check craft-anything install, engines, AI backends and MCP server.",
+      "command": [
+        "repos/craft-anything/target/release/craft-anything-cli",
+        "doctor",
+        "--format",
+        "json"
+      ],
+      "timeoutMs": 180000,
+      "params": {}
+    },
+    {
+      "name": "craft_commands",
+      "description": "List every craft-anything tool as JSON.",
+      "command": [
+        "repos/craft-anything/target/release/craft-anything-cli",
+        "commands",
+        "--format",
+        "json"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "craft_capabilities",
+      "description": "Report toolsets, tool availability and engines for this install.",
+      "command": [
+        "repos/craft-anything/target/release/craft-anything-cli",
+        "capabilities",
+        "--format",
+        "json"
+      ],
+      "timeoutMs": 120000,
+      "params": {}
+    },
+    {
+      "name": "craft_triage",
+      "description": "Open a file and run a first-pass triage.",
+      "command": [
+        "repos/craft-anything/target/release/craft-anything-cli",
+        "triage",
+        "{{path}}",
+        "--format",
+        "json"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "path": {
+          "description": "File to triage",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "craft_report",
+      "description": "Write an investigation report (Markdown/HTML) from findings and evidence.",
+      "command": [
+        "repos/craft-anything/target/release/craft-anything-cli",
+        "report",
+        "{{path}}",
+        "--format",
+        "md"
+      ],
+      "timeoutMs": 600000,
+      "params": {
+        "path": {
+          "description": "Target path to open first",
+          "required": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "unit": {
+    "name": "workspace",
+    "version": 2
+  },
+  "global": {
+    "initialized": true,
+    "workspaceIds": [
+      "5aa65ac3-2d2c-45ab-81be-ae51e12a45c4",
+      "9c7ada56-e519-4b6c-bcfa-8a52a170cd28",
+      "e4c81399-99f9-4fe8-b5c4-369565c664aa"
+    ],
+    "archivedSessionIds": [],
+    "pinnedSessionIds": []
+  },
+  "tables": {
+    "workspaces": {
+      "e4c81399-99f9-4fe8-b5c4-369565c664aa": {
+        "path": "/home/celos/Desktop",
+        "title": "Desktop",
+        "sessionIds": [
+          "session-2b6f067c-bcc1-4ca4-9116-76fd88a4fa9e",
+          "session-a78fabc9-c9d4-4766-b0dd-3ca7691046f1",
+          "session-5a12e8b4-8fb9-4d94-8dc0-a8f814504bc4"
+        ],
+        "createdAt": "2026-11-29T12:48:09.189Z",
+        "updatedAt": "2026-11-29T14:23:36.130Z"
+      },
+      "9c7ada56-e519-4b6c-bcfa-8a52a170cd28": {
+        "path": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.dsh-standalone/home/state/superagent",
+        "title": "superagent",
+        "sessionIds": [
+          "session-2afb7e5b-01ac-4851-86cc-d2337867519d",
+          "session-ce7d9138-01f2-4046-9cd9-005d08d47159"
+        ],
+        "createdAt": "2026-11-29T14:09:19.085Z",
+        "updatedAt": "2026-11-29T21:15:17.190Z"
+      },
+      "5aa65ac3-2d2c-45ab-81be-ae51e12a45c4": {
+        "path": "/home/celos/anything-suite",
+        "title": "anything-suite",
+        "sessionIds": [
+          "session-d8a13522-8413-4ff8-8c19-d654151ee2f5",
+          "session-73f67ac4-fef4-47c2-a832-2432b1b87b84"
+        ],
+        "createdAt": "2026-11-29T14:55:26.737Z",
+        "updatedAt": "2026-11-29T18:01:39.924Z"
+      }
+    }
+  }
+}

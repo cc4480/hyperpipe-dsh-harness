@@ -1,0 +1,81 @@
+{
+  "servers": {
+    "cli-bridge": {
+      "transport": "stdio",
+      "command": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.mcp-cli-bridge/cli-bridge-rs",
+      "args": [],
+      "cwd": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 20000,
+      "toolLoading": "eager"
+    },
+    "craft-anything": {
+      "transport": "stdio",
+      "command": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/repos/craft-anything/target/release/craft-anything-cli",
+      "args": [
+        "mcp"
+      ],
+      "cwd": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/repos/craft-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand"
+    },
+    "api-anything": {
+      "transport": "stdio",
+      "command": "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+      "args": [
+        "dist/cli.js",
+        "mcp",
+        "--no-learn"
+      ],
+      "cwd": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/repos/api-anything",
+      "env": {
+        "API_ANYTHING_HOME": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.api-anything"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "rea": {
+      "transport": "stdio",
+      "command": "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+      "args": [
+        "scripts/rea.mjs",
+        "mcp"
+      ],
+      "cwd": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/repos/rea",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand"
+    },
+    "webcrawl": {
+      "transport": "stdio",
+      "command": "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+      "args": [
+        "dist/bin.js"
+      ],
+      "cwd": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/repos/webcrawl-anything/packages/mcp",
+      "env": {
+        "WEBCRAWL_MODE": "local"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "alterego": {
+      "transport": "stdio",
+      "command": "python3",
+      "args": [
+        "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.mcp-cli-bridge/pc-agent-stdio.py"
+      ],
+      "cwd": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 60000,
+      "toolLoading": "on-demand"
+    }
+  }
+}

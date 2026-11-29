@@ -1,0 +1,15 @@
+=== full restart 2026-11-29T15:12:48-06:00 ===
+[1] stop web ui
+[2] stop subprocess scopes
+[3] kill harness + gateway
+[4] stop app unit and procs
+remaining: 1
+[5] relaunch app
+Failed to start app-deepai\x2dcode@5d2285b495c646c4be9752d61fa9ef0c.service: Unit app-deepai\x2dcode@5d2285b495c646c4be9752d61fa9ef0c.service not found.
+unit start failed, falling back to direct launch
+Running as unit: deepai-code-manual-1795986775.service; invocation ID: 15f77f2fbac84bf1b9221167b606d25a
+app pid: 7127
+[6] start web ui
+web: active
+http: 401
+=== done ===

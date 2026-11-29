@@ -1,0 +1,24 @@
+# Home-level user layer: applied after every bundle and profile layer.
+# One MCP plugin instance that fronts every repo server (code mode).
+
+- insert:
+    - id: mcp-client-codemode
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        transport: stdio
+        serverName: codemode
+        command: /home/celos/.nvm/versions/node/v22.23.5/bin/node
+        args:
+          - server.js
+        cwd: /home/celos/super-anything/.mcp-cli-bridge/codemode
+        env:
+          CODEMODE_CONFIG: /home/celos/super-anything/.mcp-cli-bridge/codemode/upstreams.json
+          CODEMODE_CATALOG: /home/celos/super-anything/.mcp-cli-bridge/codemode/.catalog.json
+          # mcp_generate and scan_web_server run 12-60s; the 60s default killed
+          # programs that were one slow call away from finishing.
+          CODEMODE_EXEC_TIMEOUT_MS: "300000"
+        # Ghidra-backed rea calls run 60-130s; the 60s SDK default cut them off
+        # before the gateway could answer.
+        toolCallTimeoutMs: 300000
+        startupTimeoutMs: 60000
+        toolLoading: eager

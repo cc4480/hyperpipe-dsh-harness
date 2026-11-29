@@ -1,0 +1,84 @@
+{
+  "at": "2026-11-29T22:06:42.405Z",
+  "catalog": {
+    "tools": 633,
+    "servers": 11,
+    "file": {
+      "path": "/home/celos/super-anything/.mcp-cli-bridge/codemode/.catalog.json",
+      "mtime": "2026-11-29T21:57:59.519Z",
+      "bytes": 1125674
+    },
+    "stale": false
+  },
+  "configured": 11,
+  "config": {
+    "path": "/home/celos/super-anything/.mcp-cli-bridge/codemode/upstreams.json",
+    "mtime": "2026-11-29T21:57:42.499Z",
+    "bytes": 4641
+  },
+  "reloadedThisCall": false,
+  "upstreams": {
+    "cli-bridge": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "craft-anything": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "api-anything": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "rea": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "rea-android": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "webcrawl": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "rust-anything": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "alterego": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "superagent": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "binbridge": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "skarn": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    }
+  },
+  "limits": {
+    "execTimeoutMs": 300000,
+    "callTimeoutMs": 300000,
+    "connectAttempts": 3,
+    "idleMs": 600000,
+    "maxResultChars": 8192
+  }
+}

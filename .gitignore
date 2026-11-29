@@ -1,0 +1,13 @@
+# runtime and bulk: regenerated or already on disk, not versioned
+.dsh-standalone/node_modules/
+**/node_modules/
+.dsh-standalone/home/sessions/
+.dsh-standalone/home/state/
+.dsh-standalone/home/storages/session_projcache/
+.dsh-standalone/.home/
+.mcp-cli-bridge/codemode/.catalog.json
+.mcp-cli-bridge/codemode/*.png
+.mcp-cli-bridge/*.png
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
