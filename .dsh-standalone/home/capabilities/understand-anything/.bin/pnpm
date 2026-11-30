@@ -1,0 +1,5 @@
+#!/bin/sh
+# Destination-local pnpm 10.6.2 shim. No system-wide corepack/pnpm changes.
+COREPACK_HOME="/home/celos/super-anything/.dsh-standalone/home/capabilities/understand-anything/.corepack"
+export COREPACK_HOME
+exec corepack pnpm@10.6.2 "$@"

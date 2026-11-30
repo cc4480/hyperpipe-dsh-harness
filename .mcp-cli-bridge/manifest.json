@@ -192,6 +192,18 @@
       "enabled": true,
       "startupTimeoutMs": 15000,
       "toolLoading": "eager"
+    },
+    "understand-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything/understand-anything-plugin/packages/mcp/bin/understand-anything-mcp.mjs"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 60000,
+      "toolLoading": "on-demand"
     }
   },
   "wrappers": [
@@ -1491,7 +1503,7 @@
         "anythingmcp"
       ],
       "notes": [
-        "Five CLI wrappers pointed at a stale scratch venv (~/.deepai-code/.../.venv-tools) \u2014 confirm the binary exists before relying on it.",
+        "Five CLI wrappers pointed at a stale scratch venv (~/.deepai-code/.../.venv-tools) — confirm the binary exists before relying on it.",
         "Generation is offline (--no-llm) in this install."
       ],
       "docs": "/home/celos/anything-suite/mcp-anything/README.md",
@@ -1767,17 +1779,22 @@
       }
     },
     "Understand-Anything": {
-      "upstream": null,
+      "upstream": "understand-anything",
       "domain": "code-understanding",
-      "skill": null,
-      "wired": false,
+      "skill": "cap-understand-anything",
+      "wired": true,
       "when_to_use": "Serve an existing codebase knowledge graph (status, search, explain, diff, onboard, dashboard).",
       "when_not": "Generating the graph itself (that is an LLM ingestion pipeline, not the MCP server).",
-      "entry_tools": [],
+      "entry_tools": [
+        "understand_status",
+        "understand_search",
+        "understand_explain"
+      ],
       "overlaps": [],
       "notes": [
-        "6 MCP tools; not wired. Needs pnpm install + core build before it can run.",
-        "Read-only with respect to analysis."
+        "6 MCP tools; reads an existing .ua/knowledge-graph.json.",
+        "Does not generate graphs: without one every call returns a clean isError.",
+        "Built here: pnpm 10.6.2 via corepack, ~687 MB node_modules."
       ],
       "docs": "/home/celos/anything-suite/Understand-Anything/understand-anything-plugin/packages/mcp/README.md"
     },

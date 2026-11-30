@@ -190,6 +190,18 @@
       "enabled": true,
       "startupTimeoutMs": 15000,
       "toolLoading": "eager"
+    },
+    "understand-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything/understand-anything-plugin/packages/mcp/bin/understand-anything-mcp.mjs"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 60000,
+      "toolLoading": "on-demand"
     }
   }
 }

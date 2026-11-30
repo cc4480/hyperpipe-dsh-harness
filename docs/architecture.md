@@ -53,10 +53,19 @@ trade: a small fixed surface, discovery on demand.
 ```sh
 cd .mcp-cli-bridge
 node caps.mjs gen && node caps.mjs verify && node caps.mjs doctor
-node caps.mjs map && node caps.mjs docs
 ```
 
-Then refresh the gateway. A binary costs one entry in
+Refresh the gateway **before** generating the map and docs. Both are computed from
+the live catalog, so running them first bakes a stale tool count into
+`capability-map.json` and `map --check` then fails on a configuration that is
+actually correct:
+
+```sh
+node caps.mjs map && node caps.mjs docs
+node caps.mjs map --check && node caps.mjs docs --check
+```
+
+A binary costs one entry in
 `repos/binary-anything/binaries.json`; an app costs one `guidance` block.
 
 ---

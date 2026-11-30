@@ -15,6 +15,7 @@ recipes, rules and gates.
 | [`superagent`](superagent.md) | 14 | agent-orchestration | `orchestrator_read` | `cap-superagent` |
 | [`webcrawl-anything`](webcrawl-anything.md) | 10 | web-research | `web_search` | `cap-webcrawl-anything` |
 | [`api-anything`](api-anything.md) | 9 | api-learning | `list_sites` | `cap-api-anything` |
+| [`Understand-Anything`](Understand-Anything.md) | 6 | code-understanding | `understand_status` | `cap-understand-anything` |
 | [`autonomy-anything`](autonomy-anything.md) | 6 | autonomy-loop | `autonomy_status` | `cap-autonomy-anything` |
 | [`mcp-anything`](mcp-anything.md) | 5 | mcp-building | `mcp_analyze` | `cap-mcp-anything` |
 | [`binary-anything`](binary-anything.md) | 4 | binary-execution | `binary_list` | `cap-binary-anything` |

@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-30T05:17:00.646Z",
+  "generatedAt": "2026-11-30T07:18:48.755Z",
   "totals": {
-    "entries": 643,
-    "unique": 524,
-    "apps": 15
+    "entries": 649,
+    "unique": 530,
+    "apps": 16
   },
   "apps": {
     "rea": {
@@ -1559,6 +1559,45 @@
       ],
       "unique_count": 14
     },
+    "Understand-Anything": {
+      "upstream": "understand-anything",
+      "domain": "code-understanding",
+      "skill": "cap-understand-anything",
+      "wired": true,
+      "when_to_use": "Serve an existing codebase knowledge graph (status, search, explain, diff, onboard, dashboard).",
+      "when_not": "Generating the graph itself (that is an LLM ingestion pipeline, not the MCP server).",
+      "entry_tools": [
+        {
+          "name": "understand_status",
+          "description": "Check whether a knowledge graph exists for a project, show its metadata (name, description, languages, frameworks, analyzed commit), node/edge counts, and wheth"
+        },
+        {
+          "name": "understand_search",
+          "description": "Search the project's knowledge graph for components relevant to a query (names, summaries, tags), expanded to 1-hop neighbours with layers and relationships"
+        },
+        {
+          "name": "understand_explain",
+          "description": "Deep-dive on one component: a file path ('src/auth.ts') or a specific function ('src/auth.ts:login')"
+        }
+      ],
+      "overlaps": [],
+      "notes": [
+        "6 MCP tools; reads an existing .ua/knowledge-graph.json.",
+        "Does not generate graphs: without one every call returns a clean isError.",
+        "Built here: pnpm 10.6.2 via corepack, ~687 MB node_modules."
+      ],
+      "docs": "/home/celos/anything-suite/Understand-Anything/understand-anything-plugin/packages/mcp/README.md",
+      "tool_count": 6,
+      "tools": [
+        "understand_status",
+        "understand_search",
+        "understand_explain",
+        "understand_diff",
+        "understand_onboard",
+        "understand_dashboard"
+      ],
+      "unique_count": 6
+    },
     "binary-anything": {
       "upstream": "binary-anything",
       "domain": "binary-execution",
@@ -1729,21 +1768,6 @@
     }
   },
   "unwired": {
-    "Understand-Anything": {
-      "upstream": null,
-      "domain": "code-understanding",
-      "skill": null,
-      "wired": false,
-      "when_to_use": "Serve an existing codebase knowledge graph (status, search, explain, diff, onboard, dashboard).",
-      "when_not": "Generating the graph itself (that is an LLM ingestion pipeline, not the MCP server).",
-      "entry_tools": [],
-      "overlaps": [],
-      "notes": [
-        "6 MCP tools; not wired. Needs pnpm install + core build before it can run.",
-        "Read-only with respect to analysis."
-      ],
-      "docs": "/home/celos/anything-suite/Understand-Anything/understand-anything-plugin/packages/mcp/README.md"
-    },
     "dsh-rust-anything": {
       "upstream": null,
       "domain": "rust-migration",

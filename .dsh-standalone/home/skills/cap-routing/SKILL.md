@@ -20,6 +20,7 @@ description: 'Pick the right capability for a request. Maps user phrases ("rust 
 | "binbridge", "run nmap", "run jadx", "run one of the whitelisted binaries" | binbridge | `cap-binbridge` | `list_binaries` |
 | "skarn", "find a tool by name", "read tool schema" | skarn | `cap-skarn` | `search` |
 | "superagent", "orchestrator status", "steer the loop" | superagent | `cap-superagent` | `orchestrator_read` |
+| code understanding | Understand-Anything | `cap-understand-anything` | `understand_status` |
 | "binary anything", "run this binary", "use the cli directly", "codemode binary" | binary-anything | `cap-binary-anything` | `binary_list` |
 | "autonomy", "run the loop", "queue this and let it run", "work autonomously" | autonomy-anything | `cap-autonomy-anything` | `autonomy_status` |
 
