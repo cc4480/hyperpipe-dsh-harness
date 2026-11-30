@@ -25,6 +25,7 @@ Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that 
 | `.dsh-standalone/home/skills/cap-*` | one skill per app: trigger phrases, ordered playbook, gates |
 | `.dsh-standalone/home/skills/dsh-ops` | operating knowledge for this install |
 | [`docs/`](docs/index.md) | quickstart, per-app pages, use cases, architecture, autonomy |
+| [`site/`](site/index.html) | landing page: hero, apps grid, how it works, brand palette |
 
 ## Apps
 
