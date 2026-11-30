@@ -25,3 +25,5 @@
 .dsh-standalone/home/llm-deepseek/
 .dsh-standalone/home/profiles/*/.plugin-manager/
 .dsh-standalone/home/profiles/*/created-plugins/
+.mcp-cli-bridge/codemode/.calls.jsonl
+.mcp-cli-bridge/codemode/.status.json
