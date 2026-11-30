@@ -197,7 +197,7 @@
       "args": [
         "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything/understand-anything-plugin/packages/mcp/bin/understand-anything-mcp.mjs"
       ],
-      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything",
+      "cwd": "${CODEMODE_ROOT}/../..",
       "env": {},
       "enabled": true,
       "startupTimeoutMs": 60000,

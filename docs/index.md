@@ -3,7 +3,7 @@
 # Anything
 
 **The open-source capability layer for agents.**
-642 tools · 15 apps · one call.
+650 tools · 16 apps · one call.
 
 Anything puts a code-mode gateway in front of every capability an agent needs:
 reverse engineering, Rust migration, clean-room rebuilds, web research, document
@@ -24,9 +24,9 @@ gates that must pass. The gateway routes; the playbook directs.
 
 | area | what it is |
 |---|---|
-| 15 apps | rea, rea-android, craft-anything, rust-anything, webcrawl, api-anything, parse-anything, mcp-anything, CLI-Anything, alterego, binary-anything, autonomy-anything, superagent, skarn, binbridge |
-| 642 tools | exposed through one gateway, discovered on demand |
-| 16 skills | one `cap-*` per app plus `cap-routing` |
+| 16 apps | rea, rea-android, craft-anything, rust-anything, webcrawl, api-anything, parse-anything, mcp-anything, CLI-Anything, alterego, binary-anything, autonomy-anything, superagent, skarn, binbridge, understand-anything |
+| 650 tools | exposed through one gateway, discovered on demand |
+| 17 skills | one `cap-*` per app plus `cap-routing` |
 | autonomy | superagent tickets + the autonomy-anything goal queue |
 | self-healing | generated configs, drift checks, health loop |
 
@@ -38,7 +38,7 @@ gates that must pass. The gateway routes; the playbook directs.
 4. [Architecture](architecture.md) — how the gateway, manifest and skills fit.
 5. [Autonomy](autonomy.md) — the ticket loop and its safety gate.
 
-## The tools come from 17 upstream repos
+## The tools come from 14 upstream repos
 
 This repository is **separate from the projects it drives** (`~/anything-suite/`).
 Their licenses stay theirs; this repo owns the gateway configuration, the three

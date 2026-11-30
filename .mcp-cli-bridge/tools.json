@@ -724,6 +724,16 @@
           "required": true
         }
       }
+    },
+    {
+      "name": "understand_build_graph",
+      "description": "Rebuild this app's own knowledge graph (.ua/knowledge-graph.json) from the current tree, then understand-anything serves it. Deterministic; no LLM tokens.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/understand/build-graph.mjs"
+      ],
+      "params": {},
+      "timeoutMs": 120000
     }
   ]
 }

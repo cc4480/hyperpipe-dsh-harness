@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-30T07:18:48.755Z",
+  "generatedAt": "2026-11-30T07:28:13.783Z",
   "totals": {
-    "entries": 649,
-    "unique": 530,
+    "entries": 650,
+    "unique": 531,
     "apps": 16
   },
   "apps": {
@@ -1389,7 +1389,7 @@
         },
         {
           "name": "binary_help",
-          "description": "Run the binary's help argv and return its output (capped)"
+          "description": "Show a binary's own help text (truncated)"
         },
         {
           "name": "run_binary",
@@ -1564,8 +1564,8 @@
       "domain": "code-understanding",
       "skill": "cap-understand-anything",
       "wired": true,
-      "when_to_use": "Serve an existing codebase knowledge graph (status, search, explain, diff, onboard, dashboard).",
-      "when_not": "Generating the graph itself (that is an LLM ingestion pipeline, not the MCP server).",
+      "when_to_use": "Query a codebase knowledge graph — this app's own .ua/knowledge-graph.json by default, or any project via projectPath (status, search, explain, diff, onboard, dashboard).",
+      "when_not": "Editing code or generating the semantic analysis: the MCP server is read-only. This app's graph is rebuilt by the deterministic builder, not by an LLM.",
       "entry_tools": [
         {
           "name": "understand_status",
@@ -1578,15 +1578,51 @@
         {
           "name": "understand_explain",
           "description": "Deep-dive on one component: a file path ('src/auth.ts') or a specific function ('src/auth.ts:login')"
+        },
+        {
+          "name": "understand_onboard",
+          "description": "Generate a standalone markdown onboarding guide from the knowledge graph: project overview, architectural layers, key concepts, guided tour, file map, and compl"
         }
       ],
       "overlaps": [],
       "notes": [
-        "6 MCP tools; reads an existing .ua/knowledge-graph.json.",
-        "Does not generate graphs: without one every call returns a clean isError.",
-        "Built here: pnpm 10.6.2 via corepack, ~687 MB node_modules."
+        "6 read-only MCP tools; the default project is this app, whose graph lives at .ua/knowledge-graph.json.",
+        "Rebuild the app graph with cli-bridge.understand_build_graph, or node .mcp-cli-bridge/understand/build-graph.mjs.",
+        "The builder is deterministic (tree-sitter structure + doc heuristics) and spends no LLM tokens; re-run it after code changes.",
+        "Pass projectPath to query any other project; a project without .ua/knowledge-graph.json returns a clean isError.",
+        "Engine built from the capability clone with pnpm 10.6.2 via corepack (~687 MB node_modules)."
       ],
-      "docs": "/home/celos/anything-suite/Understand-Anything/understand-anything-plugin/packages/mcp/README.md",
+      "docs": "/home/celos/super-anything/.dsh-standalone/home/capabilities/understand-anything/understand-anything-plugin/packages/mcp/README.md",
+      "playbook": {
+        "triggers": [
+          "understand this codebase",
+          "knowledge graph",
+          "explain this project",
+          "onboard me"
+        ],
+        "steps": [
+          {
+            "tool": "understand_status",
+            "do": "confirm the graph exists and is fresh"
+          },
+          {
+            "tool": "understand_search",
+            "do": "find the components relevant to the question"
+          },
+          {
+            "tool": "understand_explain",
+            "do": "deep-dive one file or file:function"
+          },
+          {
+            "tool": "understand_onboard",
+            "do": "read the guided tour for a new project"
+          }
+        ],
+        "gates": [
+          "Read-only: never invent graph contents; if status reports no graph, say so and offer the rebuild.",
+          "Pass projectPath when the target is not this app; the default is the server cwd (app root)."
+        ]
+      },
       "tool_count": 6,
       "tools": [
         "understand_status",
@@ -1612,7 +1648,7 @@
         },
         {
           "name": "binary_help",
-          "description": "Run the binary's help argv and return its output (capped)"
+          "description": "Show a binary's own help text (truncated)"
         },
         {
           "name": "binary_run",

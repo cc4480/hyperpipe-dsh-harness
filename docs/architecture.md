@@ -12,7 +12,7 @@ manifest.json ──gen──> upstreams.json / tools.json / binaries.json
       │                 search · describe · execute
       │                        │
       │                        ▼
-      │            15 apps / 642 tools
+      │            16 apps / 650 tools
       │
       └──map/docs──> capability-map.json + cap-* skills + docs/apps
 ```

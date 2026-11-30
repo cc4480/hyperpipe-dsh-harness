@@ -20,7 +20,7 @@ Generated from the 19 clones under the original scratch project; the app no long
 | parse-anything | exposed | `parse_document` wrapper | deterministic PDF/DOCX/PPTX/XLSX text |
 | mcp-anything | exposed | `mcp_*` wrappers | generate / analyse / grade MCP servers |
 | CLI-Anything | exposed | `cli_hub_*` wrappers | per-application CLI harnesses, installed on demand |
-| Understand-Anything | exposed | `understand-anything` upstream | read-only knowledge-graph queries |
+| Understand-Anything | exposed | `understand-anything` upstream | read-only knowledge-graph queries over the app's own `.ua` graph |
 | anythingmcp | **skip** | — | a second MCP gateway: NestJS + Next + Postgres, mandatory JWT/encryption secrets. Its connector set overlaps api-anything, mcp-anything and webcrawl; the only unique value is prebuilt ERP/SOAP adapters (SAP, Odoo), worth nothing without such a target |
 | RAG-Anything | **skip** | — | a Python library, not a tool. Core ingest/query needs an LLM + embedding backend and model downloads; its only keyless surface is PDF parsing, which `parse_document` already does |
 | anything-cli | **skip** | — | unbuilt Rust CLI that turns REST APIs into commands — the same job `api-anything` already does better, as typed operations |

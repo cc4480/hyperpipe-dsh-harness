@@ -199,7 +199,7 @@
       "args": [
         "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything/understand-anything-plugin/packages/mcp/bin/understand-anything-mcp.mjs"
       ],
-      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything",
+      "cwd": "${CODEMODE_ROOT}/../..",
       "env": {},
       "enabled": true,
       "startupTimeoutMs": 60000,
@@ -931,6 +931,16 @@
           "required": true
         }
       }
+    },
+    {
+      "name": "understand_build_graph",
+      "description": "Rebuild this app's own knowledge graph (.ua/knowledge-graph.json) from the current tree, then understand-anything serves it. Deterministic; no LLM tokens.",
+      "command": [
+        "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+        ".mcp-cli-bridge/understand/build-graph.mjs"
+      ],
+      "params": {},
+      "timeoutMs": 120000
     }
   ],
   "binaries": [
@@ -1783,20 +1793,53 @@
       "domain": "code-understanding",
       "skill": "cap-understand-anything",
       "wired": true,
-      "when_to_use": "Serve an existing codebase knowledge graph (status, search, explain, diff, onboard, dashboard).",
-      "when_not": "Generating the graph itself (that is an LLM ingestion pipeline, not the MCP server).",
+      "when_to_use": "Query a codebase knowledge graph — this app's own .ua/knowledge-graph.json by default, or any project via projectPath (status, search, explain, diff, onboard, dashboard).",
+      "when_not": "Editing code or generating the semantic analysis: the MCP server is read-only. This app's graph is rebuilt by the deterministic builder, not by an LLM.",
       "entry_tools": [
         "understand_status",
         "understand_search",
-        "understand_explain"
+        "understand_explain",
+        "understand_onboard"
       ],
       "overlaps": [],
       "notes": [
-        "6 MCP tools; reads an existing .ua/knowledge-graph.json.",
-        "Does not generate graphs: without one every call returns a clean isError.",
-        "Built here: pnpm 10.6.2 via corepack, ~687 MB node_modules."
+        "6 read-only MCP tools; the default project is this app, whose graph lives at .ua/knowledge-graph.json.",
+        "Rebuild the app graph with cli-bridge.understand_build_graph, or node .mcp-cli-bridge/understand/build-graph.mjs.",
+        "The builder is deterministic (tree-sitter structure + doc heuristics) and spends no LLM tokens; re-run it after code changes.",
+        "Pass projectPath to query any other project; a project without .ua/knowledge-graph.json returns a clean isError.",
+        "Engine built from the capability clone with pnpm 10.6.2 via corepack (~687 MB node_modules)."
       ],
-      "docs": "/home/celos/anything-suite/Understand-Anything/understand-anything-plugin/packages/mcp/README.md"
+      "docs": "/home/celos/super-anything/.dsh-standalone/home/capabilities/understand-anything/understand-anything-plugin/packages/mcp/README.md",
+      "playbook": {
+        "triggers": [
+          "understand this codebase",
+          "knowledge graph",
+          "explain this project",
+          "onboard me"
+        ],
+        "steps": [
+          {
+            "tool": "understand_status",
+            "do": "confirm the graph exists and is fresh"
+          },
+          {
+            "tool": "understand_search",
+            "do": "find the components relevant to the question"
+          },
+          {
+            "tool": "understand_explain",
+            "do": "deep-dive one file or file:function"
+          },
+          {
+            "tool": "understand_onboard",
+            "do": "read the guided tour for a new project"
+          }
+        ],
+        "gates": [
+          "Read-only: never invent graph contents; if status reports no graph, say so and offer the rebuild.",
+          "Pass projectPath when the target is not this app; the default is the server cwd (app root)."
+        ]
+      }
     },
     "dsh-rust-anything": {
       "upstream": null,

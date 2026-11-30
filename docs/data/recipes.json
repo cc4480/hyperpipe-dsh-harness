@@ -64,5 +64,21 @@
       "`autonomy_loop` action=tick — the loop submits up to max_in_flight",
       "`autonomy_status` again; the ticket appears in superagent's panel"
     ]}
+  ],
+  "Understand-Anything": [
+    {"title": "Ask this app about itself", "steps": [
+      "`understand_status` with no arguments — the upstream cwd is the app root, so it reads `.ua/knowledge-graph.json`",
+      "`understand_search` with a question, e.g. \"how does code mode execute a tool\"",
+      "`understand_explain` with a path (`file.mjs`) or `file.mjs:function` for a deep dive",
+      "`understand_onboard` for the guided tour, `understand_dashboard` for the visual graph"
+    ]},
+    {"title": "Refresh the graph after code changes", "steps": [
+      "`cli-bridge.understand_build_graph` rebuilds `.ua/knowledge-graph.json` deterministically (tree-sitter + doc heuristics, no LLM tokens)",
+      "`understand_status` confirms the new node and edge counts"
+    ]},
+    {"title": "Query a different project", "steps": [
+      "Generate its graph with the Understand-Anything `/understand` pipeline (or copy an existing `.ua/`)",
+      "Pass `projectPath: \"/abs/path/to/project\"` to every understand_* call"
+    ]}
   ]
 }
