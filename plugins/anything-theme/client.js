@@ -69,9 +69,8 @@ window.__ModuleLoader__.load({
     function Hero({ hero, children }) {
       const { useState } = React;
       const [copied, setCopied] = useState(false);
-      // On the blank-session home, replace the shipped hero (headline, Preview
-      // badge, workspace/preset row) with the Anything landing block. The
-      // composer stays outside this slot, so the user can still start typing.
+      // Blank-session home: show the Anything block above the shipped hero
+      // content and hide only its "Into the Unknown" headline row.
       if (hero !== true) return h(React.Fragment, null, children);
       const copy = () => {
         const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
@@ -88,7 +87,8 @@ window.__ModuleLoader__.load({
             h('button', { className: 'btn primary', onClick: copy }, copied ? 'Copied ✓' : 'Try superagent →'),
             h('a', { className: 'btn ghost', href: 'http://127.0.0.1:8788/site/docs/autonomy.html', target: '_blank', rel: 'noreferrer' }, 'How autonomy works')),
           h('div', { className: 'hint' }, 'the button copies a ready prompt — paste it in the composer below')
-        ));
+        ),
+        children);
     }
 
     const PROMPT = 'Use the autonomy-anything tools: queue this goal and run one tick — "list the top-level files of ~/super-anything and report them". Keep mode=observe; do not arm unless I say so.';
@@ -97,6 +97,12 @@ window.__ModuleLoader__.load({
       inject: ['theme', 'slots'],
       apply(ctx) {
         ctx.effect(() => ctx.theme.overrideTokens('anything', TOKENS), 'anything-theme: tokens');
+        ctx.effect(() => {
+          const style = document.createElement('style');
+          style.textContent = '[data-phase="hero"] [class*="headline"]{display:none !important}';
+          document.head.appendChild(style);
+          return () => style.remove();
+        }, 'anything-theme: hide shipped hero headline');
 
         // Single slots take no id. If the shipped brand plugin already occupies
         // them, the registration throws; theme tokens still apply.
