@@ -9,7 +9,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 [ -f "$PLUGIN/src/app/bridge.ts" ] || { echo "no bridge.ts under $PLUGIN" >&2; exit 1; }
 
 echo "[1] bridge work route"
-if grep -q "POST /work" "$PLUGIN/src/app/bridge.ts" 2>/dev/null; then
+if grep -q "url.pathname === '/work'" "$PLUGIN/src/app/bridge.ts" 2>/dev/null; then
   echo "    already patched"
 else
   patch -d "$PLUGIN" -p1 --forward < "$HERE/0001-bridge-work-route.patch"

@@ -41,6 +41,10 @@ State lives in `state/` (gitignored): `config.json`, `queue.jsonl`.
 
 `patch/apply.sh` performs steps 1-2 with backups and prints the restart instruction.
 
+If the checkout cannot build (`tsdown` fails on a missing module such as `unrun`), the
+work route is patched directly into the built `lib/index.js` as well; keep source and
+bundle in sync until the build toolchain is repaired.
+
 ## Run
 
 ```sh
