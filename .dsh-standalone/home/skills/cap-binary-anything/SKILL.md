@@ -19,7 +19,7 @@ Run any whitelisted executable or app CLI through one list/help/run surface, wit
 | tool | what it does |
 |---|---|
 | `binary_list` | List every whitelisted binary: name, description, tags |
-| `binary_help` | Show a binary's own help text (truncated) |
+| `binary_help` | Run the binary's help argv and return its output (capped) |
 | `binary_run` | Run a whitelisted binary with an argument array (no shell) |
 | `binary_info` | Show one binary's manifest entry: command, description, tags, help argv. |
 

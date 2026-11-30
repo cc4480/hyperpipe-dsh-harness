@@ -1931,6 +1931,7 @@
         "autonomy_config",
         "autonomy_queue",
         "autonomy_submit",
+        "autonomy_verify",
         "autonomy_loop"
       ],
       "overlaps": [
@@ -1938,9 +1939,10 @@
       ],
       "notes": [
         "Observe by default. A direct submit needs mode=armed AND confirm=true; the loop only submits when armed.",
-        "Each submitted goal becomes a superagent ticket whose worker runs danger-full-access as this user - arm deliberately.",
-        "Requires the bridge /work patch applied and the profile restarted; until then submit returns the fix message.",
-        "max_in_flight defaults to 1; keep it there until a full ticket round-trip is verified."
+        "Arming is logged to state/arm-log.jsonl with actor, source and timestamp; only autonomy_config can arm.",
+        "Hard caps: max_ticks (default 20) stops the loop; repeat_limit (default 5) halts on the same goal text repeating.",
+        "A goal with requires_verification stays flagged in queue.unverified until autonomy_verify records passed=true.",
+        "Each submitted goal becomes a superagent ticket whose worker runs danger-full-access as this user - arm deliberately."
       ],
       "docs": "/home/celos/super-anything/repos/autonomy-anything/README.md",
       "playbook": {
@@ -1953,29 +1955,29 @@
         "steps": [
           {
             "tool": "autonomy_status",
-            "do": "confirm bridge ok, paused, eval mode, ticket count and queue"
+            "do": "confirm bridge ok, paused, eval mode, queue counts and loop caps"
           },
           {
             "tool": "autonomy_queue",
-            "do": "stage goals with action=add; adding never submits"
+            "do": "stage goals; set requires_verification for any patch"
           },
           {
             "tool": "autonomy_config",
-            "do": "set mode=armed only on an explicit human decision"
+            "do": "set mode=armed only on an explicit human decision (logged)"
           },
           {
             "tool": "autonomy_loop",
-            "do": "tick once, or start the interval loop; it submits up to max_in_flight"
+            "do": "tick once or start; it stops at max_ticks or on a repeated action"
           },
           {
-            "tool": "autonomy_status",
-            "do": "watch queue counts and loop.last_error; stop the loop when done"
+            "tool": "autonomy_verify",
+            "do": "record the check and its result before treating a patch goal as done"
           }
         ],
         "gates": [
           "Never arm without an explicit instruction from the person.",
-          "Keep max_in_flight at 1 until one full ticket round-trip is verified.",
-          "A failed submit stays failed in the queue; fix the bridge route, then queue it again."
+          "A patch goal is not done until autonomy_verify passed=true.",
+          "The loop halts at max_ticks or when one goal text repeats repeat_limit times."
         ]
       }
     }

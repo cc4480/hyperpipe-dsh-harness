@@ -1,0 +1,21 @@
+{
+  "method": "serialize definition JSON, tokens = ceil(chars / 4)",
+  "meta_surface": {
+    "tools": [
+      "search",
+      "describe",
+      "execute",
+      "refresh",
+      "status"
+    ],
+    "chars": 1616,
+    "tokens": 404
+  },
+  "full_catalog": {
+    "tools": 643,
+    "chars": 650474,
+    "tokens": 162619,
+    "avg_tokens_per_tool": 253
+  },
+  "saved_pct": 99.8
+}

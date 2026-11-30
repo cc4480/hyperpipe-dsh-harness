@@ -18,7 +18,7 @@ Run one of the 17 whitelisted local binaries (nmap, nuclei, jadx, ffmpeg, sqlmap
 | tool | what it does |
 |---|---|
 | `list_binaries` | List the local executables available through this bridge, with a one-line purpose each. |
-| `binary_help` | Show a binary's own help text (truncated) |
+| `binary_help` | Run the binary's help argv and return its output (capped) |
 | `run_binary` | Run a whitelisted local binary with an argument array (no shell) |
 
 ## Gates

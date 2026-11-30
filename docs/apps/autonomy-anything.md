@@ -2,7 +2,7 @@
 
 # autonomy-anything
 
-**autonomy-loop** · 5 tools (5 unique) · skill `cap-autonomy-anything`
+**autonomy-loop** · 6 tools (6 unique) · skill `cap-autonomy-anything`
 
 **Trigger:** "autonomy", "run the loop", "queue this and let it run", "work autonomously"
 
@@ -18,6 +18,7 @@ Queue goals and drive the superagent loop: stage work, arm submission deliberate
 | `autonomy_config` | Read or change the loop gate |
 | `autonomy_queue` | Manage the goal queue: add a goal, list goals, or clear finished ones |
 | `autonomy_submit` | Submit one goal immediately as a superagent ticket |
+| `autonomy_verify` | Record a verification result for a goal |
 | `autonomy_loop` | Drive the queue: start/stop the interval loop, read its state, or tick it once |
 
 ## Recipes
@@ -33,15 +34,16 @@ Queue goals and drive the superagent loop: stage work, arm submission deliberate
 ## Rules
 
 - Observe by default. A direct submit needs mode=armed AND confirm=true; the loop only submits when armed.
+- Arming is logged to state/arm-log.jsonl with actor, source and timestamp; only autonomy_config can arm.
+- Hard caps: max_ticks (default 20) stops the loop; repeat_limit (default 5) halts on the same goal text repeating.
+- A goal with requires_verification stays flagged in queue.unverified until autonomy_verify records passed=true.
 - Each submitted goal becomes a superagent ticket whose worker runs danger-full-access as this user - arm deliberately.
-- Requires the bridge /work patch applied and the profile restarted; until then submit returns the fix message.
-- max_in_flight defaults to 1; keep it there until a full ticket round-trip is verified.
 
 ## Gates
 
 - Never arm without an explicit instruction from the person.
-- Keep max_in_flight at 1 until one full ticket round-trip is verified.
-- A failed submit stays failed in the queue; fix the bridge route, then queue it again.
+- A patch goal is not done until autonomy_verify passed=true.
+- The loop halts at max_ticks or when one goal text repeats repeat_limit times.
 
 ## Wiring
 

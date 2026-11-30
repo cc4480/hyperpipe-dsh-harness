@@ -15,8 +15,8 @@ recipes, rules and gates.
 | [`superagent`](superagent.md) | 14 | agent-orchestration | `orchestrator_read` | `cap-superagent` |
 | [`webcrawl-anything`](webcrawl-anything.md) | 10 | web-research | `web_search` | `cap-webcrawl-anything` |
 | [`api-anything`](api-anything.md) | 9 | api-learning | `list_sites` | `cap-api-anything` |
+| [`autonomy-anything`](autonomy-anything.md) | 6 | autonomy-loop | `autonomy_status` | `cap-autonomy-anything` |
 | [`mcp-anything`](mcp-anything.md) | 5 | mcp-building | `mcp_analyze` | `cap-mcp-anything` |
-| [`autonomy-anything`](autonomy-anything.md) | 5 | autonomy-loop | `autonomy_status` | `cap-autonomy-anything` |
 | [`binary-anything`](binary-anything.md) | 4 | binary-execution | `binary_list` | `cap-binary-anything` |
 | [`CLI-Anything`](CLI-Anything.md) | 3 | app-harnesses | `cli_hub_list` | `cap-cli-anything` |
 | [`binbridge`](binbridge.md) | 3 | binary-execution | `list_binaries` | `cap-binbridge` |

@@ -7,7 +7,8 @@
  * goal is submitted while mode=armed (a loop tick can do that). In observe mode
  * every submit path only reports what it would do.
  */
-import { loadConfig, saveConfig, addGoal, updateGoal, readQueue, writeQueue, queueStats } from './state.mjs'
+import { loadConfig, saveConfig, addGoal, updateGoal, readQueue, writeQueue, queueStats, appendArmLog, armLogPath } from './state.mjs'
+import os from 'node:os'
 import { configured, listTools, orchestratorState, submitWork } from './bridge.mjs'
 import { loopStatus, start, stop, tick } from './loop.mjs'
 
@@ -60,6 +61,20 @@ const TOOLS = [
     },
   },
   {
+    name: 'autonomy_verify',
+    description: 'Record a verification result for a goal. A goal that requires verification stays flagged (queue.unverified) until passed=true is recorded; a patch without it is never treated as done.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        goal_id: { type: 'string' },
+        passed: { type: 'boolean' },
+        check: { type: 'string', description: 'What was run, e.g. "npm test" or a re-run of the failing check.' },
+        evidence: { type: 'string', description: 'Exit code or output excerpt.' },
+      },
+      required: ['goal_id', 'passed'],
+    },
+  },
+  {
     name: 'autonomy_loop',
     description: 'Drive the queue: start/stop the interval loop, read its state, or tick it once. A tick submits at most up to max_in_flight pending goals and only when mode=armed.',
     inputSchema: {
@@ -98,6 +113,7 @@ async function status() {
     out.bridge.error = error.message
     out.bridge.status = error.status ?? null
   }
+  out.arm_log = armLogPath()
   return out
 }
 
@@ -106,18 +122,23 @@ async function callTool(name, args) {
 
   if (name === 'autonomy_config') {
     const patch = {}
-    for (const key of ['mode', 'max_in_flight', 'interval_s']) {
+    for (const key of ['mode', 'max_in_flight', 'interval_s', 'max_ticks', 'repeat_limit']) {
       if (args[key] !== undefined) patch[key] = args[key]
     }
     if (Object.keys(patch).length === 0) return loadConfig()
-    return saveConfig(patch)
+    const before = loadConfig()
+    const next = saveConfig(patch)
+    if (next.mode === 'armed' && before.mode !== 'armed') {
+      appendArmLog({ actor: os.userInfo().username, source: 'autonomy_config', note: typeof args.note === 'string' ? args.note : null })
+    }
+    return next
   }
 
   if (name === 'autonomy_queue') {
     if (args.action === 'add') {
       if (typeof args.text !== 'string' || !args.text.trim()) throw new Error('text must be a non-empty string')
       if (args.text.length > 4000) throw new Error('text exceeds 4000 chars')
-      return addGoal({ text: args.text, title: args.title })
+      return addGoal({ text: args.text, title: args.title, requires_verification: args.requires_verification === true })
     }
     if (args.action === 'list') {
       const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 200)
@@ -144,7 +165,7 @@ async function callTool(name, args) {
     }
     try {
       const result = await submitWork({ text: args.text, title: args.title })
-      const goal = addGoal({ text: args.text, title: args.title })
+      const goal = addGoal({ text: args.text, title: args.title, requires_verification: args.requires_verification === true })
       updateGoal(goal.id, { status: 'submitted', ticket_id: result?.ticketId, submitted_at: new Date().toISOString() })
       return { submitted: true, ticket_id: result?.ticketId ?? null, goal: goal.id }
     } catch (error) {
@@ -154,6 +175,21 @@ async function callTool(name, args) {
       }
       throw error
     }
+  }
+
+  if (name === 'autonomy_verify') {
+    const goal = readQueue().find(g => g.id === args.goal_id)
+    if (!goal) throw new Error('unknown goal: ' + args.goal_id)
+    if (typeof args.passed !== 'boolean') throw new Error('passed must be a boolean')
+    return updateGoal(goal.id, {
+      verified: args.passed === true,
+      verification: {
+        passed: args.passed === true,
+        check: typeof args.check === 'string' ? args.check : null,
+        evidence: typeof args.evidence === 'string' ? args.evidence : null,
+        at: new Date().toISOString(),
+      },
+    })
   }
 
   if (name === 'autonomy_loop') {

@@ -92,6 +92,36 @@
           "earlierRecordsUnavailable": false,
           "earlierRecordsPruned": false
         }
+      },
+      "schedule-39af9f57-324c-45ce-bddf-cb908a0dc72f": {
+        "record": {
+          "id": "schedule-39af9f57-324c-45ce-bddf-cb908a0dc72f",
+          "kind": "rrule",
+          "title": "Capability cadence check",
+          "prompt": "Run exactly: sh /home/celos/Desktop/anything/dsh-cadence.sh\n\nIt runs caps.mjs verify, map --check, docs --check, doctor, and a gateway heartbeat check, then appends one line to /home/celos/Desktop/anything/selfcheck-cadence.log.\n\nReply with that last log line only. If the exit code was non-zero (the line starts rc=1), say FAIL and name the failing checks. Do not repair, restart, or edit anything.",
+          "rrule": "DTSTART;TZID=America/Monterrey:20261129T232500\nRRULE:FREQ=HOURLY;INTERVAL=6",
+          "scheduledAt": "2026-11-30T05:25:00.000Z"
+        },
+        "involvedSessionIds": [
+          "session-2b6f067c-bcc1-4ca4-9116-76fd88a4fa9e",
+          "session-0ac16eaf-5178-461d-a062-e7c059dd1f0d"
+        ],
+        "status": "active",
+        "createdAt": "2026-11-30T05:17:15.808Z",
+        "updatedAt": "2026-11-30T05:17:15.808Z",
+        "target": {
+          "kind": "new_once",
+          "sessionId": "session-0ac16eaf-5178-461d-a062-e7c059dd1f0d",
+          "create": {
+            "cwd": "/home/celos/Desktop",
+            "agentPreset": "standard"
+          }
+        },
+        "deliveryHistory": {
+          "records": [],
+          "earlierRecordsUnavailable": false,
+          "earlierRecordsPruned": false
+        }
       }
     }
   }

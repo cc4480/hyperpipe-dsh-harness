@@ -24,7 +24,15 @@ path. This app uses that path and adds the queue and the loop around it.
 | `autonomy_config` | read/set mode (observe/armed), max_in_flight, interval_s |
 | `autonomy_queue` | add / list / clear goals (adding never submits) |
 | `autonomy_submit` | submit one goal now (armed + confirm required) |
+| `autonomy_verify` | record a verification result; patch goals stay flagged until it passes |
 | `autonomy_loop` | start / stop / status / tick the interval loop |
+
+## Hardening
+
+- `max_ticks` (default 20): the loop stops at the cap and reports `halted`.
+- `repeat_limit` (default 5): the same goal text submitted that many times halts the loop.
+- `requires_verification`: a goal stays in `queue.unverified` until `autonomy_verify` records `passed: true`.
+- Every arm event is appended to `state/arm-log.jsonl` with `at`, `actor`, `source`; nothing else can arm.
 
 State lives in `state/` (gitignored): `config.json`, `queue.jsonl`.
 
