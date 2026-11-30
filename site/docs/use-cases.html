@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use cases — Anything</title>
+<style>
+:root{--ink:#0B0F14;--panel:#10161D;--signal:#3DF5A3;--fog:#E8EEF4;--muted:#8A9AA8;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box} body{margin:0;background:var(--ink);color:var(--fog);font:15px/1.65 "Inter","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:rgba(11,15,20,.9);position:sticky;top:0;backdrop-filter:blur(10px)}
+nav{display:flex;gap:20px;align-items:center;height:60px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none} nav a:hover{color:var(--fog)}
+.brand{display:flex;gap:9px;align-items:center;color:var(--fog);font-weight:600;margin-right:auto}
+.brand svg{width:24px;height:24px}
+main{padding:44px 0 80px}
+h1{letter-spacing:-.02em} h2{letter-spacing:-.01em;margin-top:2em}
+a{color:var(--signal)} code{background:#161E27;padding:.12em .35em;border-radius:4px;font-size:.92em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14px} th,td{border:1px solid var(--line);padding:8px 10px;text-align:left} th{background:var(--panel)}
+blockquote{margin:1em 0;padding:.4em 1em;border-left:3px solid var(--signal);color:var(--muted)}
+img{max-width:100%}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:13px}
+</style></head><body>
+<header><div class="wrap"><nav>
+<a class="brand" href="/site/index.html"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g></svg>anything</a>
+<a href="/site/docs/index.html">Overview</a><a href="/site/docs/quickstart.html">Quickstart</a><a href="/site/docs/apps/README.html">Apps</a><a href="/site/docs/use-cases.html">Use cases</a><a href="/site/docs/autonomy.html">Autonomy</a><a href="/site/index.html">Landing</a>
+</nav></div></header>
+<main class="wrap"><p align="center"><img src="/brand/png/anything-mark-512.png" width="56" alt="Anything"></p>
+<h1>Use cases</h1>
+<p>Eight things the app can do today, with the first call for each.</p>
+<h2>1. Reverse an Android app</h2>
+<p><strong>Ask:</strong> "reverse this APK" <strong>Starts with:</strong> <code>rea-android.inspect_android_package {path}</code> — manifest, SDK, permissions <strong>Then:</strong> <code>inspect_apk_signature</code> → <code>decode_android_resources</code> → <code>list_adb_devices</code> for runtime work</p>
+<h2>2. Understand a desktop binary</h2>
+<p><strong>Ask:</strong> "what does this binary do" <strong>Starts with:</strong> <code>rea.binary_session</code> → <code>rea.open_binary {path}</code> → <code>rea.binary_overview</code> <strong>Then:</strong> targeted <code>inspect_*</code> by question; <code>annotate_native_function</code> to record findings</p>
+<h2>3. Port a codebase to Rust</h2>
+<p><strong>Ask:</strong> "port this to Rust" <strong>Starts with:</strong> <code>rust-anything.analyze {repo}</code> for the ranked plan <strong>Then:</strong> <code>bridge</code> → implement → <code>record</code> → <code>build</code> → <code>diff</code> → <code>gate</code> → <code>enable</code> → <code>report</code></p>
+<h2>4. Rebuild an app from evidence</h2>
+<p><strong>Ask:</strong> "figure out how this works and rebuild it" <strong>Starts with:</strong> <code>craft-anything.core_target_open {path}</code> → <code>core_brief_write</code> <strong>Then:</strong> <code>list_toolsets</code>, evidence → hypotheses → findings → <code>rebuild_check</code> → report</p>
+<h2>5. Research the web</h2>
+<p><strong>Ask:</strong> "find out how X handles Y" <strong>Starts with:</strong> <code>webcrawl-anything.web_search {query}</code> <strong>Then:</strong> <code>web_read</code> the top results, <code>web_extract</code> for fields, <code>web_rerank</code> against the question</p>
+<h2>6. Learn a site's API</h2>
+<p><strong>Ask:</strong> "call this site's API" <strong>Starts with:</strong> <code>api-anything.find_sites</code> → <code>list_operations</code> <strong>Then:</strong> <code>call_operation</code>, poll <code>get_job</code> / <code>get_result</code></p>
+<h2>7. Extract a document</h2>
+<p><strong>Ask:</strong> "extract the text from this PDF" <strong>Starts with:</strong> <code>cli-bridge.parse_document {path, format:"content"}</code> <strong>Then:</strong> <code>format:"json"</code> when you need structure</p>
+<h2>8. Drive the desktop</h2>
+<p><strong>Ask:</strong> "what's on my screen" / "click Save" <strong>Starts with:</strong> <code>alterego.desktop_state {}</code> <strong>Then:</strong> <code>list_windows</code> → <code>focus_window</code> → <code>type_text</code> / <code>mouse_click</code> → <code>desktop_state</code> to verify</p>
+<h2>9. Run one autonomous goal</h2>
+<p><strong>Ask:</strong> "queue this and let it run" <strong>Starts with:</strong> <code>autonomy-anything.autonomy_queue {action:"add", text}</code> <strong>Then:</strong> <code>autonomy_config {mode:"armed"}</code> on an explicit decision, <code>autonomy_loop {action:"tick"}</code></p>
+<h2>10. Generate or grade an MCP server</h2>
+<p><strong>Ask:</strong> "make an MCP server from this spec" <strong>Starts with:</strong> <code>cli-bridge.mcp_analyze {source}</code> <strong>Then:</strong> <code>mcp_generate</code> / <code>mcp_quick</code> → <code>mcp_validate</code> → <code>mcp_eval</code></p>
+<hr>
+<p><a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a></p></main>
+<footer class="wrap">Anything · the open-source capability layer for agents · powered by DSH</footer>
+</body></html>

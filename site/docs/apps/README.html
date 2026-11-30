@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps — Anything</title>
+<style>
+:root{--ink:#0B0F14;--panel:#10161D;--signal:#3DF5A3;--fog:#E8EEF4;--muted:#8A9AA8;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box} body{margin:0;background:var(--ink);color:var(--fog);font:15px/1.65 "Inter","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:rgba(11,15,20,.9);position:sticky;top:0;backdrop-filter:blur(10px)}
+nav{display:flex;gap:20px;align-items:center;height:60px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none} nav a:hover{color:var(--fog)}
+.brand{display:flex;gap:9px;align-items:center;color:var(--fog);font-weight:600;margin-right:auto}
+.brand svg{width:24px;height:24px}
+main{padding:44px 0 80px}
+h1{letter-spacing:-.02em} h2{letter-spacing:-.01em;margin-top:2em}
+a{color:var(--signal)} code{background:#161E27;padding:.12em .35em;border-radius:4px;font-size:.92em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14px} th,td{border:1px solid var(--line);padding:8px 10px;text-align:left} th{background:var(--panel)}
+blockquote{margin:1em 0;padding:.4em 1em;border-left:3px solid var(--signal);color:var(--muted)}
+img{max-width:100%}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:13px}
+</style></head><body>
+<header><div class="wrap"><nav>
+<a class="brand" href="/site/index.html"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g></svg>anything</a>
+<a href="/site/docs/index.html">Overview</a><a href="/site/docs/quickstart.html">Quickstart</a><a href="/site/docs/apps/README.html">Apps</a><a href="/site/docs/use-cases.html">Use cases</a><a href="/site/docs/autonomy.html">Autonomy</a><a href="/site/index.html">Landing</a>
+</nav></div></header>
+<main class="wrap"><p align="center"><img src="/brand/png/anything-mark-512.png" width="56" alt="Anything"></p>
+<h1>Apps</h1>
+<p>Everything the gateway can reach, with the first tool to call. Each page has triggers, recipes, rules and gates.</p>
+<table><thead><tr><th>app</th><th>tools</th><th>domain</th><th>first tool</th><th>skill</th></tr></thead><tbody><tr><td><a href="rea.html"><code>rea</code></a></td><td>274</td><td>reverse-engineering</td><td><code>binary_session</code></td><td><code>cap-rea</code></td></tr><tr><td><a href="rea-android.html"><code>rea-android</code></a></td><td>117</td><td>android-reverse-engineering</td><td><code>inspect_android_package</code></td><td><code>cap-rea-android</code></td></tr><tr><td><a href="alterego.html"><code>alterego</code></a></td><td>109</td><td>desktop-control</td><td><code>desktop_state</code></td><td><code>cap-alterego</code></td></tr><tr><td><a href="craft-anything.html"><code>craft-anything</code></a></td><td>30</td><td>clean-room-rebuild</td><td><code>core_targets_list</code></td><td><code>cap-craft-anything</code></td></tr><tr><td><a href="rust-anything.html"><code>rust-anything</code></a></td><td>25</td><td>rust-migration</td><td><code>analyze</code></td><td><code>cap-rust-anything</code></td></tr><tr><td><a href="superagent.html"><code>superagent</code></a></td><td>14</td><td>agent-orchestration</td><td><code>orchestrator_read</code></td><td><code>cap-superagent</code></td></tr><tr><td><a href="webcrawl-anything.html"><code>webcrawl-anything</code></a></td><td>10</td><td>web-research</td><td><code>web_search</code></td><td><code>cap-webcrawl-anything</code></td></tr><tr><td><a href="api-anything.html"><code>api-anything</code></a></td><td>9</td><td>api-learning</td><td><code>list_sites</code></td><td><code>cap-api-anything</code></td></tr><tr><td><a href="autonomy-anything.html"><code>autonomy-anything</code></a></td><td>6</td><td>autonomy-loop</td><td><code>autonomy_status</code></td><td><code>cap-autonomy-anything</code></td></tr><tr><td><a href="mcp-anything.html"><code>mcp-anything</code></a></td><td>5</td><td>mcp-building</td><td><code>mcp_analyze</code></td><td><code>cap-mcp-anything</code></td></tr><tr><td><a href="binary-anything.html"><code>binary-anything</code></a></td><td>4</td><td>binary-execution</td><td><code>binary_list</code></td><td><code>cap-binary-anything</code></td></tr><tr><td><a href="CLI-Anything.html"><code>CLI-Anything</code></a></td><td>3</td><td>app-harnesses</td><td><code>cli_hub_list</code></td><td><code>cap-cli-anything</code></td></tr><tr><td><a href="binbridge.html"><code>binbridge</code></a></td><td>3</td><td>binary-execution</td><td><code>list_binaries</code></td><td><code>cap-binbridge</code></td></tr><tr><td><a href="skarn.html"><code>skarn</code></a></td><td>3</td><td>tool-discovery</td><td><code>search</code></td><td><code>cap-skarn</code></td></tr><tr><td><a href="parse-anything.html"><code>parse-anything</code></a></td><td>1</td><td>documents</td><td><code>parse_document</code></td><td><code>cap-parse-anything</code></td></tr></tbody></table>
+<hr>
+<p><a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a></p></main>
+<footer class="wrap">Anything · the open-source capability layer for agents · powered by DSH</footer>
+</body></html>
