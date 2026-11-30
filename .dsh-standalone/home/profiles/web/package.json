@@ -6,7 +6,8 @@
     "@deepseek-ai/dsh-subagent-codex": "0.2.3-alpha.3",
     "@local/dsh-ptc-all": "link:/home/celos/Desktop/dsh-ptc-all",
     "dsh-superagent": "link:/home/celos/parrot-ai/dsh-superagent",
-    "@local/anything-theme": "link:/home/celos/super-anything/plugins/anything-theme"
+    "@local/anything-theme": "link:/home/celos/super-anything/plugins/anything-theme",
+    "@dsh-local/view-37097c34-c200-42d0-9e97-7a95c7bc1dce": "link:/home/celos/Desktop/.dsh-created-plugins/37097c34-c200-42d0-9e97-7a95c7bc1dce"
   },
   "dsh": {
     "profile": {
@@ -28,7 +29,8 @@
         "@deepseek-ai/dsh-deepseek-chat-import",
         "@deepseek-ai/dsh-subagent-codex",
         "@deepseek-ai/dsh-subagent-claude-code",
-        "@local/anything-theme"
+        "@local/anything-theme",
+        "@dsh-local/view-37097c34-c200-42d0-9e97-7a95c7bc1dce"
       ]
     }
   }
