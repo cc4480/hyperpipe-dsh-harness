@@ -28,3 +28,6 @@
 .mcp-cli-bridge/codemode/.calls.jsonl
 .mcp-cli-bridge/codemode/.status.json
 .dsh-standalone/home/cache/
+
+# Understand-Anything analysis data (generated)
+.ua/
