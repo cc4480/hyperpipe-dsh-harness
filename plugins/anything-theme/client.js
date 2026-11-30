@@ -94,236 +94,175 @@ window.__ModuleLoader__.load({
     const PROMPT = 'Use the autonomy-anything tools: queue this goal and run one tick — "list the top-level files of ~/super-anything and report them". Keep mode=observe; do not arm unless I say so.';
 
     const LANDING_CSS = `
-  :root {
-    --ink: #0B0F14; --panel: #10161D; --panel-2: #131A22;
-    --signal: #3DF5A3; --fog: #E8EEF4; --muted: #8A9AA8;
-    --slate: #1C2733; --line: rgba(255,255,255,.07);
-    --max: 1120px;
-    --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  .anything-page { margin: 0; background: var(--ink); color: var(--fog); }
-  .anything-page { font-family: var(--font); line-height: 1.6; -webkit-font-smoothing: antialiased; }
-  a { color: inherit; text-decoration: none; }
-  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 28px; }
-  header { position: sticky; top: 0; backdrop-filter: blur(12px); background: rgba(11,15,20,.78); border-bottom: 1px solid var(--line); z-index: 10; }
-  .nav { display: flex; align-items: center; gap: 14px; height: 64px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
-  .brand svg { width: 26px; height: 26px; }
-  nav { margin-left: auto; display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
-  nav a:hover { color: var(--fog); }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; border: 1px solid var(--line); }
-  .btn.primary { background: var(--signal); color: #07120C; border-color: transparent; }
-  .btn.ghost:hover { border-color: rgba(255,255,255,.2); }
-  .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; padding: 88px 0 64px; }
-  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--signal); margin-bottom: 18px; }
-  h1 { font-size: clamp(40px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -.035em; margin: 0 0 20px; font-weight: 600; }
-  h1 span { color: var(--signal); }
-  .lede { font-size: 18px; color: var(--muted); max-width: 46ch; margin: 0 0 30px; }
-  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
-  .code { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-  .code .bar { display: flex; gap: 6px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-  .code .bar i { width: 10px; height: 10px; border-radius: 50%; background: #2A3644; display: block; }
-  pre { margin: 0; padding: 20px 22px; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; overflow-x: auto; }
-  .k { color: #9DB4FF; } .s { color: var(--signal); } .c { color: #61707E; } .f { color: #FFD479; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin: 8px 0 88px; }
-  .stat { padding: 22px 24px; border-right: 1px solid var(--line); background: var(--panel); }
-  .stat:last-child { border-right: 0; }
-  .stat b { display: block; font-size: 30px; letter-spacing: -.03em; }
-  .stat span { font-size: 13px; color: var(--muted); }
-  section { padding: 0 0 88px; }
-  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
-  h2 { font-size: 30px; letter-spacing: -.025em; margin: 0; font-weight: 600; }
-  .sec-head p { color: var(--muted); margin: 6px 0 0; font-size: 15px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .feature { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
-  .feature h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
-  .feature p { margin: 0; color: var(--muted); font-size: 14px; }
-  .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; transition: border-color .15s; }
-  .card:hover { border-color: rgba(61,245,163,.35); }
-  .card-top { display: flex; align-items: center; gap: 9px; }
-  .card h3 { margin: 0; font-size: 15px; font-weight: 600; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--signal); opacity: .8; }
-  .count { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
-  .card p { margin: 8px 0 0; font-size: 13px; }
-  .mono { font-family: var(--mono); color: #6E7F8D; font-size: 12px !important; }
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
-  .step { position: relative; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, var(--panel), transparent); }
-  .step:before { counter-increment: s; content: "0" counter(s); font-family: var(--mono); color: var(--signal); font-size: 12px; letter-spacing: .12em; }
-  .step h3 { margin: 10px 0 6px; font-size: 16px; }
-  .step p { margin: 0; color: var(--muted); font-size: 14px; }
-  footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
-  .foot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
-  .foot .brand { color: var(--fog); }
-  .foot .spacer { margin-left: auto; display: flex; align-items: center; gap: 18px; }
-  .foot img { height: 20px; }
-  @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; padding-top: 56px; gap: 36px; }
-    .stats { grid-template-columns: repeat(2, 1fr); }
-    .apps, .grid3, .steps { grid-template-columns: 1fr; }
-    nav { display: none; }
-  }
+:host{
+  --ink:#0B0F14; --ink2:#0E141B; --panel:#10161D; --panel2:#131B24; --slate:#1C2733;
+  --signal:#3DF5A3; --signal-dim:rgba(61,245,163,.14); --fog:#E8EEF4; --muted:#8A9AA8;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ink);color:var(--fog);font:16px/1.65 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.landing{--mx:0;--my:0;position:relative;min-height:100vh;background:
+  radial-gradient(1100px 620px at 18% -10%, rgba(61,245,163,.14), transparent 60%),
+  radial-gradient(900px 560px at 92% 8%, rgba(61,245,163,.07), transparent 60%),
+  linear-gradient(180deg,#0B0F14 0%,#0B0F14 60%,#0A0E13 100%);}
+.grid{position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:
+  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:72px 72px;mask-image:radial-gradient(1000px 700px at 50% 0%,#000 20%,transparent 75%)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+nav{display:flex;align-items:center;gap:32px;height:78px;position:relative;z-index:3}
+.brand{display:flex;align-items:center;gap:11px;font-weight:650;letter-spacing:-.02em;font-size:17px;color:var(--fog)}
+.brand svg{width:27px;height:27px}
+.navlinks{display:flex;gap:28px;margin-left:auto;font-size:14.5px}
+.navlinks a{color:var(--muted);text-decoration:none;transition:color .2s}
+.navlinks a:hover{color:var(--fog)}
+.nav-cta{padding:10px 18px;border-radius:10px;background:var(--signal);color:#06120C;font-weight:650;font-size:14px;text-decoration:none;transition:box-shadow .25s,transform .2s}
+.nav-cta:hover{box-shadow:0 0 0 1px rgba(61,245,163,.5),0 8px 30px rgba(61,245,163,.28);transform:translateY(-1px)}
+.hero{position:relative;display:grid;grid-template-columns:1.04fr .96fr;gap:64px;align-items:center;padding:70px 0 84px;z-index:2}
+.ghost-wheel{position:absolute;right:-120px;top:-90px;width:640px;height:640px;opacity:.05;pointer-events:none;transform:translate(calc(var(--mx)*26px),calc(var(--my)*26px));transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.ghost-wheel svg{width:100%;height:100%;animation:spin 90s linear infinite}
+.eyebrow{font:600 11.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--signal);display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.eyebrow::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--signal),transparent)}
+h1{margin:0;font-size:clamp(58px,6.6vw,94px);line-height:.98;letter-spacing:-.045em;font-weight:640}
+h1 .dim{color:var(--fog)} h1 .sig{color:var(--signal)}
+.lead{margin:26px 0 0;max-width:560px;font-size:17.5px;line-height:1.66;color:var(--muted)}
+.lead b{color:var(--fog);font-weight:600}
+.ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:11px;font-size:15px;font-weight:650;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform .2s,box-shadow .25s,border-color .2s}
+.btn.primary{background:var(--signal);color:#06120C}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(61,245,163,.55),0 14px 44px rgba(61,245,163,.3)}
+.btn.ghost{border-color:var(--line2);color:var(--fog);background:rgba(255,255,255,.02)}
+.btn.ghost:hover{border-color:rgba(61,245,163,.45);box-shadow:0 0 26px rgba(61,245,163,.14);transform:translateY(-2px)}
+.proof{display:flex;gap:28px;margin-top:44px;padding-top:26px;border-top:1px solid var(--line)}
+.proof div b{display:block;font-size:15px;color:var(--fog)}
+.proof div span{font-size:12.5px;color:var(--muted)}
+.wheel-hero{width:132px;height:132px;margin-bottom:26px;position:relative}
+.wheel-hero svg{width:100%;height:100%;overflow:visible}
+.wheel-hero .ring{animation:spin 18s linear infinite;transform-origin:50% 50%}
+.wheel-hero .core{animation:pulse 2.6s ease-in-out infinite;transform-origin:50% 50%}
+.wheel-hero .halo{position:absolute;inset:-26px;border-radius:50%;background:radial-gradient(circle,rgba(61,245,163,.22),transparent 62%);filter:blur(6px);animation:breathe 4.5s ease-in-out infinite}
+.code-card{position:relative;background:linear-gradient(180deg,rgba(19,27,36,.96),rgba(14,20,27,.96));border:1px solid var(--line2);border-radius:16px;padding:0 0 18px;box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 1px rgba(61,245,163,.05);transform:translate3d(calc(var(--mx)*-14px),calc(var(--my)*-12px),0) rotateX(calc(var(--my)*4deg)) rotateY(calc(var(--mx)*-5deg));transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s;transform-style:preserve-3d}
+.code-card:hover{box-shadow:0 40px 110px rgba(0,0,0,.6),0 0 44px rgba(61,245,163,.16)}
+.code-card .bar{display:flex;align-items:center;gap:7px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.code-card .dot{width:10px;height:10px;border-radius:50%;background:#243341}
+.code-card .dot:first-child{background:#3DF5A3aa}
+.code-card pre{margin:0;padding:20px 22px;font:13.3px/1.85 var(--mono);color:#B9C7D4;overflow:auto}
+.code-card .c{color:#5C7183}.code-card .k{color:#3DF5A3}.code-card .s{color:#9BE8C8}.code-card .n{color:#E8EEF4}
+.code-card .glow{position:absolute;inset:-1px;border-radius:16px;pointer-events:none;background:linear-gradient(120deg,rgba(61,245,163,.18),transparent 40%);opacity:.55}
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.012);position:relative;z-index:2}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;padding-top:34px;padding-bottom:34px}
+.stat b{display:block;font-size:44px;line-height:1;letter-spacing:-.04em;font-weight:620}
+.stat b em{font-style:normal;color:var(--signal)}
+.stat span{display:block;margin-top:9px;font-size:13px;color:var(--muted);letter-spacing:.02em}
+section{position:relative;z-index:2}
+.sec{padding:96px 0 40px}
+.sec h2{margin:0 0 14px;font-size:clamp(30px,3.4vw,44px);letter-spacing:-.035em;line-height:1.08;font-weight:620}
+.sec .sub{color:var(--muted);max-width:640px;font-size:16.5px;margin:0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:44px}
+.card{position:relative;background:linear-gradient(180deg,rgba(19,27,36,.7),rgba(14,20,27,.7));border:1px solid var(--line);border-radius:14px;padding:26px;transition:transform .28s,border-color .28s,box-shadow .28s}
+.card:hover{transform:translateY(-5px);border-color:rgba(61,245,163,.38);box-shadow:0 22px 60px rgba(0,0,0,.45),0 0 34px rgba(61,245,163,.1)}
+.card .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--signal-dim);border:1px solid rgba(61,245,163,.25);margin-bottom:18px}
+.card h3{margin:0 0 8px;font-size:19px;letter-spacing:-.02em}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+.apps{display:flex;flex-wrap:wrap;gap:9px;margin-top:34px}
+.chip{padding:7px 13px;border:1px solid var(--line);border-radius:999px;font:500 12.5px var(--mono);color:var(--muted);transition:color .2s,border-color .2s,box-shadow .2s}
+.chip:hover{color:var(--fog);border-color:rgba(61,245,163,.45);box-shadow:0 0 18px rgba(61,245,163,.14)}
+.band{margin:96px 0 0;padding:64px 0;border-top:1px solid var(--line);background:radial-gradient(700px 300px at 50% 0%,rgba(61,245,163,.12),transparent 70%)}
+.band .wrap{display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.band h2{margin:0;font-size:clamp(26px,3vw,38px);letter-spacing:-.03em}
+.band p{margin:8px 0 0;color:var(--muted)}
+footer{padding:30px 0 42px;color:#61707E;font-size:12.5px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+footer .badge{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}
+footer .badge b{color:var(--signal);font-weight:650}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes breathe{0%,100%{opacity:.5}50%{opacity:1}}
+@media (max-width:980px){.hero{grid-template-columns:1fr;gap:44px;padding-top:44px}.ghost-wheel{display:none}.stats .wrap{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}.navlinks{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
-    const LANDING_BODY = `<div class="anything-page">
-<header><div class="wrap nav">
-  <a class="brand" href="#top">
-    <svg viewBox="0 0 512 512" aria-hidden="true"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g><circle cx="256" cy="256" r="34" fill="#0B0F14"/><circle cx="256" cy="256" r="12" fill="#3DF5A3"/></svg>
-    anything
-  </a>
-  <nav>
-    <a href="#apps">Apps</a><a href="#how">How it works</a><a href="docs/index.html">Docs</a><a href="https://github.com/cc4480/super-anything">GitHub</a>
-  </nav>
-  <a class="btn primary" href="docs/quickstart.html">Quickstart</a>
-</div></header>
+    const LANDING_HTML = `<div class="landing" id="landing">
+  <div class="grid"></div>
+  <div class="wrap"><nav>
+    <a class="brand" href="#"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="46" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="96"/><line x1="256" y1="256" x2="394" y2="176"/><line x1="256" y1="256" x2="394" y2="336"/><line x1="256" y1="256" x2="256" y2="416"/><line x1="256" y1="256" x2="118" y2="336"/><line x1="256" y1="256" x2="118" y2="176"/></g><circle cx="256" cy="256" r="30" fill="#0B0F14"/><circle cx="256" cy="256" r="10" fill="#3DF5A3"/></svg>anything</a>
+    <div class="navlinks"><a href="#apps">Apps</a><a href="#how">How it works</a><a href="http://127.0.0.1:8788/site/docs/index.html">Docs</a><a href="https://github.com/cc4480/super-anything">GitHub</a></div>
+    <a class="nav-cta" href="#" data-enter>Get started</a>
+  </nav></div>
 
-<main class="wrap" id="top">
-  <section class="hero">
+  <div class="wrap hero">
+    <div class="ghost-wheel"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="18" stroke-linecap="round" fill="none"><circle cx="256" cy="256" r="238" opacity=".35"/><line x1="256" y1="256" x2="256" y2="30"/><line x1="256" y1="256" x2="452" y2="142"/><line x1="256" y1="256" x2="452" y2="370"/><line x1="256" y1="256" x2="256" y2="482"/><line x1="256" y1="256" x2="60" y2="370"/><line x1="256" y1="256" x2="60" y2="142"/></g></svg></div>
     <div>
+      <div class="wheel-hero">
+        <div class="halo"></div>
+        <svg viewBox="0 0 512 512">
+          <g class="ring" stroke="#3DF5A3" stroke-width="44" stroke-linecap="round">
+            <line x1="256" y1="256" x2="256" y2="86"/><line x1="256" y1="256" x2="403" y2="171"/>
+            <line x1="256" y1="256" x2="403" y2="341"/><line x1="256" y1="256" x2="256" y2="426"/>
+            <line x1="256" y1="256" x2="109" y2="341"/><line x1="256" y1="256" x2="109" y2="171"/>
+          </g>
+          <circle class="core" cx="256" cy="256" r="34" fill="#0B0F14" stroke="#3DF5A3" stroke-width="10"/>
+        </svg>
+      </div>
       <div class="eyebrow">Open source · code-mode gateway</div>
-      <h1>One call.<br>Every <span>capability</span>.</h1>
-      <p class="lede">Anything is the open-source capability layer for agents: 642 tools across 15 apps, reached through code instead of a hundred schemas.</p>
-      <div class="cta">
-        <a class="btn primary" href="docs/quickstart.html">Get started</a>
+      <h1>One call.<br><span class="sig">Every</span> capability.</h1>
+      <p class="lead">Anything is the open-source capability layer for agents: <b>642 tools across 15 apps</b>, reached through code instead of a hundred schemas. The superagent takes a goal, opens a ticket, and runs it.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#" data-enter>Get started <span>→</span></a>
         <a class="btn ghost" href="https://github.com/cc4480/super-anything">View on GitHub</a>
       </div>
+      <div class="proof">
+        <div><b>15 apps</b><span>one gateway</span></div>
+        <div><b>16 playbooks</b><span>when, not just how</span></div>
+        <div><b>MIT</b><span>open source</span></div>
+      </div>
     </div>
-    <div class="code">
-      <div class="bar"><i></i><i></i><i></i></div>
+    <div class="code-card">
+      <div class="glow"></div>
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
       <pre><span class="c">// search by intent, not by tool name</span>
-<span class="k">const</span> hits = <span class="k">await</span> codemode.<span class="f">search</span>(<span class="s">"reverse this apk"</span>);
+<span class="k">const</span> hits = <span class="k">await</span> codemode.<span class="n">search</span>(<span class="s">"reverse this apk"</span>);
 
 <span class="c">// one schema, read on demand</span>
-<span class="k">await</span> codemode.<span class="f">describe</span>(
+<span class="k">await</span> codemode.<span class="n">describe</span>(
   <span class="s">"rea-android.inspect_android_package"</span>);
 
 <span class="c">// one call, routed to the app</span>
-<span class="k">const</span> pkg = <span class="k">await</span> codemode.<span class="f">call</span>(
+<span class="k">const</span> pkg = <span class="k">await</span> codemode.<span class="n">call</span>(
   <span class="s">"rea-android.inspect_android_package"</span>,
   { path: <span class="s">"./app.apk"</span> });</pre>
     </div>
-  </section>
-
-  <div class="stats">
-    <div class="stat"><b>642</b><span>tools</span></div>
-    <div class="stat"><b>15</b><span>apps</span></div>
-    <div class="stat"><b>16</b><span>playbook skills</span></div>
-    <div class="stat"><b>1</b><span>gateway</span></div>
   </div>
 
-  <section>
-    <div class="sec-head"><div><h2>Built for context, not catalogues</h2><p>Three ideas do the work.</p></div></div>
-    <div class="grid3">
-      <div class="feature"><h3>Code mode</h3><p>Tool schemas stay out of the prompt until needed. The agent discovers, reads one schema, and writes one call.</p></div>
-      <div class="feature"><h3>Playbooks, not just tools</h3><p>Every app ships a skill: when to use it, which tool first, the order, and the gates that must pass.</p></div>
-      <div class="feature"><h3>Autonomy with a gate</h3><p>A goal queue turns tickets into worker sessions. Observe by default; arming is a deliberate act.</p></div>
-    </div>
-  </section>
+  <div class="stats"><div class="wrap">
+    <div class="stat"><b>642</b><span>tools through one gateway</span></div>
+    <div class="stat"><b><em>15</em></b><span>apps, each with a playbook</span></div>
+    <div class="stat"><b>16</b><span>capability skills</span></div>
+    <div class="stat"><b>1</b><span>call to route them all</span></div>
+  </div></div>
 
-  <section id="apps">
-    <div class="sec-head"><div><h2>Fifteen apps. One call.</h2><p>Each with a first tool and a rulebook.</p></div><a class="btn ghost" href="docs/apps/README.html">All apps</a></div>
-    <div class="apps">
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>rea</h3><span class="count">274 tools</span></div>
-        <p class="muted">Reverse engineering</p>
-        <p class="mono">bind a binary, inspect, annotate</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>rea-android</h3><span class="count">117 tools</span></div>
-        <p class="muted">Android RE</p>
-        <p class="mono">APK, ADB, Frida, JADX</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>alterego</h3><span class="count">109 tools</span></div>
-        <p class="muted">Desktop control</p>
-        <p class="mono">screen, windows, input, files</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>craft-anything</h3><span class="count">30 tools</span></div>
-        <p class="muted">Clean-room rebuild</p>
-        <p class="mono">evidence to rebuild</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>rust-anything</h3><span class="count">25 tools</span></div>
-        <p class="muted">Rust migration</p>
-        <p class="mono">replay-verified ports</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>superagent</h3><span class="count">14 tools</span></div>
-        <p class="muted">Orchestration</p>
-        <p class="mono">tickets and workers</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>webcrawl-anything</h3><span class="count">10 tools</span></div>
-        <p class="muted">Web research</p>
-        <p class="mono">search, read, crawl, extract</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>api-anything</h3><span class="count">9 tools</span></div>
-        <p class="muted">API learning</p>
-        <p class="mono">learn a site, call it</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>mcp-anything</h3><span class="count">5 tools</span></div>
-        <p class="muted">MCP building</p>
-        <p class="mono">generate and grade servers</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>autonomy-anything</h3><span class="count">5 tools</span></div>
-        <p class="muted">Autonomy loop</p>
-        <p class="mono">goal queue with a gate</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>binary-anything</h3><span class="count">4 tools</span></div>
-        <p class="muted">Code-mode binaries</p>
-        <p class="mono">list, help, run</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>CLI-Anything</h3><span class="count">3 tools</span></div>
-        <p class="muted">App harnesses</p>
-        <p class="mono">discover and install CLIs</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>binbridge</h3><span class="count">3 tools</span></div>
-        <p class="muted">Binary whitelist</p>
-        <p class="mono">17 vetted executables</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>skarn</h3><span class="count">3 tools</span></div>
-        <p class="muted">Tool discovery</p>
-        <p class="mono">find a tool, read its schema</p>
-      </article>
-      <article class="card">
-        <div class="card-top"><span class="dot"></span><h3>parse-anything</h3><span class="count">1 tool</span></div>
-        <p class="muted">Documents</p>
-        <p class="mono">PDF, DOCX, HTML to text</p>
-      </article>
+  <section class="sec" id="how"><div class="wrap">
+    <h2>Built for context, not catalogues</h2>
+    <p class="sub">Three ideas do the work: keep schemas out of the prompt, ship judgement with the tools, and make autonomy deliberate.</p>
+    <div class="cards">
+      <div class="card"><div class="ico">⌘</div><h3>Code mode</h3><p>Tool schemas stay out of the prompt until needed. The agent discovers, reads one schema, and writes one call.</p></div>
+      <div class="card"><div class="ico">✦</div><h3>Playbooks, not just tools</h3><p>Every app ships a skill: when to use it, which tool first, the order, and the gates that must pass.</p></div>
+      <div class="card"><div class="ico">⛨</div><h3>Autonomy with a gate</h3><p>A goal queue turns tickets into worker sessions. Observe by default; arming is a deliberate act.</p></div>
     </div>
-  </section>
-
-  <section id="how">
-    <div class="sec-head"><div><h2>How a request runs</h2><p>Three steps, every time.</p></div></div>
-    <div class="steps">
-      <div class="step"><h3>Search</h3><p>By intent — "reverse this apk", "port to rust" — not by memorised tool names.</p></div>
-      <div class="step"><h3>Describe</h3><p>One schema, loaded only when the step needs it. No 600-tool prompt.</p></div>
-      <div class="step"><h3>Execute</h3><p>The gateway routes it, the app answers, the playbook says what is next.</p></div>
+    <div class="apps" id="apps">
+      <span class="chip">rea</span><span class="chip">rea-android</span><span class="chip">craft-anything</span><span class="chip">rust-anything</span><span class="chip">webcrawl</span><span class="chip">api-anything</span><span class="chip">parse-anything</span><span class="chip">mcp-anything</span><span class="chip">CLI-Anything</span><span class="chip">alterego</span><span class="chip">binary-anything</span><span class="chip">autonomy-anything</span><span class="chip">superagent</span><span class="chip">skarn</span><span class="chip">binbridge</span>
     </div>
-  </section>
-</main>
+  </div></section>
 
-<footer><div class="wrap foot">
-  <span class="brand"><svg viewBox="0 0 512 512" style="width:20px;height:20px"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g></svg>anything</span>
-  <span>·</span><span>The open-source capability layer for agents.</span>
-  <span class="spacer">
-    <a href="docs/index.html">Docs</a><a href="docs/quickstart.html">Quickstart</a><a href="https://github.com/cc4480/super-anything">GitHub</a>
-    <a href="https://github.com/deepseek-ai/deepseek-harness"><img src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white" alt="powered by dsh"></a>
-  </span>
-</div></footer>
+  <div class="band"><div class="wrap">
+    <div><h2>Give your agent every capability.</h2><p>Start a session, or copy a superagent prompt and watch it run.</p></div>
+    <div class="ctas"><a class="btn primary" href="#" data-enter>Start building →</a><a class="btn ghost" href="http://127.0.0.1:8788/site/docs/index.html">Read the docs</a></div>
+  </div></div>
+
+  <div class="wrap"><footer><span>Anything · the capability layer for agents</span><span class="badge">powered by <b>dsh</b></span></footer></div>
 </div>`;
 
     function Welcome() {
-      // Always the first screen on load; dismissal lasts for this view only.
       const [open, setOpen] = React.useState(true);
       const hostRef = React.useRef(null);
       const close = () => {
@@ -335,22 +274,30 @@ window.__ModuleLoader__.load({
       };
       React.useEffect(() => {
         if (!open || !hostRef.current || hostRef.current.shadowRoot) return;
-        const root = hostRef.current.attachShadow({ mode: 'open' });
-        root.innerHTML = '<style>' + LANDING_CSS + '</style>' + LANDING_BODY;
+        const host = hostRef.current;
+        const root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = '<style>:host{font:16px/1.65 "Inter","Segoe UI",system-ui,sans-serif;color:#E8EEF4;background:#0B0F14}</style>'
+          + '<style>' + LANDING_CSS + '</style>' + LANDING_HTML;
+        const landing = root.querySelector('.landing');
+        const onMove = (event) => {
+          if (!landing) return;
+          const rect = landing.getBoundingClientRect();
+          landing.style.setProperty('--mx', ((event.clientX - rect.left) / rect.width - .5).toFixed(3));
+          landing.style.setProperty('--my', ((event.clientY - rect.top) / rect.height - .5).toFixed(3));
+        };
         const onClick = (event) => {
           const anchor = event.target && event.target.closest ? event.target.closest('a') : null;
           if (!anchor) return;
           const href = anchor.getAttribute('href') || '';
-          const label = (anchor.textContent || '').trim().toLowerCase();
-          if (href.startsWith('#')) { event.preventDefault(); close(); return; }
-          if (href.startsWith('docs/') || href.startsWith('./docs/') || href.startsWith('/site/')) {
-            event.preventDefault();
-            if (label.includes('get started') || label.includes('quickstart')) { close(); return; }
-            window.open('http://127.0.0.1:8788/site/' + href.replace(/^\.?\/?/, ''), '_blank', 'noopener');
-          }
+          if (anchor.hasAttribute('data-enter')) { event.preventDefault(); close(); return; }
+          if (href.startsWith('http')) { event.preventDefault(); window.open(href, '_blank', 'noopener'); }
         };
+        root.addEventListener('pointermove', onMove);
         root.addEventListener('click', onClick);
-        return () => root.removeEventListener('click', onClick);
+        return () => {
+          root.removeEventListener('pointermove', onMove);
+          root.removeEventListener('click', onClick);
+        };
       }, [open]);
       if (!open) return null;
       return h('div', { style: { position: 'fixed', inset: 0, zIndex: 2147483000, overflow: 'auto', background: '#0B0F14' } },
