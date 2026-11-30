@@ -54,7 +54,7 @@ window.__ModuleLoader__.load({
 .anything-hero { display:flex; flex:1 1 auto; flex-direction:column; align-items:center; justify-content:center;
   gap:18px; padding:48px 24px 36px; text-align:center; min-height:52vh; width:100%; }
 .anything-hero .mark-wrap { display:flex; align-items:center; justify-content:center; }
-.anything-hero .mark { width:96px; height:96px; animation: anything-spin 16s linear infinite; }
+.anything-hero .mark { width:120px; height:120px; animation: anything-spin 16s linear infinite; }
 .anything-hero .mark circle:last-child { animation: anything-pulse 2.4s ease-in-out infinite; }
 .anything-hero h2 { margin:0; font-size:clamp(38px,4.6vw,58px); line-height:1.05; letter-spacing:-.035em; font-weight:600; color:var(--dsw-alias-label-primary); }
 .anything-hero p { margin:0; max-width:60ch; font-size:16.5px; line-height:1.6; color:var(--dsw-alias-label-secondary); }
@@ -69,6 +69,9 @@ window.__ModuleLoader__.load({
     function Hero({ hero, children }) {
       const { useState } = React;
       const [copied, setCopied] = useState(false);
+      // On the blank-session home, replace the shipped hero (headline, Preview
+      // badge, workspace/preset row) with the Anything landing block. The
+      // composer stays outside this slot, so the user can still start typing.
       if (hero !== true) return h(React.Fragment, null, children);
       const copy = () => {
         const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
@@ -78,41 +81,17 @@ window.__ModuleLoader__.load({
       return h(React.Fragment, null,
         h('style', null, HERO_CSS),
         h('div', { className: 'anything-hero' },
-          h('div', { className: 'mark-wrap' }, h(Mark, { size: 96, className: 'mark' })),
+          h('div', { className: 'mark-wrap' }, h(Mark, { size: 120, className: 'mark' })),
           h('h2', null, 'One call. Every capability.'),
           h('p', null, 'Anything gives your agent 642 tools across 15 apps — and a superagent that takes a goal, opens a ticket and runs it.'),
           h('div', { className: 'cta' },
             h('button', { className: 'btn primary', onClick: copy }, copied ? 'Copied ✓' : 'Try superagent →'),
             h('a', { className: 'btn ghost', href: 'http://127.0.0.1:8788/site/docs/autonomy.html', target: '_blank', rel: 'noreferrer' }, 'How autonomy works')),
           h('div', { className: 'hint' }, 'the button copies a ready prompt — paste it in the composer below')
-        ),
-        children);
+        ));
     }
 
     const PROMPT = 'Use the autonomy-anything tools: queue this goal and run one tick — "list the top-level files of ~/super-anything and report them". Keep mode=observe; do not arm unless I say so.';
-
-    function Hero({ hero, children }) {
-      const { useState } = React;
-      const [copied, setCopied] = useState(false);
-      if (hero !== true) return h(React.Fragment, null, children);
-      const copy = () => {
-        const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PROMPT).then(done, done);
-        else done();
-      };
-      return h(React.Fragment, null,
-        h('style', null, HERO_CSS),
-        h('div', { className: 'anything-hero' },
-          h(Mark, { size: 64, className: 'mark' }),
-          h('h2', null, 'One call. Every capability.'),
-          h('p', null, 'Anything gives your agent 642 tools across 15 apps — and a superagent that takes a goal, opens a ticket and runs it.'),
-          h('div', { className: 'cta' },
-            h('button', { className: 'btn primary', onClick: copy }, copied ? 'Copied ✓' : 'Try superagent →'),
-            h('a', { className: 'btn ghost', href: 'http://127.0.0.1:8788/site/docs/autonomy.html', target: '_blank', rel: 'noreferrer' }, 'How autonomy works')),
-          h('div', { className: 'hint' }, 'the button copies a ready prompt — paste it in the composer below')
-        ),
-        children);
-    }
 
     return {
       inject: ['theme', 'slots'],
