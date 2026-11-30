@@ -20,6 +20,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
+import { checkScope, logScope } from "./scope.mjs";
+
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -131,43 +133,130 @@ function catalogEntries() {
   return out;
 }
 
+const EXPAND = {
+  ocr: ["parse", "extract", "document"],
+  screenshot: ["capture", "screen"],
+  executable: ["binary"],
+  website: ["site", "sites"],
+  groups: ["group", "toolset", "toolsets"],
+  ticket: ["route", "tickets"],
+  settings: ["setting"],
+  understanding: ["overview", "summary"],
+  understand: ["overview", "summarize", "describe"],
+  compare: ["diff", "mismatch"],
+  find: ["search", "lookup", "finder"],
+};
+
+const READ_INTENT = new Set(["read", "list", "show", "check", "find", "get", "view", "inspect", "status", "compare", "understand", "see", "search", "look"]);
+const MUTATING = /(save|update|delete|create|remove|install|write|edit|submit|enable|disable|close|kill|set)/;
+
+const STOP = new Set(["the", "a", "an", "of", "to", "for", "this", "that", "my", "me", "what", "how", "with", "on", "in", "and", "or", "is", "it", "do", "i"]);
+
+/** App-level hints from the generated capability map: domain words and curated entry tools. */
+function loadHints() {
+  try {
+    const map = JSON.parse(readFileSync(resolve(HERE, "../../capability-map.json"), "utf8"));
+    const hints = new Map();
+    for (const app of Object.values(map.apps || {})) {
+      const server = app.upstream;
+      if (!server) continue;
+      const words = new Set();
+      for (const source of [app.domain || "", ...(app.playbook?.triggers || [])]) {
+        for (const word of String(source).toLowerCase().split(/[^a-z0-9]+/)) {
+          if (word.length > 2 && !STOP.has(word)) words.add(word);
+        }
+      }
+      const entries = new Set((app.entry_tools || []).map((tool) => typeof tool === "string" ? tool : tool.name));
+      hints.set(server, { words, entries });
+    }
+    return hints;
+  } catch {
+    return new Map();
+  }
+}
+
+const HINTS = loadHints();
+
+function normToken(token) {
+  const t = token.toLowerCase();
+  if (t.length > 4 && t.endsWith("ies")) return t.slice(0, -3) + "y";
+  if (t.length > 4 && t.endsWith("s") && !t.endsWith("ss")) return t.slice(0, -1);
+  return t;
+}
+
 function buildIndex() {
-  return catalogEntries().map((e) => ({
-    server: e.server,
-    name: e.name,
-    description: e.tool.description || "",
-    inputSchema: e.tool.inputSchema || { type: "object", properties: {} },
-    signature: summariseSchema(e.tool.inputSchema),
-  }));
+  return catalogEntries().map((e) => {
+    const hint = HINTS.get(e.server);
+    return {
+      server: e.server,
+      name: e.name,
+      tool: e.name.slice(e.server.length + 1),
+      description: e.tool.description || "",
+      inputSchema: e.tool.inputSchema || { type: "object", properties: {} },
+      signature: summariseSchema(e.tool.inputSchema),
+      domainWords: hint ? hint.words : new Set(),
+      curated: hint ? hint.entries.has(e.name.slice(e.server.length + 1)) : false,
+    };
+  });
+}
+
+function rebuildStats() {
+  docFreq = new Map();
+  for (const entry of index) {
+    const seen = new Set();
+    for (const word of (entry.name + " " + entry.description).toLowerCase().split(/[^a-z0-9]+/)) {
+      if (seen.has(word)) continue;
+      seen.add(word);
+      docFreq.set(word, (docFreq.get(word) || 0) + 1);
+    }
+  }
 }
 
 let index = buildIndex();
+let docFreq = new Map();
+rebuildStats();
 
 function search(query, limit = 12) {
   const q = String(query || "").toLowerCase().trim();
-  const tokens = q.split(/\s+/).filter(Boolean);
+  const tokens = [...new Set(q.split(/\s+/).filter(Boolean).map(normToken).filter((t) => t && !STOP.has(t)))];
   if (!tokens.length) return index.slice(0, limit).map(toHit);
-  // Partial matching: rank by how many query tokens a tool satisfies, not by
-  // requiring all of them. Requiring every token made natural queries such as
-  // "screenshot desktop window click" return nothing at all.
+  const total = index.length;
+  const idf = (token) => Math.log((total + 1) / (1 + (docFreq.get(token) || 0))) + 1;
+
   const scored = [];
   for (const entry of index) {
     const lowerName = entry.name.toLowerCase();
-    const hay = lowerName + " " + entry.description.toLowerCase();
+    const segments = lowerName.split(/[._]/).flatMap((part) => [part, normToken(part)]);
+    const lowerDesc = entry.description.toLowerCase();
+    const server = entry.server.toLowerCase();
     let score = 0;
     let matched = 0;
-    for (const t of tokens) {
-      const at = hay.indexOf(t);
-      if (at < 0) continue;
-      matched += 1;
-      score += at === 0 ? 3 : 1;
-      if (lowerName.endsWith("." + t)) score += 6;
-      if (lowerName === q) score += 10;
-      if (lowerName.split(/[._]/).includes(t)) score += 2;
+    for (const token of tokens) {
+      let best = 0;
+      for (const t of [token, ...(EXPAND[token] || [])]) {
+        let s = 0;
+        if (lowerName === q) s += 50;
+        if (segments.includes(t)) s += 10;
+        else if (lowerName.includes(t)) s += 4;
+        if (server.includes(t)) s += 3;
+        if (entry.domainWords.has(t)) s += 4;
+        if (lowerDesc.includes(t)) s += idf(t);
+        if (s > best) best = s;
+      }
+      if (best > 0) { score += best; matched += 1; }
     }
-    if (matched > 0) scored.push({ entry, score, matched });
+    if (matched > 0) {
+      if (entry.curated) score += 5;
+      // A read request should not surface a mutating tool first.
+      if (tokens.some((t) => READ_INTENT.has(t)) && MUTATING.test(entry.tool)) score -= 3;
+      // Android tools only win when the question is Android-shaped.
+      const androidQuestion = /android|apk|adb|frida|dex/.test(q);
+      if (entry.server === "rea-android" && !androidQuestion) score -= 2;
+      if (entry.server === "rea-android" && androidQuestion) score += 2;
+      scored.push({ entry, score, matched });
+    }
   }
-  scored.sort((a, b) => b.matched - a.matched || b.score - a.score || a.entry.name.localeCompare(b.entry.name));
+  scored.sort((a, b) => b.score - a.score || b.matched - a.matched || a.entry.name.localeCompare(b.entry.name));
   const n = Math.max(1, Math.min(50, Number(limit) || 12));
   return scored.slice(0, n).map((s) => toHit(s.entry));
 }
@@ -385,6 +474,7 @@ async function refresh() {
   }));
   catalog = { generatedAt: new Date().toISOString(), servers: result.servers };
   index = buildIndex();
+  rebuildStats();
   writeFileSync(CATALOG_FILE, JSON.stringify(catalog, null, 2));
   catalogStale = false;
   const summary = Object.fromEntries(Object.entries(result.servers).map(([k, v]) => [k, v.error ? "error: " + v.error : v.count]));
@@ -403,7 +493,16 @@ async function callTool(name, args) {
   const hit = resolveTool(name);
   const up = upstreams.get(hit.server);
   if (!up) throw new Error("server '" + hit.server + "' is no longer configured");
-  const res = await up.call(hit.name.slice(hit.server.length + 1), args);
+  // Fail-closed scope gate: external targets need an active engagement.
+  const toolName = hit.name.slice(hit.server.length + 1);
+  const verdict = checkScope(hit.server, toolName, args || {});
+  logScope({ ...verdict, server: hit.server, tool: toolName });
+  if (!verdict.allow) {
+    const error = new Error("SCOPE DENIED (" + hit.name + "): " + verdict.reason);
+    error.code = "SCOPE_DENIED";
+    throw error;
+  }
+  const res = await up.call(toolName, args);
   return coerce(toolText(res));
 }
 
