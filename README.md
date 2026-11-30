@@ -1,3 +1,14 @@
+<p align="center">
+  <img src="brand/png/anything-mark-512.png" width="96" alt="Anything">
+</p>
+
+<h1 align="center">anything</h1>
+
+<p align="center"><em>The open-source capability layer for agents.</em><br>
+642 tools · 15 apps · one call</p>
+
+---
+
 # Anything
 
 A code-mode capability layer for agents: **642 tools across 15 apps**, reached through one gateway instead of one MCP server per app.
@@ -111,3 +122,7 @@ repos/                 our apps (alterego, binary-anything)
 
 - `binary-anything` and `binbridge` both remain: binbridge is the stable built-in over 17 binaries, binary-anything is the app-owned, extensible surface (22 entries incl. app CLIs).
 - The speech-to-text ONNX model (~228MB) is intentionally untracked; it stays on disk under `.dsh-standalone/home/speech-to-text/sensevoice/models/`.
+
+---
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
