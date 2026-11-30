@@ -81,9 +81,9 @@ Then refresh the gateway. A binary costs one entry in `repos/binary-anything/bin
 ## Health
 
 ```sh
-sh ~/Desktop/dsh-selfcheck.sh   # all layers, includes map-drift check
-sh ~/Desktop/dsh-evals.sh       # 13 assertions
-sh ~/Desktop/dsh-conform.sh     # protocol conformance (L3)
+sh ~/Desktop/anything/dsh-selfcheck.sh   # all layers, includes map-drift check
+sh ~/Desktop/anything/dsh-evals.sh       # 13 assertions
+sh ~/Desktop/anything/dsh-conform.sh     # protocol conformance (L3)
 ```
 
 ## Layout

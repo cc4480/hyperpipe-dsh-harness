@@ -556,3 +556,23 @@
 {"ts":"2026-11-30T03:47:20.473Z","server":"cli-bridge","tool":"searx_search","ms":467,"ok":true}
 {"ts":"2026-11-30T03:47:20.736Z","server":"superagent","tool":"orchestrator_read","ms":267,"ok":true}
 {"ts":"2026-11-30T03:47:20.752Z","server":"superagent","tool":"orchestrator_read","ms":276,"ok":true}
+{"ts":"2026-11-30T03:52:33.942Z","server":"binbridge","tool":"list_binaries","ms":179,"ok":true}
+{"ts":"2026-11-30T03:52:33.951Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T03:52:33.957Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:52:34.344Z","server":"cli-bridge","tool":"searx_search","ms":383,"ok":true}
+{"ts":"2026-11-30T03:52:34.572Z","server":"superagent","tool":"orchestrator_read","ms":225,"ok":true}
+{"ts":"2026-11-30T03:52:39.077Z","server":"binbridge","tool":"list_binaries","ms":182,"ok":true}
+{"ts":"2026-11-30T03:52:39.086Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T03:52:39.091Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:52:39.453Z","server":"cli-bridge","tool":"searx_search","ms":358,"ok":true}
+{"ts":"2026-11-30T03:52:39.679Z","server":"superagent","tool":"orchestrator_read","ms":222,"ok":true}
+{"ts":"2026-11-30T03:52:47.212Z","server":"binbridge","tool":"list_binaries","ms":182,"ok":true}
+{"ts":"2026-11-30T03:52:47.222Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T03:52:47.227Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:52:47.649Z","server":"cli-bridge","tool":"searx_search","ms":418,"ok":true}
+{"ts":"2026-11-30T03:52:47.876Z","server":"superagent","tool":"orchestrator_read","ms":224,"ok":true}
+{"ts":"2026-11-30T03:53:00.665Z","server":"binbridge","tool":"list_binaries","ms":179,"ok":true}
+{"ts":"2026-11-30T03:53:00.676Z","server":"binbridge","tool":"run_binary","ms":7,"ok":true}
+{"ts":"2026-11-30T03:53:00.680Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:53:01.035Z","server":"cli-bridge","tool":"searx_search","ms":351,"ok":true}
+{"ts":"2026-11-30T03:53:01.258Z","server":"superagent","tool":"orchestrator_read","ms":220,"ok":true}

@@ -16,8 +16,8 @@ that is the whole point of it.
 | Gateway (bootstrap + core) | `~/super-anything/.mcp-cli-bridge/codemode/` |
 | Capability manifest (source of truth) | `.mcp-cli-bridge/manifest.json` |
 | Generated configs | `codemode/upstreams.json`, `tools.json` (bridge root), `codemode/binaries.json` |
-| Operations journal | `~/Desktop/dsh-operations.jsonl` |
-| Self-check / evals / repair / audit facts | `~/Desktop/dsh-selfcheck.sh`, `dsh-evals.sh`, `dsh-repair.sh`, `dsh-audit-facts.sh` |
+| Operations journal | `~/Desktop/anything/dsh-operations.jsonl` |
+| Self-check / evals / repair / audit facts | `~/Desktop/anything/dsh-selfcheck.sh`, `dsh-evals.sh`, `dsh-repair.sh`, `dsh-audit-facts.sh` |
 | Service | `dsh-web.service` (systemd user unit) |
 
 Verify: `systemctl --user is-active dsh-web.service`
@@ -141,26 +141,26 @@ Verify: `PC_BRIDGE_PROVIDER=linux PYTHONPATH=/home/celos/super-anything/repos/al
   out/in, then `systemctl --user enable --now ydotoold`. Until then those tools
   raise that exact instruction.
   Verify: `ls -l /run/user/1000/.ydotool_socket`.
-- Bridge control: `~/Desktop/dsh-bridge.sh restart` kills the shim, its child, and
+- Bridge control: `~/Desktop/anything/dsh-bridge.sh restart` kills the shim, its child, and
   orphaned pc-agent servers (SIGTERM skips the shim's cleanup, so children leak);
   `dsh-bridge.sh status` shows pids, a 104-definition provider check, and the
   gateway heartbeat. Restart is lazy: the gateway respawns on the next alterego
   call, so the script ends at DOWN and flips to RUNNING after one tool call.
-  Verify: `~/Desktop/dsh-bridge.sh status` prints `bridge : RUNNING`.
+  Verify: `~/Desktop/anything/dsh-bridge.sh status` prints `bridge : RUNNING`.
 - Regression guard: `dsh-selfcheck.sh` resolves all 104 definitions and calls
   `system_info`; a broken provider fails the health loop.
-  Verify: `sh ~/Desktop/dsh-selfcheck.sh` prints `ok alterego linux provider implements all definitions`.
+  Verify: `sh ~/Desktop/anything/dsh-selfcheck.sh` prints `ok alterego linux provider implements all definitions`.
 
 
 ## Health loop
 
 ```sh
-sh ~/Desktop/dsh-selfcheck.sh        # 32 checks (one line each), rc 0 = green
-sh ~/Desktop/dsh-evals.sh            # 13 behavioural assertions, rc 0 = pass
-sh ~/Desktop/dsh-evals.sh --fast     # 11-assertion subset the watchdog runs
-sh ~/Desktop/dsh-conform.sh          # protocol conformance, rc 0 = L3
-sh ~/Desktop/dsh-audit-facts.sh      # read-only facts for an independent audit
-tail -5 ~/Desktop/dsh-health.log     # watchdog history (15 min)
+sh ~/Desktop/anything/dsh-selfcheck.sh        # 32 checks (one line each), rc 0 = green
+sh ~/Desktop/anything/dsh-evals.sh            # 13 behavioural assertions, rc 0 = pass
+sh ~/Desktop/anything/dsh-evals.sh --fast     # 11-assertion subset the watchdog runs
+sh ~/Desktop/anything/dsh-conform.sh          # protocol conformance, rc 0 = L3
+sh ~/Desktop/anything/dsh-audit-facts.sh      # read-only facts for an independent audit
+tail -5 ~/Desktop/anything/dsh-health.log     # watchdog history (15 min)
 ```
 
 `dsh-repair.sh` self-repairs manifest drift, stale catalogs and a stopped SearXNG;
@@ -168,7 +168,7 @@ it escalates restart-class gateway failures on purpose.
 
 The self-check also enforces loop liveness: newest `audits/audit-*.md` <= 2 days,
 newest `improvements/improve-*.md` <= 8 days, `dsh-health.log` written <= 20 min ago.
-Verify: `sh ~/Desktop/dsh-selfcheck.sh | grep -A3 'loop liveness'`.
+Verify: `sh ~/Desktop/anything/dsh-selfcheck.sh | grep -A3 'loop liveness'`.
 The watchdog runs `dsh-evals.sh --fast` every 15 min and journals a behaviour
 regression; the full 13-assertion suite stays manual.
 

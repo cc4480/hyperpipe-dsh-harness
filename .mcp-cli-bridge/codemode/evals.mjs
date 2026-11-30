@@ -3,7 +3,7 @@
  *
  * Each check asserts a behaviour that has failed or nearly failed before, so a
  * change that breaks it fails loudly here instead of quietly in a later session.
- * Run: sh ~/Desktop/dsh-evals.sh   (exit code 0 means every assertion held)
+ * Run: sh ~/Desktop/anything/dsh-evals.sh   (exit code 0 means every assertion held)
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
@@ -13,7 +13,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const DESK = '/home/celos/Desktop'
+const DESK = '/home/celos/Desktop/anything'
 const BRIDGE = resolve(HERE, '..')
 // Fast mode is the watchdog's subset: behaviour only, no refresh, no recursion
 // into the self-check, no manifest regeneration.

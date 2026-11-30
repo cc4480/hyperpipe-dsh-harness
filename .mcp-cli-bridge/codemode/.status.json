@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-30T03:47:20.752Z",
+  "at": "2026-11-30T03:53:01.258Z",
   "catalog": {
     "tools": 637,
     "servers": 12,
@@ -21,7 +21,7 @@
     "cli-bridge": {
       "connected": true,
       "lastError": null,
-      "idleMs": 742
+      "idleMs": 571
     },
     "craft-anything": {
       "connected": false,
@@ -61,12 +61,12 @@
     "superagent": {
       "connected": true,
       "lastError": null,
-      "idleMs": 10
+      "idleMs": 11
     },
     "binbridge": {
       "connected": true,
       "lastError": null,
-      "idleMs": 755
+      "idleMs": 579
     },
     "skarn": {
       "connected": false,
