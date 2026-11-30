@@ -17,3 +17,6 @@ repos/
 
 # agent runtime homes (tokens, app data)
 .homes/
+
+# runtime model weights (too large for git; ~228MB)
+.dsh-standalone/home/speech-to-text/sensevoice/models/
