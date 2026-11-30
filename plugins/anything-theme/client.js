@@ -181,12 +181,25 @@ footer .badge b{color:var(--signal);font-weight:650}
 @keyframes breathe{0%,100%{opacity:.5}50%{opacity:1}}
 @media (max-width:980px){.hero{grid-template-columns:1fr;gap:44px;padding-top:44px}.ghost-wheel{display:none}.stats .wrap{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}.navlinks{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.code-card pre.code{min-height:23.5em;position:relative}
+.code-line{white-space:pre-wrap;min-height:1.85em}
+.code-line.active{background:linear-gradient(90deg,rgba(61,245,163,.07),transparent);box-shadow:inset 2px 0 0 rgba(61,245,163,.7)}
+.caret{display:inline-block;width:8px;height:15px;margin-left:2px;vertical-align:-2px;background:var(--signal);box-shadow:0 0 10px rgba(61,245,163,.9);animation:blink 1s steps(1) infinite}
+.code-card .scan{position:absolute;inset:0;border-radius:16px;overflow:hidden;pointer-events:none}
+.code-card .scan::after{content:"";position:absolute;left:0;right:0;height:45%;background:linear-gradient(180deg,transparent,rgba(61,245,163,.055),transparent);animation:scan 7s linear infinite}
+@keyframes blink{50%{opacity:0}}
+@keyframes scan{0%{top:-45%}100%{top:115%}}
+.code-card .glow{animation:cardGlow 6s ease-in-out infinite}
+.code-card .term-status{margin-left:auto;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#3DF5A3;opacity:.8;display:flex;align-items:center;gap:6px}
+.code-card .term-status::before{content:"";width:6px;height:6px;border-radius:50%;background:#3DF5A3;box-shadow:0 0 8px #3DF5A3;animation:blink 1.6s ease-in-out infinite}
+@keyframes cardGlow{0%,100%{opacity:.45}50%{opacity:.8}}
 `;
     const LANDING_HTML = `<div class="landing" id="landing">
   <div class="grid"></div>
   <div class="wrap"><nav>
     <a class="brand" href="#"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="46" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="96"/><line x1="256" y1="256" x2="394" y2="176"/><line x1="256" y1="256" x2="394" y2="336"/><line x1="256" y1="256" x2="256" y2="416"/><line x1="256" y1="256" x2="118" y2="336"/><line x1="256" y1="256" x2="118" y2="176"/></g><circle cx="256" cy="256" r="30" fill="#0B0F14"/><circle cx="256" cy="256" r="10" fill="#3DF5A3"/></svg>anything</a>
-    <div class="navlinks"><a href="#apps">Apps</a><a href="#how">How it works</a><a href="http://127.0.0.1:8788/site/docs/index.html">Docs</a><a href="https://github.com/cc4480/super-anything">GitHub</a></div>
+    <div class="navlinks"><a href="#apps">Apps</a><a href="#how">How it works</a><a href="https://127.0.0.1:8788/site/docs/index.html">Docs</a><a href="https://github.com/cc4480/super-anything">GitHub</a></div>
     <a class="nav-cta" href="#" data-enter>Get started</a>
   </nav></div>
 
@@ -218,19 +231,9 @@ footer .badge b{color:var(--signal);font-weight:650}
       </div>
     </div>
     <div class="code-card">
-      <div class="glow"></div>
-      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-      <pre><span class="c">// search by intent, not by tool name</span>
-<span class="k">const</span> hits = <span class="k">await</span> codemode.<span class="n">search</span>(<span class="s">"reverse this apk"</span>);
-
-<span class="c">// one schema, read on demand</span>
-<span class="k">await</span> codemode.<span class="n">describe</span>(
-  <span class="s">"rea-android.inspect_android_package"</span>);
-
-<span class="c">// one call, routed to the app</span>
-<span class="k">const</span> pkg = <span class="k">await</span> codemode.<span class="n">call</span>(
-  <span class="s">"rea-android.inspect_android_package"</span>,
-  { path: <span class="s">"./app.apk"</span> });</pre>
+      <div class="glow"></div><div class="scan"></div>
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-status">● streaming</span></div>
+      <pre class="code" id="code-stream"></pre>
     </div>
   </div>
 
@@ -256,11 +259,75 @@ footer .badge b{color:var(--signal);font-weight:650}
 
   <div class="band"><div class="wrap">
     <div><h2>Give your agent every capability.</h2><p>Start a session, or copy a superagent prompt and watch it run.</p></div>
-    <div class="ctas"><a class="btn primary" href="#" data-enter>Start building →</a><a class="btn ghost" href="http://127.0.0.1:8788/site/docs/index.html">Read the docs</a></div>
+    <div class="ctas"><a class="btn primary" href="#" data-enter>Start building →</a><a class="btn ghost" href="https://127.0.0.1:8788/site/docs/index.html">Read the docs</a></div>
   </div></div>
 
   <div class="wrap"><footer><span>Anything · the capability layer for agents</span><span class="badge">powered by <b>dsh</b></span></footer></div>
 </div>`;
+
+    const CODE_LINES = [
+      [["// search by intent, not by tool name", "c"]],
+      [["const", "k"], [" hits = ", "n"], ["await", "k"], [" codemode.", "n"], ["search", "n"], ["(\"reverse this apk\");", "s"]],
+      [],
+      [["// one schema, read on demand", "c"]],
+      [["await", "k"], [" codemode.", "n"], ["describe", "n"], ["(", "n"], ["\"rea-android.inspect_android_package\"", "s"], [");", "n"]],
+      [],
+      [["// one call, routed to the app", "c"]],
+      [["const", "k"], [" pkg = ", "n"], ["await", "k"], [" codemode.", "n"], ["call", "n"], ["(", "n"]],
+      [["  \"rea-android.inspect_android_package\",", "s"]],
+      [["  { path: \"./app.apk\" }", "n"], [");", "n"]],
+    ];
+
+    function startStream(host, isStopped) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      host.innerHTML = '';
+      let line = 0, seg = 0, ch = 0, span = null, lineEl = null;
+      const caret = document.createElement('span');
+      caret.className = 'caret';
+      const renderAll = () => {
+        CODE_LINES.forEach((segs) => {
+          const row = document.createElement('div');
+          row.className = 'code-line';
+          segs.forEach((s) => { const el = document.createElement('span'); el.className = s[1]; el.textContent = s[0]; row.appendChild(el); });
+          host.appendChild(row);
+        });
+      };
+      if (reduce) { renderAll(); return () => {}; }
+      const step = () => {
+        if (isStopped()) return;
+        if (line >= CODE_LINES.length) {
+          host.appendChild(caret);
+          setTimeout(() => {
+            if (isStopped()) return;
+            host.innerHTML = ''; line = 0; seg = 0; ch = 0; span = null; lineEl = null;
+            setTimeout(step, 500);
+          }, 3800);
+          return;
+        }
+        const segs = CODE_LINES[line];
+        if (!segs.length || seg >= segs.length) {
+          if (lineEl) lineEl.classList.remove('active');
+          line += 1; seg = 0; ch = 0; span = null; lineEl = null;
+          setTimeout(step, 110);
+          return;
+        }
+        if (!lineEl) { lineEl = document.createElement('div'); lineEl.className = 'code-line active'; host.appendChild(lineEl); }
+        const s = segs[seg];
+        if (!span) { span = document.createElement('span'); span.className = s[1]; lineEl.appendChild(span); }
+        if (ch < s[0].length) {
+          span.textContent += s[0][ch];
+          ch += 1;
+          caret.remove();
+          lineEl.appendChild(caret);
+          setTimeout(step, 14 + Math.random() * 22);
+        } else {
+          seg += 1; ch = 0; span = null;
+          setTimeout(step, 10);
+        }
+      };
+      step();
+      return () => { host.innerHTML = ''; };
+    }
 
     function Welcome() {
       const [open, setOpen] = React.useState(true);
@@ -278,9 +345,13 @@ footer .badge b{color:var(--signal);font-weight:650}
         const root = host.attachShadow({ mode: 'open' });
         root.innerHTML = '<style>:host{font:16px/1.65 "Inter","Segoe UI",system-ui,sans-serif;color:#E8EEF4;background:#0B0F14}</style>'
           + '<style>' + LANDING_CSS + '</style>' + LANDING_HTML;
+        let stopped = false;
+        const isStopped = () => stopped;
+        const code = root.querySelector('#code-stream');
+        const stopStream = code ? startStream(code, isStopped) : () => {};
         const landing = root.querySelector('.landing');
         const onMove = (event) => {
-          if (!landing) return;
+          if (!landing || stopped) return;
           const rect = landing.getBoundingClientRect();
           landing.style.setProperty('--mx', ((event.clientX - rect.left) / rect.width - .5).toFixed(3));
           landing.style.setProperty('--my', ((event.clientY - rect.top) / rect.height - .5).toFixed(3));
@@ -295,6 +366,8 @@ footer .badge b{color:var(--signal);font-weight:650}
         root.addEventListener('pointermove', onMove);
         root.addEventListener('click', onClick);
         return () => {
+          stopped = true;
+          stopStream();
           root.removeEventListener('pointermove', onMove);
           root.removeEventListener('click', onClick);
         };
