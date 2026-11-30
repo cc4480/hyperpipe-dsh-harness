@@ -19,3 +19,6 @@
 
 # runtime model weights (too large for git; ~228MB)
 .dsh-standalone/home/speech-to-text/sensevoice/models/
+
+# runtime attachments (image previews)
+.dsh-standalone/home/attachments/
