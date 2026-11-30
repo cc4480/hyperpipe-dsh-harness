@@ -226,10 +226,11 @@ function skillText(id, app) {
     lines.push('| `' + e.name + '` | ' + (e.description || 'see tool description').replace(/\|/g, '\\|') + ' |')
   }
   lines.push('')
-  if ((pb.gates || []).length) {
+  const gates = (pb.gates || []).filter(g => !(app.notes || []).includes(g))
+  if (gates.length) {
     lines.push('## Gates')
     lines.push('')
-    for (const g of pb.gates) lines.push('- ' + g)
+    for (const g of gates) lines.push('- ' + g)
     lines.push('')
   }
   lines.push('## Rules')
@@ -320,6 +321,133 @@ function map(check) {
   console.log('ok: capability map and ' + Object.keys(skills).length + ' app skills match the manifest')
 }
 
+// --- docs: generated app pages ------------------------------------------
+
+const DOCS_DIR = resolve(HERE, '..', 'docs')
+const DOCS_APPS = resolve(DOCS_DIR, 'apps')
+const RECIPES_PATH = resolve(DOCS_DIR, 'data', 'recipes.json')
+const DSH_BADGE = '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)'
+
+function loadRecipes() {
+  try { return readJson(RECIPES_PATH) } catch { return {} }
+}
+
+function docsBrand(rel) {
+  return '<p align="center"><img src="' + rel + 'brand/png/anything-mark-512.png" width="56" alt="Anything"></p>\n'
+}
+
+function appDoc(id, app, recipes) {
+  const pb = app.playbook || {}
+  const lines = []
+  lines.push(docsBrand('../../'))
+  lines.push('# ' + id)
+  lines.push('')
+  lines.push('**' + app.domain + '** · ' + app.tool_count + ' tools (' + app.unique_count +
+             ' unique) · skill `' + app.skill + '`')
+  lines.push('')
+  if ((pb.triggers || []).length) {
+    lines.push('**Trigger:** ' + pb.triggers.map(t => '"' + t + '"').join(', '))
+    lines.push('')
+  }
+  lines.push(app.when_to_use)
+  lines.push('')
+  lines.push('> Not for: ' + app.when_not)
+  lines.push('')
+  lines.push('## Start here')
+  lines.push('')
+  lines.push('| tool | what it does |')
+  lines.push('|---|---|')
+  for (const e of app.entry_tools || []) {
+    lines.push('| `' + e.name + '` | ' + (e.description || 'see tool description').replace(/\|/g, '\\|') + ' |')
+  }
+  lines.push('')
+  const own = recipes[id] || []
+  if (own.length) {
+    lines.push('## Recipes')
+    lines.push('')
+    for (const r of own) {
+      lines.push('### ' + r.title)
+      lines.push('')
+      for (const s of r.steps || []) lines.push('1. ' + s)
+      lines.push('')
+    }
+  }
+  if ((app.notes || []).length) {
+    lines.push('## Rules')
+    lines.push('')
+    for (const n of app.notes) lines.push('- ' + n)
+    lines.push('')
+  }
+  const gates = (pb.gates || []).filter(g => !(app.notes || []).includes(g))
+  if (gates.length) {
+    lines.push('## Gates')
+    lines.push('')
+    for (const g of gates) lines.push('- ' + g)
+    lines.push('')
+  }
+  lines.push('## Wiring')
+  lines.push('')
+  lines.push('- server prefix: `' + id + '.`')
+  lines.push('- docs: `' + (app.docs || '') + '`')
+  lines.push('- discover: `codemode.search("' + id + '")` then `describe` then `execute`')
+  if ((app.overlaps || []).length) {
+    lines.push('- overlaps: ' + app.overlaps.map(o => '`' + o + '`').join(', '))
+  }
+  lines.push('')
+  lines.push('---')
+  lines.push('')
+  lines.push(DSH_BADGE)
+  lines.push('')
+  return lines.join('\n')
+}
+
+function appsIndex(apps) {
+  const lines = []
+  lines.push(docsBrand('../../'))
+  lines.push('# Apps')
+  lines.push('')
+  lines.push('Everything the gateway can reach, with the first tool to call. Each page has triggers,')
+  lines.push('recipes, rules and gates.')
+  lines.push('')
+  lines.push('| app | tools | domain | first tool | skill |')
+  lines.push('|---|---:|---|---|---|')
+  for (const [id, app] of Object.entries(apps).sort((a, b) => b[1].tool_count - a[1].tool_count)) {
+    const first = (app.entry_tools && app.entry_tools[0] && app.entry_tools[0].name) || '-'
+    lines.push('| [`' + id + '`](' + id + '.md) | ' + app.tool_count + ' | ' + app.domain + ' | `' + first + '` | `' + app.skill + '` |')
+  }
+  lines.push('')
+  lines.push('---')
+  lines.push('')
+  lines.push(DSH_BADGE)
+  lines.push('')
+  return lines.join('\n')
+}
+
+function docs(check) {
+  const m = loadManifest()
+  const built = buildMap(m)
+  const recipes = loadRecipes()
+  const files = {}
+  for (const [id, app] of Object.entries(built.apps)) {
+    files[resolve(DOCS_APPS, id + '.md')] = appDoc(id, app, recipes)
+  }
+  files[resolve(DOCS_APPS, 'README.md')] = appsIndex(built.apps)
+  const problems = []
+  if (check) {
+    for (const [path, text] of Object.entries(files)) {
+      if (!existsSync(path)) problems.push('missing ' + path)
+      else if (readFileSync(path, 'utf8') !== text) problems.push('drifted ' + path)
+    }
+    if (problems.length) { for (const p of problems) console.error('DRIFT:', p); process.exit(1) }
+    console.log('ok: ' + Object.keys(built.apps).length + ' app pages + index match the manifest')
+    return
+  }
+  mkdirSync(DOCS_APPS, { recursive: true })
+  for (const [path, text] of Object.entries(files)) writeFileSync(path, text)
+  console.log('docs: ' + Object.keys(built.apps).length + ' app pages + index written to ' + DOCS_DIR)
+}
+
+
 const command = process.argv[2]
 if (command === 'migrate') migrate()
 else if (command === 'gen') gen()
@@ -329,7 +457,8 @@ else if (command === 'doctor') doctor()
 else if (command === 'matrix') matrix()
 else if (command === 'show') show(process.argv[3])
 else if (command === 'map') map(process.argv[3] === '--check')
+else if (command === 'docs') docs(process.argv[3] === '--check')
 else {
-  console.error('usage: node caps.mjs migrate|gen|verify|list|doctor|matrix|map [--check]|show <name>')
+  console.error('usage: node caps.mjs migrate|gen|verify|list|doctor|matrix|map [--check]|docs [--check]|show <name>')
   process.exit(2)
 }

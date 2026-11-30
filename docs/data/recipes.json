@@ -1,0 +1,68 @@
+{
+  "rea": [
+    {"title": "Locate a function in a binary", "steps": [
+      "`binary_session` to confirm the target and provider",
+      "`open_binary` with the path",
+      "`binary_overview` for counts, segments, entry points",
+      "`inspect_analysis_settings` and raise the deadline for large binaries",
+      "`search_*` / `list_*` to find the function, then `inspect_function`-family tools",
+      "`annotate_native_function` once you understand it"
+    ]},
+    {"title": "Compare two builds", "steps": [
+      "Bind each build with `open_binary` into its own session",
+      "`binary_overview` on both to confirm the same layout",
+      "`compare_*` tools to diff procedures and strings"
+    ]}
+  ],
+  "craft-anything": [
+    {"title": "Triage an unknown file", "steps": [
+      "`core_target_open` with the path",
+      "`core_brief_write` — the question and what done means",
+      "`core_plan_update` — numbered plan",
+      "`list_toolsets` then `enable_toolset` for the domain you need",
+      "`core_evidence_show` as you inspect; `core_unknown_add` for every gap",
+      "`core_finding_record` once an answer has evidence"
+    ]}
+  ],
+  "rust-anything": [
+    {"title": "Port one unit end to end", "steps": [
+      "`rules` — read the port rules first",
+      "`analyze` the repo, pick a unit from the ranked plan",
+      "`bridge` the unit to scaffold the crate and stubs",
+      "implement src/port.rs",
+      "`record` edge cases, `build`, then `diff` until zero mismatches",
+      "`bench` for speedup, `gate` for fmt/clippy/tests",
+      "`enable` the unit, then `report`"
+    ]}
+  ],
+  "webcrawl-anything": [
+    {"title": "Answer a research question", "steps": [
+      "`web_search` for candidates",
+      "`web_read` the best three",
+      "`web_map` if you need site structure",
+      "`web_extract` for structured fields, `web_rerank` against the question",
+      "`web_crawl` only when read+map are not enough"
+    ]}
+  ],
+  "alterego": [
+    {"title": "See and describe the screen", "steps": [
+      "`desktop_state` — windows, focus and a screenshot in one call",
+      "`screenshot` only when you need visual detail",
+      "`list_windows` to get a handle for an action"
+    ]},
+    {"title": "Act on a window", "steps": [
+      "`list_windows` then `focus_window`",
+      "`type_text`, `hotkey` or `mouse_click`",
+      "`desktop_state` again to verify the action landed"
+    ]}
+  ],
+  "autonomy-anything": [
+    {"title": "Run one goal through superagent", "steps": [
+      "`autonomy_status` — bridge ok, paused, eval mode",
+      "`autonomy_queue` action=add to stage the goal",
+      "`autonomy_config` mode=armed only when you mean it",
+      "`autonomy_loop` action=tick — the loop submits up to max_in_flight",
+      "`autonomy_status` again; the ticket appears in superagent's panel"
+    ]}
+  ]
+}

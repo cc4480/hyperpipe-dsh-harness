@@ -29,7 +29,6 @@ Understand how a binary, app, firmware image, or runtime behaviour works: disass
 
 ## Gates
 
-- Edits change analysis metadata, never executable bytes.
 - Check the provider is available; uninitialised submodules disable Ghidra/IDA tools.
 
 ## Rules

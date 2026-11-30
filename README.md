@@ -25,6 +25,7 @@ Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that 
 | `repos/autonomy-anything` | Autonomy Anything — goal queue + armed/observe loop over superagent tickets (5 tools) |
 | `.dsh-standalone/home/skills/cap-*` | one skill per app: trigger phrases, ordered playbook, gates |
 | `.dsh-standalone/home/skills/dsh-ops` | operating knowledge for this install |
+| [`docs/`](docs/index.md) | quickstart, per-app pages, use cases, architecture, autonomy |
 
 ## Apps
 
