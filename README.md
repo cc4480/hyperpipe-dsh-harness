@@ -9,9 +9,8 @@
 
 ---
 
-# Anything
-
-A code-mode capability layer for agents: **642 tools across 15 apps**, reached through one gateway instead of one MCP server per app.
+One gateway instead of one MCP server per app: 642 tools across 15 apps, reached
+through code mode, with a playbook for each app.
 
 Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that calls `codemode.call('<server>.<tool>', args)`, so hundreds of tools cost a handful of tokens in the prompt and are discovered on demand.
 
