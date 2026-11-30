@@ -13,6 +13,9 @@
                 CODEMODE_CONFIG: /home/celos/super-anything/.mcp-cli-bridge/codemode/upstreams.json
                 CODEMODE_CATALOG: /home/celos/super-anything/.mcp-cli-bridge/codemode/.catalog.json
                 CODEMODE_EXEC_TIMEOUT_MS: "300000"
+                CODEMODE_STATUS_FILE: /home/celos/super-anything/.mcp-cli-bridge/codemode/.status-worker.json
+                CODEMODE_TRACE: /home/celos/super-anything/.mcp-cli-bridge/codemode/.calls-worker.jsonl
+                CODEMODE_SELF_UPDATE: "0"
               toolCallTimeoutMs: 300000
               startupTimeoutMs: 60000
               toolLoading: eager
