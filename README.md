@@ -1,6 +1,6 @@
 # Anything
 
-A code-mode capability layer for agents: **637 tools across 14 apps**, reached through one gateway instead of one MCP server per app.
+A code-mode capability layer for agents: **642 tools across 15 apps**, reached through one gateway instead of one MCP server per app.
 
 Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that calls `codemode.call('<server>.<tool>', args)`, so hundreds of tools cost a handful of tokens in the prompt and are discovered on demand.
 
@@ -11,6 +11,7 @@ Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that 
 | `.mcp-cli-bridge/` | the gateway: `manifest.json` (single source of truth), `caps.mjs` (gen/verify/map/doctor), `codemode/` (runtime), `capability-map.json` |
 | `repos/alterego/pc-agent` | AlterEgo PC bridge — desktop eyes/hands (109 tools, Linux provider) |
 | `repos/binary-anything` | Binary Anything — code-mode for local executables (4 tools, 22 binaries) |
+| `repos/autonomy-anything` | Autonomy Anything — goal queue + armed/observe loop over superagent tickets (5 tools) |
 | `.dsh-standalone/home/skills/cap-*` | one skill per app: trigger phrases, ordered playbook, gates |
 | `.dsh-standalone/home/skills/dsh-ops` | operating knowledge for this install |
 
@@ -27,6 +28,7 @@ Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that 
 | `webcrawl-anything` | 10 | 9 | web-research | `web_search` | `cap-webcrawl-anything` |
 | `api-anything` | 9 | 9 | api-learning | `list_sites` | `cap-api-anything` |
 | `mcp-anything` | 5 | 5 | mcp-building | `mcp_analyze` | `cap-mcp-anything` |
+| `autonomy-anything` | 5 | 5 | autonomy-loop | `autonomy_status` | `cap-autonomy-anything` |
 | `binary-anything` | 4 | 3 | binary-execution | `binary_list` | `cap-binary-anything` |
 | `CLI-Anything` | 3 | 3 | app-harnesses | `cli_hub_list` | `cap-cli-anything` |
 | `binbridge` | 3 | 2 | binary-execution | `list_binaries` | `cap-binbridge` |
@@ -37,20 +39,21 @@ Unique counts differ from totals because `rea-android` reuses `rea`'s tool names
 
 ## Upstreams
 
-| upstream | tools | command |
-|---|---:|---|
-| `cli-bridge` | 39 | cli-bridge-rs |
-| `craft-anything` | 30 | craft-anything-cli |
-| `api-anything` | 9 | ${NODE_BIN} |
-| `rea` | 274 | ${NODE_BIN} |
-| `rea-android` | 117 | ${NODE_BIN} |
-| `webcrawl` | 10 | ${NODE_BIN} |
-| `rust-anything` | 25 | rust-anything |
-| `alterego` | 109 | ${PYTHON_BIN:-python3} |
-| `superagent` | 14 | ${NODE_BIN} |
-| `binbridge` | 3 | ${NODE_BIN} |
-| `skarn` | 3 | skarn |
-| `binary-anything` | 4 | ${NODE_BIN} |
+| upstream | tools |
+|---|---:|
+| `cli-bridge` | 39 |
+| `craft-anything` | 30 |
+| `api-anything` | 9 |
+| `rea` | 274 |
+| `rea-android` | 117 |
+| `webcrawl` | 10 |
+| `rust-anything` | 25 |
+| `alterego` | 109 |
+| `superagent` | 14 |
+| `binbridge` | 3 |
+| `skarn` | 3 |
+| `binary-anything` | 4 |
+| `autonomy-anything` | 5 |
 
 ## How a request is routed
 
@@ -59,6 +62,14 @@ Unique counts differ from totals because `rea-android` reuses `rea`'s tool names
 3. `codemode.search` / `describe` narrows the tool, then `execute` runs it.
 
 `cap-routing` maps phrases to apps when the request does not name one.
+
+
+## Autonomy loop
+
+`repos/autonomy-anything` adds the intake superagent lacks: a goal queue, an armed/observe
+gate, and a loop that turns queued goals into tickets through the superagent bridge. It is
+observe-only until the bridge `/work` route and worker codemode entry are applied and the
+profile restarts (see `repos/autonomy-anything/patch/`).
 
 ## The tools come from 17 upstream repos
 

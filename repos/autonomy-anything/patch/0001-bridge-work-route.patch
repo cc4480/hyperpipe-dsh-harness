@@ -1,0 +1,47 @@
+diff --git a/src/app/bridge.ts b/src/app/bridge.ts
+@@ -23,6 +23,8 @@
+   readonly port: number
+   /** Bearer token every request must present; the bridge is never started without one. */
+   readonly token: string
++  /** Start local work the same way the panel's form does; used by the autonomy loop. */
++  readonly work: (input: { title?: string; text: string }) => { ticketId: string }
+ }
+ 
+ export interface Bridge {
+@@ -128,7 +130,7 @@
+  * Every route requires `Authorization: Bearer <token>`; unknown paths answer 404 after authentication.
+  * @throws when the port cannot be bound or no token is supplied.
+  */
+-export async function startBridge({ context, masterId, port, token }: BridgeOptions): Promise<Bridge> {
++export async function startBridge({ context, masterId, port, token, work }: BridgeOptions): Promise<Bridge> {
+   if (!token) throw new Error('The tool bridge requires a token')
+   const main = (): Agent | undefined => context.agents.get(masterId as SessionId)
+   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+@@ -144,6 +146,17 @@
+       return
+     }
+     if (req.method === 'POST' && url.pathname === '/call') { await call(context, main(), req, res); return }
++    if (req.method === 'POST' && url.pathname === '/work') {
++      let input: unknown
++      try { input = await readJson(req) } catch (error) { json(res, 400, { ok: false, error: text(error) }); return }
++      if (typeof input !== 'object' || input === null || Array.isArray(input)) { json(res, 400, { ok: false, error: 'The body must be a JSON object' }); return }
++      const body = input as { title?: unknown; text?: unknown }
++      if (typeof body.text !== 'string' || body.text.trim().length === 0) { json(res, 400, { ok: false, error: 'text must be a non-empty string' }); return }
++      if (body.title !== undefined && typeof body.title !== 'string') { json(res, 400, { ok: false, error: 'title must be a string' }); return }
++      try { json(res, 200, { ok: true, value: work({ ...(body.title === undefined ? {} : { title: body.title }), text: body.text }) }) }
++      catch (error) { json(res, 400, { ok: false, error: text(error) }) }
++      return
++    }
+     json(res, 404, { ok: false, error: 'Not found' })
+   }
+   const server = createServer((req, res) => {
+diff --git a/src/index.ts b/src/index.ts
+@@ -27,7 +27,7 @@
+   if (bridgeToken) {
+     const port = bridgePort ?? DEFAULT_BRIDGE_PORT
+     try {
+-      await startBridge({ context: ctx, masterId: runtime.masterId, port, token: bridgeToken })
++      await startBridge({ context: ctx, masterId: runtime.masterId, port, token: bridgeToken, work: input => runtime.startWork(input) })
+       ctx.logger.info('dsh-superagent tool bridge listening on http://127.0.0.1:%d', port)
+     } catch (error) {
+       // A port already in use must not keep dsh-superagent from serving its management panel and Sources.

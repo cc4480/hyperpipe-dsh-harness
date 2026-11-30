@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-30T03:43:27.492Z",
+  "generatedAt": "2026-11-30T04:03:28.867Z",
   "totals": {
-    "entries": 637,
-    "unique": 518,
-    "apps": 14
+    "entries": 642,
+    "unique": 523,
+    "apps": 15
   },
   "apps": {
     "rea": {
@@ -1636,6 +1636,90 @@
         "binary_run"
       ],
       "unique_count": 3
+    },
+    "autonomy-anything": {
+      "upstream": "autonomy-anything",
+      "domain": "autonomy-loop",
+      "skill": "cap-autonomy-anything",
+      "wired": true,
+      "when_to_use": "Queue goals and drive the superagent loop: stage work, arm submission deliberately, then tick or run the interval loop that turns goals into tickets.",
+      "when_not": "Normal task work (just do it); when superagent is paused; or when the bridge has no POST /work route.",
+      "entry_tools": [
+        {
+          "name": "autonomy_status",
+          "description": "One call: mode (observe/armed), queue counts, loop state, and the connected superagent bridge (paused, eval mode, ticket count)"
+        },
+        {
+          "name": "autonomy_config",
+          "description": "Read or change the loop gate"
+        },
+        {
+          "name": "autonomy_queue",
+          "description": "Manage the goal queue: add a goal, list goals, or clear finished ones"
+        },
+        {
+          "name": "autonomy_submit",
+          "description": "Submit one goal immediately as a superagent ticket"
+        },
+        {
+          "name": "autonomy_loop",
+          "description": "Drive the queue: start/stop the interval loop, read its state, or tick it once"
+        }
+      ],
+      "overlaps": [
+        "superagent"
+      ],
+      "notes": [
+        "Observe by default. A direct submit needs mode=armed AND confirm=true; the loop only submits when armed.",
+        "Each submitted goal becomes a superagent ticket whose worker runs danger-full-access as this user - arm deliberately.",
+        "Requires the bridge /work patch applied and the profile restarted; until then submit returns the fix message.",
+        "max_in_flight defaults to 1; keep it there until a full ticket round-trip is verified."
+      ],
+      "docs": "/home/celos/super-anything/repos/autonomy-anything/README.md",
+      "playbook": {
+        "triggers": [
+          "autonomy",
+          "run the loop",
+          "queue this and let it run",
+          "work autonomously"
+        ],
+        "steps": [
+          {
+            "tool": "autonomy_status",
+            "do": "confirm bridge ok, paused, eval mode, ticket count and queue"
+          },
+          {
+            "tool": "autonomy_queue",
+            "do": "stage goals with action=add; adding never submits"
+          },
+          {
+            "tool": "autonomy_config",
+            "do": "set mode=armed only on an explicit human decision"
+          },
+          {
+            "tool": "autonomy_loop",
+            "do": "tick once, or start the interval loop; it submits up to max_in_flight"
+          },
+          {
+            "tool": "autonomy_status",
+            "do": "watch queue counts and loop.last_error; stop the loop when done"
+          }
+        ],
+        "gates": [
+          "Never arm without an explicit instruction from the person.",
+          "Keep max_in_flight at 1 until one full ticket round-trip is verified.",
+          "A failed submit stays failed in the queue; fix the bridge route, then queue it again."
+        ]
+      },
+      "tool_count": 5,
+      "tools": [
+        "autonomy_status",
+        "autonomy_config",
+        "autonomy_queue",
+        "autonomy_submit",
+        "autonomy_loop"
+      ],
+      "unique_count": 5
     }
   },
   "unwired": {

@@ -1,0 +1,9 @@
+{
+  "name": "autonomy-anything",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Autonomy loop for dsh-superagent: a goal queue, an armed/observe gate, and a tick loop that turns goals into tickets through the superagent bridge.",
+  "bin": { "autonomy-anything": "src/server.mjs" },
+  "scripts": { "start": "node src/server.mjs", "test": "node test/smoke.mjs" }
+}

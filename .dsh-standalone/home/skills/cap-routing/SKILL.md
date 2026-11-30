@@ -21,6 +21,7 @@ description: 'Pick the right capability for a request. Maps user phrases ("rust 
 | "skarn", "find a tool by name", "read tool schema" | skarn | `cap-skarn` | `search` |
 | "superagent", "orchestrator status", "steer the loop" | superagent | `cap-superagent` | `orchestrator_read` |
 | "binary anything", "run this binary", "use the cli directly", "codemode binary" | binary-anything | `cap-binary-anything` | `binary_list` |
+| "autonomy", "run the loop", "queue this and let it run", "work autonomously" | autonomy-anything | `cap-autonomy-anything` | `autonomy_status` |
 
 If no row matches, search instead of guessing: `codemode.search("<keywords>")`,
 then `describe` the tool and `execute` it. Load the matching cap-* skill before

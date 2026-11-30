@@ -1,27 +1,27 @@
 {
-  "at": "2026-11-30T03:53:01.258Z",
+  "at": "2026-11-30T04:04:00.776Z",
   "catalog": {
-    "tools": 637,
-    "servers": 12,
+    "tools": 642,
+    "servers": 13,
     "file": {
       "path": "/home/celos/super-anything/.mcp-cli-bridge/codemode/.catalog.json",
-      "mtime": "2026-11-30T03:40:58.672Z",
-      "bytes": 1128533
+      "mtime": "2026-11-30T04:03:18.128Z",
+      "bytes": 1132037
     },
     "stale": false
   },
-  "configured": 12,
+  "configured": 13,
   "config": {
     "path": "/home/celos/super-anything/.mcp-cli-bridge/codemode/upstreams.json",
-    "mtime": "2026-11-30T03:40:48.672Z",
-    "bytes": 5073
+    "mtime": "2026-11-30T04:03:09.404Z",
+    "bytes": 5678
   },
   "reloadedThisCall": false,
   "upstreams": {
     "cli-bridge": {
       "connected": true,
       "lastError": null,
-      "idleMs": 571
+      "idleMs": 568
     },
     "craft-anything": {
       "connected": false,
@@ -61,12 +61,12 @@
     "superagent": {
       "connected": true,
       "lastError": null,
-      "idleMs": 11
+      "idleMs": 10
     },
     "binbridge": {
       "connected": true,
       "lastError": null,
-      "idleMs": 579
+      "idleMs": 576
     },
     "skarn": {
       "connected": false,
@@ -74,6 +74,11 @@
       "idleMs": null
     },
     "binary-anything": {
+      "connected": false,
+      "lastError": null,
+      "idleMs": null
+    },
+    "autonomy-anything": {
       "connected": false,
       "lastError": null,
       "idleMs": null
