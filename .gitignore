@@ -22,3 +22,6 @@
 
 # runtime attachments (image previews)
 .dsh-standalone/home/attachments/
+.dsh-standalone/home/llm-deepseek/
+.dsh-standalone/home/profiles/*/.plugin-manager/
+.dsh-standalone/home/profiles/*/created-plugins/
