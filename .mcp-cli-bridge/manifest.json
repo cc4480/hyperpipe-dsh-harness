@@ -119,7 +119,9 @@
         "${CODEMODE_ROOT}/../pc-agent-stdio.py"
       ],
       "cwd": "${CODEMODE_ROOT}/../..",
-      "env": {},
+      "env": {
+        "PC_AGENT_PYTHON": "/home/celos/parrot-ai/venv/bin/python"
+      },
       "enabled": true,
       "startupTimeoutMs": 60000,
       "toolLoading": "on-demand"
@@ -161,6 +163,18 @@
       "env": {},
       "enabled": true,
       "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "binary-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "/home/celos/super-anything/repos/binary-anything/src/server.mjs"
+      ],
+      "cwd": "/home/celos/super-anything/repos/binary-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 20000,
       "toolLoading": "eager"
     }
   },
@@ -974,8 +988,920 @@
     },
     {
       "name": "skarn",
-      "path": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.dsh-standalone/home/capabilities/skarn/skarn",
+      "path": "/home/celos/super-anything/.dsh-standalone/home/capabilities/skarn/skarn",
       "description": "Sandboxed shell + token compression: run 'skarn run -- <cmd>' executes a command under Landlock+seccomp with compressed output; 'skarn doctor' reports sandbox state."
     }
-  ]
+  ],
+  "guidance": {
+    "rea": {
+      "upstream": "rea",
+      "domain": "reverse-engineering",
+      "skill": "cap-rea",
+      "wired": true,
+      "when_to_use": "Understand how a binary, app, firmware image, or runtime behaviour works: disassembly, prototypes, call graphs, comparisons, tracing.",
+      "when_not": "Android-only APK work (use rea-android), document extraction (parse-anything), porting code (rust-anything), rebuilding an app (craft-anything).",
+      "entry_tools": [
+        "binary_session",
+        "open_binary",
+        "binary_overview",
+        "inspect_analysis_settings"
+      ],
+      "overlaps": [
+        "rea-android"
+      ],
+      "notes": [
+        "274 tools, the largest surface; search by family: inspect_*, list_*, compare_*, trace_*.",
+        "Five submodules are uninitialised in the checkout, so the tools that need Ghidra/IDA/Frida may report their engine as unavailable.",
+        "Edits change analysis metadata, never executable bytes."
+      ],
+      "docs": "/home/celos/anything-suite/rea/README.md",
+      "playbook": {
+        "triggers": [
+          "rea",
+          "reverse this binary",
+          "reverse engineer this",
+          "disassemble this",
+          "understand this binary"
+        ],
+        "steps": [
+          {
+            "tool": "binary_session",
+            "do": "confirm target/provider state before analysis"
+          },
+          {
+            "tool": "open_binary",
+            "do": "bind the artifact and provider"
+          },
+          {
+            "tool": "binary_overview",
+            "do": "counts, segments, entry points"
+          },
+          {
+            "tool": "inspect_analysis_settings",
+            "do": "raise timeouts for large binaries"
+          },
+          {
+            "tool": "inspect_binary_layout",
+            "do": "sections/segments and address mapping"
+          },
+          {
+            "do": "targeted inspection: inspect_* / list_* / compare_* / trace_* by question"
+          },
+          {
+            "tool": "annotate_native_function",
+            "do": "rename/prototype once you understand a function"
+          },
+          {
+            "tool": "close_binary",
+            "do": "close; optional snapshot path"
+          }
+        ],
+        "gates": [
+          "Edits change analysis metadata, never executable bytes.",
+          "Check the provider is available; uninitialised submodules disable Ghidra/IDA tools."
+        ]
+      }
+    },
+    "rea-android": {
+      "upstream": "rea-android",
+      "domain": "android-reverse-engineering",
+      "skill": "cap-rea-android",
+      "wired": true,
+      "when_to_use": "Android-only work: APK/DEX structure, ADB, Frida, JADX, native .so analysis.",
+      "when_not": "Any non-Android target (use rea); the two catalogues are otherwise identical.",
+      "entry_tools": [
+        "inspect_android_package",
+        "inspect_apk_signature",
+        "decode_android_resources",
+        "list_adb_devices",
+        "read_adb_logcat",
+        "start_frida_session"
+      ],
+      "overlaps": [
+        "rea"
+      ],
+      "notes": [
+        "117 tools, all sharing names with rea; 43 are Android-scoped: android_* (package/class/method/JNI/resources), adb_* (devices/packages/logcat/screen/push/pull/settings), frida_* (devices/processes/session/script) and apk (signature, apktool client).",
+        "The names are shared but the engine is not: rea-android binds them to ADB/JADX/apktool/Frida and scopes the catalogue to Android, so call rea-android.* for Android targets even when the tool name exists under rea.*.",
+        "Packaging still carries rea's npm/MCP identity, so never infer the tool's capability from its name alone.",
+        "Use rea.* for non-Android binaries, firmware, desktop apps and the other 64 domains."
+      ],
+      "docs": "/home/celos/anything-suite/REA-ReverseEngineerAndroid/README.md",
+      "playbook": {
+        "triggers": [
+          "rea android",
+          "reverse this apk",
+          "analyze this android app"
+        ],
+        "steps": [
+          {
+            "tool": "binary_session",
+            "do": "confirm the Android target and provider"
+          },
+          {
+            "tool": "open_binary",
+            "do": "bind the APK"
+          },
+          {
+            "tool": "inspect_android_package",
+            "do": "manifest, SDK, permissions, components"
+          },
+          {
+            "tool": "inspect_apk_signature",
+            "do": "signers, fingerprints, rotation"
+          },
+          {
+            "tool": "decode_android_resources",
+            "do": "apktool decode: resources and locales"
+          },
+          {
+            "tool": "list_adb_devices",
+            "do": "then read_adb_logcat / install_adb_package / start_adb_app / capture_adb_screen"
+          },
+          {
+            "tool": "list_frida_processes",
+            "do": "then start_frida_session -> load_frida_script -> resume_frida_session"
+          },
+          {
+            "tool": "close_binary",
+            "do": "close the target"
+          }
+        ],
+        "gates": [
+          "ADB and Frida steps need an attached device or emulator.",
+          "Signature inspection is not signature verification.",
+          "Use rea.* for non-Android targets."
+        ]
+      }
+    },
+    "craft-anything": {
+      "upstream": "craft-anything",
+      "domain": "clean-room-rebuild",
+      "skill": "cap-craft-anything",
+      "wired": true,
+      "when_to_use": "Study an app, game, file or device with real inspection tools, record evidence/unknowns/hypotheses, then plan and rebuild it.",
+      "when_not": "You only need to read or convert a file (parse-anything), reverse-engineer for understanding rather than rebuild (rea), or port to Rust (rust-anything).",
+      "entry_tools": [
+        "core_targets_list",
+        "core_target_open",
+        "list_toolsets",
+        "enable_toolset",
+        "core_session_show"
+      ],
+      "overlaps": [],
+      "notes": [
+        "The MCP server exposes only Essentials + enabled toolsets (30 tools). The CLI lists 331; call list_toolsets then enable_toolset to unlock more.",
+        "Workflow is evidence -> unknowns -> hypotheses -> findings -> report; core_person_ask / core_action_approve post questions to the Craft app.",
+        "Five CLI wrappers (craft_*) duplicate part of the MCP surface; prefer the MCP tools."
+      ],
+      "docs": "/home/celos/anything-suite/craft-anything/README.md",
+      "playbook": {
+        "triggers": [
+          "craft anything",
+          "rebuild this app",
+          "clean-room this",
+          "figure out how this works and rebuild it"
+        ],
+        "steps": [
+          {
+            "tool": "core_target_open",
+            "do": "open the artifact under investigation"
+          },
+          {
+            "tool": "core_brief_write",
+            "do": "state the question and what done means"
+          },
+          {
+            "tool": "core_plan_update",
+            "do": "write the numbered plan"
+          },
+          {
+            "tool": "list_toolsets",
+            "do": "see which tool groups exist; enable_toolset to unlock a domain"
+          },
+          {
+            "tool": "core_evidence_show",
+            "do": "collect evidence; core_unknown_add for gaps"
+          },
+          {
+            "tool": "core_hypothesis_record",
+            "do": "record a testable claim with its prediction"
+          },
+          {
+            "tool": "core_finding_record",
+            "do": "settle an answer (needs evidence ids)"
+          },
+          {
+            "tool": "rebuild_check",
+            "do": "test the rebuild against the original"
+          },
+          {
+            "tool": "core_report_write",
+            "do": "produce the report"
+          },
+          {
+            "tool": "core_handoff_write",
+            "do": "leave the handoff note"
+          }
+        ],
+        "gates": [
+          "A finding without an evidence id is rejected.",
+          "Verify unknowns before calling them resolved.",
+          "Write the handoff at the end of every turn."
+        ]
+      }
+    },
+    "rust-anything": {
+      "upstream": "rust-anything",
+      "domain": "rust-migration",
+      "skill": "cap-rust-anything",
+      "wired": true,
+      "when_to_use": "Port a JavaScript/TypeScript codebase to Rust with replay-verified behaviour: analyse, bridge, record, build, diff, bench.",
+      "when_not": "Greenfield Rust, or any task that is not a port; for reading Rust code use normal file tools.",
+      "entry_tools": [
+        "analyze",
+        "bridge",
+        "diff",
+        "build",
+        "report"
+      ],
+      "overlaps": [],
+      "notes": [
+        "25 MCP tools plus 5 CLI wrappers over the same engine; the wrappers are redundant with the MCP tools.",
+        "dsh-rust-anything (22 tools) is a different, pinned packaging and is not installed.",
+        "Read the repository's port rules before writing any port."
+      ],
+      "docs": "/home/celos/anything-suite/rust-anything/README.md",
+      "playbook": {
+        "triggers": [
+          "rust anything",
+          "port this to rust",
+          "migrate this to rust",
+          "rust-ify"
+        ],
+        "steps": [
+          {
+            "tool": "rules",
+            "do": "read rust/RULES.md before writing any port code"
+          },
+          {
+            "tool": "analyze",
+            "do": "map the repo and pick a unit from the ranked plan"
+          },
+          {
+            "tool": "bridge",
+            "do": "scaffold the crate and stubs for that unit"
+          },
+          {
+            "do": "implement the unit in src/port.rs (this is the actual coding step)"
+          },
+          {
+            "tool": "record",
+            "do": "capture edge-case cases.jsonl from the original"
+          },
+          {
+            "tool": "build",
+            "do": "compile the crate"
+          },
+          {
+            "tool": "diff",
+            "do": "replay the cases; fix mismatches until zero"
+          },
+          {
+            "tool": "bench",
+            "do": "optional: measure speedup against the original"
+          },
+          {
+            "tool": "gate",
+            "do": "fmt, clippy -D warnings, cargo test, unsafe rules"
+          },
+          {
+            "tool": "enable",
+            "do": "switch the original over to the Rust unit"
+          },
+          {
+            "tool": "report",
+            "do": "write REPORT.md + card.svg"
+          },
+          {
+            "do": "repeat per unit; for a whole CLI/server app use app_record -> app_front_door -> app_wire -> app_replay -> app_lift"
+          }
+        ],
+        "gates": [
+          "Never enable a unit before diff reports zero mismatches.",
+          "gate must pass before enable.",
+          "Commit rust/audit.jsonl and RULES.md with the port."
+        ]
+      }
+    },
+    "webcrawl-anything": {
+      "upstream": "webcrawl",
+      "domain": "web-research",
+      "skill": "cap-webcrawl-anything",
+      "wired": true,
+      "when_to_use": "Search the web, read pages, map a site, crawl, extract and rerank results for an agent.",
+      "when_not": "A site already exposes a known API (api-anything), or the input is a local document (parse-anything).",
+      "entry_tools": [
+        "web_search",
+        "web_read",
+        "web_map",
+        "web_crawl",
+        "web_extract"
+      ],
+      "overlaps": [],
+      "notes": [
+        "10 tools; searx_search in cli-bridge is a local fallback when the upstream search key is absent.",
+        "web_parse is async: poll web_parse_status."
+      ],
+      "docs": "/home/celos/anything-suite/webcrawl-anything/README.md",
+      "playbook": {
+        "triggers": [
+          "webcrawl",
+          "search the web",
+          "read this page",
+          "crawl this site"
+        ],
+        "steps": [
+          {
+            "tool": "web_search",
+            "do": "find candidates"
+          },
+          {
+            "tool": "web_read",
+            "do": "read the top results"
+          },
+          {
+            "tool": "web_map",
+            "do": "map the site when you need structure"
+          },
+          {
+            "tool": "web_crawl",
+            "do": "bounded crawl, only when map+read are not enough"
+          },
+          {
+            "tool": "web_extract",
+            "do": "pull structured fields"
+          },
+          {
+            "tool": "web_rerank",
+            "do": "rank results against the question"
+          },
+          {
+            "tool": "web_parse",
+            "do": "async; poll web_parse_status"
+          }
+        ],
+        "gates": [
+          "Prefer web_read over web_crawl.",
+          "Keep crawls inside the requested scope."
+        ]
+      }
+    },
+    "api-anything": {
+      "upstream": "api-anything",
+      "domain": "api-learning",
+      "skill": "cap-api-anything",
+      "wired": true,
+      "when_to_use": "Learn a website's read operations from captured browser traffic, then call them as typed operations.",
+      "when_not": "A one-off page fetch (webcrawl), or an API whose schema you already have.",
+      "entry_tools": [
+        "list_sites",
+        "find_sites",
+        "list_operations",
+        "call_operation",
+        "get_result"
+      ],
+      "overlaps": [],
+      "notes": [
+        "9 tools; site discovery and capture setup happen outside the MCP surface.",
+        "Long calls return a job: poll get_job / get_result."
+      ],
+      "docs": "/home/celos/anything-suite/api-anything/README.md",
+      "playbook": {
+        "triggers": [
+          "api anything",
+          "call this site's api",
+          "learn this site's api"
+        ],
+        "steps": [
+          {
+            "tool": "find_sites",
+            "do": "locate a known site adapter, else list_sites"
+          },
+          {
+            "tool": "list_operations",
+            "do": "see the typed read operations"
+          },
+          {
+            "tool": "call_operation",
+            "do": "invoke one operation"
+          },
+          {
+            "tool": "get_job",
+            "do": "poll long calls"
+          },
+          {
+            "tool": "get_result",
+            "do": "fetch the finished result"
+          }
+        ],
+        "gates": [
+          "Read operations only; no credential handling.",
+          "Long calls return a job - poll, do not retry blindly."
+        ]
+      }
+    },
+    "parse-anything": {
+      "upstream": "cli-bridge",
+      "domain": "documents",
+      "skill": "cap-parse-anything",
+      "wired": true,
+      "tools": [
+        "parse_document"
+      ],
+      "when_to_use": "Extract text or JSON from PDF, DOCX, PPTX, XLSX, HTML, or images deterministically.",
+      "when_not": "Web pages (webcrawl), code files (read_file), or scanned documents that need an OCR engine not installed.",
+      "entry_tools": [
+        "parse_document"
+      ],
+      "overlaps": [],
+      "notes": [
+        "One CLI wrapper. The venv is bounded to the lite engine; OCR backends are optional and may be absent.",
+        "Returns extracted content or full JSON depending on the format flag."
+      ],
+      "docs": "/home/celos/anything-suite/parse-anything/README.md",
+      "playbook": {
+        "triggers": [
+          "parse anything",
+          "extract text from this pdf",
+          "read this document"
+        ],
+        "steps": [
+          {
+            "tool": "parse_document",
+            "do": "pass the path; add format=json when you need structure"
+          },
+          {
+            "do": "use the returned content/JSON directly; no second pass is needed"
+          }
+        ],
+        "gates": [
+          "The venv is bounded to the lite engine; OCR backends may be absent.",
+          "For web pages use webcrawl, not this."
+        ]
+      }
+    },
+    "mcp-anything": {
+      "upstream": "cli-bridge",
+      "domain": "mcp-building",
+      "skill": "cap-mcp-anything",
+      "wired": true,
+      "tools": [
+        "mcp_generate",
+        "mcp_analyze",
+        "mcp_quick",
+        "mcp_validate",
+        "mcp_eval"
+      ],
+      "when_to_use": "Generate a new MCP server from a spec/codebase, analyse a codebase's tool surface, or grade a server's tool quality.",
+      "when_not": "Using an existing MCP server; building a DSH plugin (use dsh-doc).",
+      "entry_tools": [
+        "mcp_analyze",
+        "mcp_generate",
+        "mcp_validate",
+        "mcp_eval"
+      ],
+      "overlaps": [
+        "anythingmcp"
+      ],
+      "notes": [
+        "Five CLI wrappers pointed at a stale scratch venv (~/.deepai-code/.../.venv-tools) \u2014 confirm the binary exists before relying on it.",
+        "Generation is offline (--no-llm) in this install."
+      ],
+      "docs": "/home/celos/anything-suite/mcp-anything/README.md",
+      "playbook": {
+        "triggers": [
+          "mcp anything",
+          "generate an mcp server",
+          "grade this mcp server"
+        ],
+        "steps": [
+          {
+            "tool": "mcp_analyze",
+            "do": "map the source's tool surface"
+          },
+          {
+            "tool": "mcp_generate",
+            "do": "generate a server (or mcp_quick for one shot)"
+          },
+          {
+            "tool": "mcp_validate",
+            "do": "check the generated server against its contract"
+          },
+          {
+            "tool": "mcp_eval",
+            "do": "grade tool quality"
+          }
+        ],
+        "gates": [
+          "Offline only (--no-llm) in this install.",
+          "The CLI lives in a stale scratch venv - confirm it exists before relying on it."
+        ]
+      }
+    },
+    "CLI-Anything": {
+      "upstream": "cli-bridge",
+      "domain": "app-harnesses",
+      "skill": "cap-cli-anything",
+      "wired": true,
+      "tools": [
+        "cli_hub_list",
+        "cli_hub_info",
+        "cli_hub_install"
+      ],
+      "when_to_use": "Discover, inspect, or install a per-application CLI harness (Blender, Audacity, Calibre, ChromaDB, ...).",
+      "when_not": "Driving the GUI itself (alterego), or generic coding.",
+      "entry_tools": [
+        "cli_hub_list",
+        "cli_hub_info",
+        "cli_hub_install"
+      ],
+      "overlaps": [],
+      "notes": [
+        "Only the cli-hub catalogue is wired (3 wrappers); the ~69 harnesses themselves are not installed.",
+        "cli-hub resolves from the same stale scratch venv as mcp-anything."
+      ],
+      "docs": "/home/celos/anything-suite/CLI-Anything/README.md",
+      "playbook": {
+        "triggers": [
+          "cli anything",
+          "install a cli harness",
+          "blender cli"
+        ],
+        "steps": [
+          {
+            "tool": "cli_hub_list",
+            "do": "list installable harnesses"
+          },
+          {
+            "tool": "cli_hub_info",
+            "do": "inspect one harness"
+          },
+          {
+            "tool": "cli_hub_install",
+            "do": "install by catalog name"
+          }
+        ],
+        "gates": [
+          "Only the catalogue is wired; harnesses are not installed until you install them."
+        ]
+      }
+    },
+    "alterego": {
+      "upstream": "alterego",
+      "domain": "desktop-control",
+      "skill": "cap-alterego",
+      "wired": true,
+      "when_to_use": "See and act on the real desktop: screenshots, window list/control, clipboard, native UI, files, keyboard/mouse, audio, power.",
+      "when_not": "Anything reachable with shell/file tools; UI Automation (uia_*) does not exist on Linux; web pages belong to the browser/CDP tools.",
+      "entry_tools": [
+        "desktop_state",
+        "screenshot",
+        "list_windows",
+        "read_file",
+        "shell_exec",
+        "type_text"
+      ],
+      "overlaps": [
+        "webcrawl-anything"
+      ],
+      "notes": [
+        "109 tools. Window control is KWin-specific (KDE Wayland).",
+        "Keyboard/mouse injection needs the one-time input-group + ydotoold setup; without it type_text/hotkey/mouse raise that instruction.",
+        "web_search here duplicates webcrawl's; prefer webcrawl for research.",
+        "Hot reload is on by default (hot_reload status|trigger)."
+      ],
+      "docs": "/home/celos/super-anything/repos/alterego/pc-agent/README.md",
+      "playbook": {
+        "triggers": [
+          "alterego",
+          "control my desktop",
+          "click on screen",
+          "what's on my screen"
+        ],
+        "steps": [
+          {
+            "tool": "desktop_state",
+            "do": "one call: windows, focus, screenshot"
+          },
+          {
+            "tool": "screenshot",
+            "do": "visual detail when desktop_state is not enough"
+          },
+          {
+            "tool": "list_windows",
+            "do": "pick a window handle for actions"
+          },
+          {
+            "tool": "focus_window",
+            "do": "then type_text / hotkey / mouse_click"
+          },
+          {
+            "tool": "read_file",
+            "do": "then write_file / edit_file for file work"
+          },
+          {
+            "tool": "desktop_state",
+            "do": "re-read to verify the action landed"
+          }
+        ],
+        "gates": [
+          "Keyboard/mouse needs the input-group + ydotoold setup; without it those tools raise the setup instruction.",
+          "uia_* is Windows-only and unsupported here.",
+          "Always verify after acting."
+        ]
+      }
+    },
+    "binbridge": {
+      "upstream": "binbridge",
+      "domain": "binary-execution",
+      "skill": "cap-binbridge",
+      "wired": true,
+      "when_to_use": "Run one of the 17 whitelisted local binaries (nmap, nuclei, jadx, ffmpeg, sqlmap, ...) when no purpose-built wrapper exists.",
+      "when_not": "A typed wrapper already exists (scan_*, jadx_decompile, media_probe, ...); prefer it.",
+      "entry_tools": [
+        "list_binaries",
+        "binary_help",
+        "run_binary"
+      ],
+      "overlaps": [],
+      "notes": [
+        "No shell: argument arrays only, non-whitelisted binaries are refused.",
+        "Read a binary's help via binary_help before guessing flags."
+      ],
+      "docs": "/home/celos/super-anything/.mcp-cli-bridge/codemode/binaries.json",
+      "playbook": {
+        "triggers": [
+          "binbridge",
+          "run nmap",
+          "run jadx",
+          "run one of the whitelisted binaries"
+        ],
+        "steps": [
+          {
+            "tool": "list_binaries",
+            "do": "confirm the binary is whitelisted"
+          },
+          {
+            "tool": "binary_help",
+            "do": "read its flags before guessing"
+          },
+          {
+            "tool": "run_binary",
+            "do": "pass name + args array"
+          }
+        ],
+        "gates": [
+          "No shell; argument arrays only.",
+          "Prefer a purpose-built wrapper if one exists."
+        ]
+      }
+    },
+    "skarn": {
+      "upstream": "skarn",
+      "domain": "tool-discovery",
+      "skill": "cap-skarn",
+      "wired": true,
+      "when_to_use": "Look up a namespaced tool by name and read its schema before writing an execute script.",
+      "when_not": "Browsing all tools (codemode.search); running a tool (execute).",
+      "entry_tools": [
+        "search",
+        "read_tool_docs",
+        "execute"
+      ],
+      "overlaps": [],
+      "notes": [
+        "3 tools; complements codemode search/describe rather than replacing them."
+      ],
+      "docs": "/home/celos/super-anything/.dsh-standalone/home/capabilities/skarn/README.md",
+      "playbook": {
+        "triggers": [
+          "skarn",
+          "find a tool by name",
+          "read tool schema"
+        ],
+        "steps": [
+          {
+            "tool": "search",
+            "do": "find the namespaced tool"
+          },
+          {
+            "tool": "read_tool_docs",
+            "do": "read its full schema"
+          },
+          {
+            "tool": "execute",
+            "do": "run it"
+          }
+        ],
+        "gates": [
+          "Names are namespaced; do not guess them."
+        ]
+      }
+    },
+    "superagent": {
+      "upstream": "superagent",
+      "domain": "agent-orchestration",
+      "skill": "cap-superagent",
+      "wired": true,
+      "when_to_use": "Inspect or steer the dsh-superagent loop: settings, tickets, evals, pause/requeue.",
+      "when_not": "Ordinary task tool calls; it is the orchestrator, not a toolbox.",
+      "entry_tools": [
+        "orchestrator_read",
+        "orchestrator_route"
+      ],
+      "overlaps": [],
+      "notes": [
+        "14 tools over a loopback bridge (127.0.0.1:9401); the bearer token lives in the manifest.",
+        "This is the dsh-superagent-prototype repo's loop, not an upstream third-party app."
+      ],
+      "docs": "/home/celos/anything-suite/dsh-superagent-prototype/README.md",
+      "playbook": {
+        "triggers": [
+          "superagent",
+          "orchestrator status",
+          "steer the loop"
+        ],
+        "steps": [
+          {
+            "tool": "orchestrator_read",
+            "do": "read settings/state first"
+          },
+          {
+            "tool": "orchestrator_route",
+            "do": "route work"
+          },
+          {
+            "do": "tickets: retry / note / status; evals: orchestrator_eval"
+          }
+        ],
+        "gates": [
+          "Read before steering; the loop owns its state."
+        ]
+      }
+    },
+    "Understand-Anything": {
+      "upstream": null,
+      "domain": "code-understanding",
+      "skill": null,
+      "wired": false,
+      "when_to_use": "Serve an existing codebase knowledge graph (status, search, explain, diff, onboard, dashboard).",
+      "when_not": "Generating the graph itself (that is an LLM ingestion pipeline, not the MCP server).",
+      "entry_tools": [],
+      "overlaps": [],
+      "notes": [
+        "6 MCP tools; not wired. Needs pnpm install + core build before it can run.",
+        "Read-only with respect to analysis."
+      ],
+      "docs": "/home/celos/anything-suite/Understand-Anything/understand-anything-plugin/packages/mcp/README.md"
+    },
+    "dsh-rust-anything": {
+      "upstream": null,
+      "domain": "rust-migration",
+      "skill": null,
+      "wired": false,
+      "when_to_use": "A DSH plugin packaging rust-anything 3.3.0 as 22 MCP tools with approval and a skill.",
+      "when_not": "It overlaps rust-anything; the installed rust-anything upstream is the newer 5.x engine.",
+      "entry_tools": [],
+      "overlaps": [
+        "rust-anything"
+      ],
+      "notes": [
+        "Not wired: ships a Windows binary in runtime/win32-x64 and needs a plugin install.",
+        "If ported to Linux it would duplicate rust-anything's surface."
+      ],
+      "docs": "/home/celos/anything-suite/dsh-rust-anything/README.md"
+    },
+    "anythingmcp": {
+      "upstream": null,
+      "domain": "mcp-gateway",
+      "skill": null,
+      "wired": false,
+      "when_to_use": "A self-hosted MCP gateway exposing 960 adapters / 12,000+ tools with orgs, audit and roles.",
+      "when_not": "A single-purpose tool need; it is an infrastructure product requiring Postgres + Docker.",
+      "entry_tools": [],
+      "overlaps": [
+        "mcp-anything"
+      ],
+      "notes": [
+        "Not wired: AGPL-3.0 core with a commercial ee/ tree, NestJS + Postgres deployment.",
+        "Wiring it would replace this gateway rather than extend it."
+      ],
+      "docs": "/home/celos/anything-suite/anythingmcp/README.md"
+    },
+    "migrate-anything": {
+      "upstream": null,
+      "domain": "code-migration",
+      "skill": null,
+      "wired": false,
+      "when_to_use": "Prompt-only plugin guiding cross-OS code migration.",
+      "when_not": "It exposes no MCP tools; nothing to call.",
+      "entry_tools": [],
+      "overlaps": [],
+      "notes": [
+        "6 slash commands + skills, no executable surface."
+      ],
+      "docs": "/home/celos/anything-suite/migrate-anything/README.md"
+    },
+    "anything-cli": {
+      "upstream": null,
+      "domain": "cli-generation",
+      "skill": null,
+      "wired": false,
+      "when_to_use": "Turn a configured REST API into a CLI.",
+      "when_not": "It is a generator, not an MCP server; no tools to wire.",
+      "entry_tools": [],
+      "overlaps": [
+        "CLI-Anything"
+      ],
+      "notes": [
+        "Not wired. cli-bridge-rs is a different bridge (this install's own)."
+      ],
+      "docs": "/home/celos/anything-suite/anything-cli/README.md"
+    },
+    "RAG-Anything": {
+      "upstream": null,
+      "domain": "retrieval",
+      "skill": null,
+      "wired": false,
+      "when_to_use": "Multimodal RAG over documents (LightRAG + MinerU) as a Python library.",
+      "when_not": "No MCP surface; not callable as tools.",
+      "entry_tools": [],
+      "overlaps": [
+        "parse-anything"
+      ],
+      "notes": [
+        "Not wired; library only."
+      ],
+      "docs": "/home/celos/anything-suite/RAG-Anything/README.md"
+    },
+    "binary-anything": {
+      "upstream": "binary-anything",
+      "domain": "binary-execution",
+      "skill": "cap-binary-anything",
+      "wired": true,
+      "when_to_use": "Run any whitelisted executable or app CLI through one list/help/run surface, without attaching the app's MCP server.",
+      "when_not": "When you need typed per-tool schemas, approvals and structured results (use the app's native upstream, e.g. rea.*, craft-anything.*); when a purpose-built wrapper already exists.",
+      "entry_tools": [
+        "binary_list",
+        "binary_help",
+        "binary_run",
+        "binary_info"
+      ],
+      "overlaps": [
+        "binbridge",
+        "rea",
+        "craft-anything",
+        "rust-anything",
+        "parse-anything"
+      ],
+      "notes": [
+        "22 entries: 17 system binaries plus 5 app CLIs (craft-anything, rust-anything, parse-anything, rea, rea-android).",
+        "Arguments are arrays, never shell strings; each stream is capped at 12k chars and every run is timeout-bounded.",
+        "This is the code-mode alternative to whole-app MCP servers: four tools instead of hundreds, and the binary's own --help is the documentation.",
+        "binbridge stays: it is the stable built-in over 17 binaries; binary-anything is the app-owned, extensible surface. Both remain."
+      ],
+      "docs": "/home/celos/super-anything/repos/binary-anything/README.md",
+      "playbook": {
+        "triggers": [
+          "binary anything",
+          "run this binary",
+          "use the cli directly",
+          "codemode binary"
+        ],
+        "steps": [
+          {
+            "tool": "binary_list",
+            "do": "find the binary (filter by tag/query)"
+          },
+          {
+            "tool": "binary_help",
+            "do": "read its flags before guessing"
+          },
+          {
+            "tool": "binary_run",
+            "do": "pass name + args array (+ optional stdin/cwd/timeout)"
+          },
+          {
+            "do": "check exit/stdout/stderr in the result; truncated=true means raise BINARY_ANYTHING_MAX_OUTPUT or narrow the command"
+          }
+        ],
+        "gates": [
+          "Whitelist only - unknown names are refused with the known list.",
+          "No shell: pass an argument array, never a command string.",
+          "Verify the exit code before trusting stdout."
+        ]
+      }
+    }
+  }
 }

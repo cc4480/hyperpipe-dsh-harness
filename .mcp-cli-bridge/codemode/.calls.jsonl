@@ -245,3 +245,304 @@
 {"ts":"2026-11-29T22:03:09.038Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
 {"ts":"2026-11-29T22:03:09.191Z","server":"cli-bridge","tool":"searx_search","ms":150,"ok":true}
 {"ts":"2026-11-29T22:03:09.399Z","server":"superagent","tool":"orchestrator_read","ms":205,"ok":true}
+{"ts":"2026-11-29T22:36:56.379Z","server":"binbridge","tool":"list_binaries","ms":3,"ok":true}
+{"ts":"2026-11-29T22:36:56.717Z","server":"binbridge","tool":"run_binary","ms":300,"ok":true}
+{"ts":"2026-11-29T22:36:56.722Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T22:36:56.876Z","server":"cli-bridge","tool":"searx_search","ms":151,"ok":true}
+{"ts":"2026-11-29T22:36:56.890Z","server":"superagent","tool":"orchestrator_read","ms":11,"ok":true}
+{"ts":"2026-11-29T22:39:09.176Z","server":"binbridge","tool":"list_binaries","ms":178,"ok":true}
+{"ts":"2026-11-29T22:39:09.184Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-29T22:39:09.189Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T22:39:09.556Z","server":"cli-bridge","tool":"searx_search","ms":364,"ok":true}
+{"ts":"2026-11-29T22:39:09.764Z","server":"superagent","tool":"orchestrator_read","ms":204,"ok":true}
+{"ts":"2026-11-29T22:50:25.720Z","server":"binbridge","tool":"list_binaries","ms":176,"ok":true}
+{"ts":"2026-11-29T22:50:25.729Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-29T22:50:25.733Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T22:50:26.101Z","server":"cli-bridge","tool":"searx_search","ms":364,"ok":true}
+{"ts":"2026-11-29T22:50:26.319Z","server":"superagent","tool":"orchestrator_read","ms":215,"ok":true}
+{"ts":"2026-11-29T22:51:13.374Z","server":"binbridge","tool":"list_binaries","ms":171,"ok":true}
+{"ts":"2026-11-29T22:51:13.384Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-29T22:51:13.388Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T22:51:13.753Z","server":"cli-bridge","tool":"searx_search","ms":361,"ok":true}
+{"ts":"2026-11-29T22:51:13.963Z","server":"superagent","tool":"orchestrator_read","ms":207,"ok":true}
+{"ts":"2026-11-29T23:11:23.283Z","server":"binbridge","tool":"list_binaries","ms":440,"ok":true}
+{"ts":"2026-11-29T23:11:23.590Z","server":"binbridge","tool":"run_binary","ms":194,"ok":true}
+{"ts":"2026-11-29T23:11:23.594Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T23:11:24.082Z","server":"cli-bridge","tool":"searx_search","ms":484,"ok":true}
+{"ts":"2026-11-29T23:11:24.346Z","server":"superagent","tool":"orchestrator_read","ms":261,"ok":true}
+{"ts":"2026-11-29T23:25:42.651Z","server":"binbridge","tool":"list_binaries","ms":200,"ok":true}
+{"ts":"2026-11-29T23:25:42.700Z","server":"binbridge","tool":"run_binary","ms":40,"ok":true}
+{"ts":"2026-11-29T23:25:42.704Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T23:25:43.442Z","server":"cli-bridge","tool":"searx_search","ms":734,"ok":true}
+{"ts":"2026-11-29T23:25:43.654Z","server":"superagent","tool":"orchestrator_read","ms":209,"ok":true}
+{"ts":"2026-11-29T23:26:53.118Z","server":"binbridge","tool":"list_binaries","ms":174,"ok":true}
+{"ts":"2026-11-29T23:26:53.127Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-29T23:26:53.131Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T23:26:53.769Z","server":"cli-bridge","tool":"searx_search","ms":635,"ok":true}
+{"ts":"2026-11-29T23:26:53.985Z","server":"superagent","tool":"orchestrator_read","ms":213,"ok":true}
+{"ts":"2026-11-29T23:40:56.674Z","server":"binbridge","tool":"list_binaries","ms":318,"ok":true}
+{"ts":"2026-11-29T23:40:56.947Z","server":"binbridge","tool":"run_binary","ms":198,"ok":true}
+{"ts":"2026-11-29T23:40:56.952Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T23:40:57.723Z","server":"cli-bridge","tool":"searx_search","ms":768,"ok":true}
+{"ts":"2026-11-29T23:40:57.967Z","server":"superagent","tool":"orchestrator_read","ms":242,"ok":true}
+{"ts":"2026-11-29T23:41:54.982Z","server":"binbridge","tool":"list_binaries","ms":179,"ok":true}
+{"ts":"2026-11-29T23:41:55.016Z","server":"binbridge","tool":"run_binary","ms":29,"ok":true}
+{"ts":"2026-11-29T23:41:55.021Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T23:41:55.728Z","server":"cli-bridge","tool":"searx_search","ms":703,"ok":true}
+{"ts":"2026-11-29T23:41:55.948Z","server":"superagent","tool":"orchestrator_read","ms":217,"ok":true}
+{"ts":"2026-11-29T23:56:24.301Z","server":"binbridge","tool":"list_binaries","ms":200,"ok":true}
+{"ts":"2026-11-29T23:56:24.348Z","server":"binbridge","tool":"run_binary","ms":35,"ok":true}
+{"ts":"2026-11-29T23:56:24.352Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T23:56:24.931Z","server":"cli-bridge","tool":"searx_search","ms":576,"ok":true}
+{"ts":"2026-11-29T23:56:25.148Z","server":"superagent","tool":"orchestrator_read","ms":214,"ok":true}
+{"ts":"2026-11-29T23:57:22.878Z","server":"binbridge","tool":"list_binaries","ms":168,"ok":true}
+{"ts":"2026-11-29T23:57:22.887Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-29T23:57:22.891Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-29T23:57:23.430Z","server":"cli-bridge","tool":"searx_search","ms":536,"ok":true}
+{"ts":"2026-11-29T23:57:23.635Z","server":"superagent","tool":"orchestrator_read","ms":202,"ok":true}
+{"ts":"2026-11-30T00:12:23.166Z","server":"binbridge","tool":"list_binaries","ms":173,"ok":true}
+{"ts":"2026-11-30T00:12:23.172Z","server":"binbridge","tool":"list_binaries","ms":176,"ok":true}
+{"ts":"2026-11-30T00:12:23.175Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T00:12:23.182Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T00:12:23.182Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T00:12:23.189Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T00:12:23.809Z","server":"cli-bridge","tool":"searx_search","ms":624,"ok":true}
+{"ts":"2026-11-30T00:12:23.876Z","server":"cli-bridge","tool":"searx_search","ms":684,"ok":true}
+{"ts":"2026-11-30T00:12:24.024Z","server":"superagent","tool":"orchestrator_read","ms":212,"ok":true}
+{"ts":"2026-11-30T00:12:24.090Z","server":"superagent","tool":"orchestrator_read","ms":211,"ok":true}
+{"ts":"2026-11-30T00:27:53.188Z","server":"binbridge","tool":"list_binaries","ms":176,"ok":true}
+{"ts":"2026-11-30T00:27:53.192Z","server":"binbridge","tool":"list_binaries","ms":173,"ok":true}
+{"ts":"2026-11-30T00:27:53.200Z","server":"binbridge","tool":"run_binary","ms":7,"ok":true}
+{"ts":"2026-11-30T00:27:53.201Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T00:27:53.205Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T00:27:53.206Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T00:27:53.754Z","server":"cli-bridge","tool":"searx_search","ms":544,"ok":true}
+{"ts":"2026-11-30T00:27:53.804Z","server":"cli-bridge","tool":"searx_search","ms":596,"ok":true}
+{"ts":"2026-11-30T00:27:53.965Z","server":"superagent","tool":"orchestrator_read","ms":209,"ok":true}
+{"ts":"2026-11-30T00:27:54.019Z","server":"superagent","tool":"orchestrator_read","ms":213,"ok":true}
+{"ts":"2026-11-30T00:43:23.323Z","server":"binbridge","tool":"list_binaries","ms":178,"ok":true}
+{"ts":"2026-11-30T00:43:23.332Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T00:43:23.337Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T00:43:23.850Z","server":"binbridge","tool":"list_binaries","ms":170,"ok":true}
+{"ts":"2026-11-30T00:43:23.855Z","server":"cli-bridge","tool":"searx_search","ms":515,"ok":true}
+{"ts":"2026-11-30T00:43:23.860Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T00:43:23.864Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T00:43:24.062Z","server":"superagent","tool":"orchestrator_read","ms":205,"ok":true}
+{"ts":"2026-11-30T00:43:24.230Z","server":"cli-bridge","tool":"searx_search","ms":362,"ok":true}
+{"ts":"2026-11-30T00:43:24.431Z","server":"superagent","tool":"orchestrator_read","ms":198,"ok":true}
+{"ts":"2026-11-30T00:58:53.159Z","server":"binbridge","tool":"list_binaries","ms":171,"ok":true}
+{"ts":"2026-11-30T00:58:53.161Z","server":"binbridge","tool":"list_binaries","ms":179,"ok":true}
+{"ts":"2026-11-30T00:58:53.170Z","server":"binbridge","tool":"run_binary","ms":8,"ok":true}
+{"ts":"2026-11-30T00:58:53.170Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T00:58:53.176Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T00:58:53.178Z","server":"binbridge","tool":"run_binary","ms":3,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T00:58:53.636Z","server":"cli-bridge","tool":"searx_search","ms":455,"ok":true}
+{"ts":"2026-11-30T00:58:53.637Z","server":"cli-bridge","tool":"searx_search","ms":458,"ok":true}
+{"ts":"2026-11-30T00:58:53.856Z","server":"superagent","tool":"orchestrator_read","ms":216,"ok":true}
+{"ts":"2026-11-30T00:58:53.858Z","server":"superagent","tool":"orchestrator_read","ms":219,"ok":true}
+{"ts":"2026-11-30T01:14:23.191Z","server":"binbridge","tool":"list_binaries","ms":176,"ok":true}
+{"ts":"2026-11-30T01:14:23.200Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T01:14:23.205Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T01:14:23.581Z","server":"cli-bridge","tool":"searx_search","ms":372,"ok":true}
+{"ts":"2026-11-30T01:14:23.810Z","server":"superagent","tool":"orchestrator_read","ms":226,"ok":true}
+{"ts":"2026-11-30T01:14:24.019Z","server":"binbridge","tool":"list_binaries","ms":174,"ok":true}
+{"ts":"2026-11-30T01:14:24.028Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T01:14:24.032Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T01:14:24.398Z","server":"cli-bridge","tool":"searx_search","ms":362,"ok":true}
+{"ts":"2026-11-30T01:14:24.607Z","server":"superagent","tool":"orchestrator_read","ms":206,"ok":true}
+{"ts":"2026-11-30T01:29:53.194Z","server":"binbridge","tool":"list_binaries","ms":176,"ok":true}
+{"ts":"2026-11-30T01:29:53.202Z","server":"binbridge","tool":"list_binaries","ms":186,"ok":true}
+{"ts":"2026-11-30T01:29:53.206Z","server":"binbridge","tool":"run_binary","ms":7,"ok":true}
+{"ts":"2026-11-30T01:29:53.212Z","server":"binbridge","tool":"run_binary","ms":3,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T01:29:53.212Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T01:29:53.216Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T01:29:53.670Z","server":"cli-bridge","tool":"searx_search","ms":450,"ok":true}
+{"ts":"2026-11-30T01:29:53.673Z","server":"cli-bridge","tool":"searx_search","ms":458,"ok":true}
+{"ts":"2026-11-30T01:29:53.888Z","server":"superagent","tool":"orchestrator_read","ms":212,"ok":true}
+{"ts":"2026-11-30T01:29:53.900Z","server":"superagent","tool":"orchestrator_read","ms":227,"ok":true}
+{"ts":"2026-11-30T01:45:01.332Z","server":"binbridge","tool":"list_binaries","ms":189,"ok":true}
+{"ts":"2026-11-30T01:45:01.343Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T01:45:01.348Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T01:45:01.455Z","server":"binbridge","tool":"list_binaries","ms":178,"ok":true}
+{"ts":"2026-11-30T01:45:01.463Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T01:45:01.468Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T01:45:01.760Z","server":"cli-bridge","tool":"searx_search","ms":409,"ok":true}
+{"ts":"2026-11-30T01:45:01.863Z","server":"cli-bridge","tool":"searx_search","ms":392,"ok":true}
+{"ts":"2026-11-30T01:45:01.979Z","server":"superagent","tool":"orchestrator_read","ms":216,"ok":true}
+{"ts":"2026-11-30T01:45:02.081Z","server":"superagent","tool":"orchestrator_read","ms":215,"ok":true}
+{"ts":"2026-11-30T01:46:28.443Z","server":"binbridge","tool":"list_binaries","ms":178,"ok":true}
+{"ts":"2026-11-30T01:46:28.452Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T01:46:28.457Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T01:46:28.823Z","server":"cli-bridge","tool":"searx_search","ms":362,"ok":true}
+{"ts":"2026-11-30T01:46:29.046Z","server":"superagent","tool":"orchestrator_read","ms":220,"ok":true}
+{"ts":"2026-11-30T01:46:50.206Z","server":"cli-bridge","tool":"repo_status","ms":9,"ok":false,"error":"missing required parameter: repo"}
+{"ts":"2026-11-30T01:46:50.964Z","server":"craft-anything","tool":"core_session_show","ms":758,"ok":true}
+{"ts":"2026-11-30T01:46:51.134Z","server":"skarn","tool":"read_tool_docs","ms":170,"ok":false,"error":"no tool named ``. Use `search` to discover tool names."}
+{"ts":"2026-11-30T01:46:51.355Z","server":"superagent","tool":"orchestrator_read","ms":221,"ok":false,"error":"[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"resource\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"}
+{"ts":"2026-11-30T01:46:51.525Z","server":"binbridge","tool":"list_binaries","ms":170,"ok":true}
+{"ts":"2026-11-30T01:46:52.010Z","server":"rust-anything","tool":"bridge","ms":485,"ok":false,"error":"missing `root`"}
+{"ts":"2026-11-30T01:46:52.948Z","server":"api-anything","tool":"list_sites","ms":937,"ok":true}
+{"ts":"2026-11-30T01:46:54.140Z","server":"webcrawl","tool":"web_read","ms":1192,"ok":false,"error":"MCP error -32602: Input validation error: Invalid arguments for tool web_read: Invalid input: expected string, received undefined at url"}
+{"ts":"2026-11-30T01:46:59.306Z","server":"rea","tool":"define_native_data_types","ms":5165,"ok":false,"error":"{\"error\":{\"code\":\"invalid_request\",\"category\":\"invalid_input\",\"message\":\"The arguments for MCP tool define_native_data_types do not match its advertised input schema.\",\"retryable\":false,\"remediation\":"}
+{"ts":"2026-11-30T01:47:02.833Z","server":"rea-android","tool":"inspect_analysis_settings","ms":3526,"ok":true}
+{"ts":"2026-11-30T01:47:04.974Z","server":"alterego","tool":"list_windows","ms":2141,"ok":false,"error":"Error executing tool list_windows"}
+{"ts":"2026-11-30T01:47:18.327Z","server":"cli-bridge","tool":"repo_status","ms":44,"ok":true}
+{"ts":"2026-11-30T01:47:18.333Z","server":"superagent","tool":"orchestrator_read","ms":6,"ok":true}
+{"ts":"2026-11-30T01:47:18.791Z","server":"webcrawl","tool":"web_read","ms":458,"ok":true}
+{"ts":"2026-11-30T01:47:18.795Z","server":"alterego","tool":"screenshot","ms":4,"ok":false,"error":"Error executing tool screenshot"}
+{"ts":"2026-11-30T01:47:18.799Z","server":"alterego","tool":"list_windows","ms":4,"ok":false,"error":"Error executing tool list_windows"}
+{"ts":"2026-11-30T01:47:18.800Z","server":"skarn","tool":"search","ms":1,"ok":true}
+{"ts":"2026-11-30T01:47:40.627Z","server":"alterego","tool":"system_info","ms":7,"ok":false,"error":"Error executing tool system_info"}
+{"ts":"2026-11-30T01:47:40.632Z","server":"alterego","tool":"list_dir","ms":4,"ok":false,"error":"Error executing tool list_dir"}
+{"ts":"2026-11-30T01:47:40.636Z","server":"alterego","tool":"desktop_state","ms":4,"ok":false,"error":"Error executing tool desktop_state"}
+{"ts":"2026-11-30T01:47:40.640Z","server":"alterego","tool":"screenshot","ms":4,"ok":false,"error":"Error executing tool screenshot"}
+{"ts":"2026-11-30T01:47:40.644Z","server":"alterego","tool":"list_windows","ms":4,"ok":false,"error":"Error executing tool list_windows"}
+{"ts":"2026-11-30T01:47:40.648Z","server":"alterego","tool":"clipboard_get","ms":4,"ok":false,"error":"Error executing tool clipboard_get"}
+{"ts":"2026-11-30T02:00:02.319Z","server":"binbridge","tool":"list_binaries","ms":299,"ok":true}
+{"ts":"2026-11-30T02:00:02.328Z","server":"binbridge","tool":"list_binaries","ms":279,"ok":true}
+{"ts":"2026-11-30T02:00:02.335Z","server":"binbridge","tool":"run_binary","ms":12,"ok":true}
+{"ts":"2026-11-30T02:00:02.341Z","server":"binbridge","tool":"run_binary","ms":7,"ok":true}
+{"ts":"2026-11-30T02:00:02.344Z","server":"binbridge","tool":"run_binary","ms":3,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:00:02.353Z","server":"binbridge","tool":"run_binary","ms":8,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:00:02.776Z","server":"cli-bridge","tool":"searx_search","ms":419,"ok":true}
+{"ts":"2026-11-30T02:00:02.991Z","server":"cli-bridge","tool":"searx_search","ms":642,"ok":true}
+{"ts":"2026-11-30T02:00:03.013Z","server":"superagent","tool":"orchestrator_read","ms":234,"ok":true}
+{"ts":"2026-11-30T02:00:03.213Z","server":"superagent","tool":"orchestrator_read","ms":219,"ok":true}
+{"ts":"2026-11-30T02:02:17.543Z","server":"alterego","tool":"system_info","ms":505,"ok":true}
+{"ts":"2026-11-30T02:02:17.576Z","server":"alterego","tool":"list_windows","ms":33,"ok":true}
+{"ts":"2026-11-30T02:02:17.588Z","server":"alterego","tool":"clipboard_get","ms":11,"ok":true}
+{"ts":"2026-11-30T02:02:17.592Z","server":"alterego","tool":"list_dir","ms":3,"ok":true}
+{"ts":"2026-11-30T02:02:25.135Z","server":"alterego","tool":"screenshot","ms":1289,"ok":true}
+{"ts":"2026-11-30T02:02:25.149Z","server":"alterego","tool":"shell_exec","ms":14,"ok":true}
+{"ts":"2026-11-30T02:02:25.153Z","server":"alterego","tool":"write_file","ms":4,"ok":true}
+{"ts":"2026-11-30T02:02:25.156Z","server":"alterego","tool":"read_file","ms":3,"ok":true}
+{"ts":"2026-11-30T02:02:25.160Z","server":"alterego","tool":"delete_file","ms":3,"ok":true}
+{"ts":"2026-11-30T02:02:25.335Z","server":"alterego","tool":"type_text","ms":175,"ok":true}
+{"ts":"2026-11-30T02:02:25.338Z","server":"alterego","tool":"uia_find","ms":3,"ok":true}
+{"ts":"2026-11-30T02:02:25.357Z","server":"alterego","tool":"idle_seconds","ms":18,"ok":true}
+{"ts":"2026-11-30T02:06:38.682Z","server":"alterego","tool":"system_info","ms":1,"ok":false,"error":"Not connected"}
+{"ts":"2026-11-30T02:06:40.016Z","server":"alterego","tool":"system_info","ms":1335,"ok":true}
+{"ts":"2026-11-30T02:06:40.020Z","server":"alterego","tool":"list_dir","ms":4,"ok":true}
+{"ts":"2026-11-30T02:06:40.027Z","server":"alterego","tool":"search_files","ms":7,"ok":true}
+{"ts":"2026-11-30T02:06:40.030Z","server":"alterego","tool":"read_file","ms":3,"ok":true}
+{"ts":"2026-11-30T02:06:40.064Z","server":"alterego","tool":"list_windows","ms":33,"ok":true}
+{"ts":"2026-11-30T02:06:40.069Z","server":"alterego","tool":"shell_exec","ms":5,"ok":true}
+{"ts":"2026-11-30T02:07:10.020Z","server":"binbridge","tool":"list_binaries","ms":184,"ok":true}
+{"ts":"2026-11-30T02:07:10.030Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T02:07:10.035Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:07:10.428Z","server":"cli-bridge","tool":"searx_search","ms":389,"ok":true}
+{"ts":"2026-11-30T02:07:10.646Z","server":"superagent","tool":"orchestrator_read","ms":215,"ok":true}
+{"ts":"2026-11-30T02:11:21.008Z","server":"alterego","tool":"hot_reload","ms":0,"ok":false,"error":"Not connected"}
+{"ts":"2026-11-30T02:11:21.836Z","server":"alterego","tool":"hot_reload","ms":828,"ok":true}
+{"ts":"2026-11-30T02:11:22.340Z","server":"alterego","tool":"system_info","ms":504,"ok":true}
+{"ts":"2026-11-30T02:11:31.760Z","server":"alterego","tool":"hot_reload","ms":4,"ok":true}
+{"ts":"2026-11-30T02:11:32.265Z","server":"alterego","tool":"system_info","ms":504,"ok":true}
+{"ts":"2026-11-30T02:11:43.227Z","server":"alterego","tool":"system_info","ms":505,"ok":true}
+{"ts":"2026-11-30T02:11:43.232Z","server":"alterego","tool":"hot_reload","ms":5,"ok":true}
+{"ts":"2026-11-30T02:11:43.235Z","server":"alterego","tool":"hot_reload","ms":3,"ok":true}
+{"ts":"2026-11-30T02:12:00.143Z","server":"alterego","tool":"hot_reload","ms":4,"ok":true}
+{"ts":"2026-11-30T02:12:00.150Z","server":"alterego","tool":"hot_reload","ms":7,"ok":true}
+{"ts":"2026-11-30T02:12:00.154Z","server":"alterego","tool":"hot_reload","ms":4,"ok":true}
+{"ts":"2026-11-30T02:12:00.163Z","server":"alterego","tool":"hot_reload","ms":9,"ok":true}
+{"ts":"2026-11-30T02:12:00.166Z","server":"alterego","tool":"hot_reload","ms":3,"ok":true}
+{"ts":"2026-11-30T02:12:00.670Z","server":"alterego","tool":"system_info","ms":504,"ok":true}
+{"ts":"2026-11-30T02:13:32.686Z","server":"binbridge","tool":"list_binaries","ms":190,"ok":true}
+{"ts":"2026-11-30T02:13:32.695Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T02:13:32.700Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:13:33.095Z","server":"cli-bridge","tool":"searx_search","ms":390,"ok":true}
+{"ts":"2026-11-30T02:13:33.324Z","server":"superagent","tool":"orchestrator_read","ms":226,"ok":true}
+{"ts":"2026-11-30T02:15:23.743Z","server":"binbridge","tool":"list_binaries","ms":176,"ok":true}
+{"ts":"2026-11-30T02:15:23.748Z","server":"binbridge","tool":"list_binaries","ms":177,"ok":true}
+{"ts":"2026-11-30T02:15:23.755Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T02:15:23.758Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T02:15:23.759Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:15:23.763Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:15:24.197Z","server":"cli-bridge","tool":"searx_search","ms":434,"ok":true}
+{"ts":"2026-11-30T02:15:24.204Z","server":"cli-bridge","tool":"searx_search","ms":437,"ok":true}
+{"ts":"2026-11-30T02:15:24.414Z","server":"superagent","tool":"orchestrator_read","ms":208,"ok":true}
+{"ts":"2026-11-30T02:15:24.416Z","server":"superagent","tool":"orchestrator_read","ms":215,"ok":true}
+{"ts":"2026-11-30T02:30:53.772Z","server":"binbridge","tool":"list_binaries","ms":179,"ok":true}
+{"ts":"2026-11-30T02:30:53.783Z","server":"binbridge","tool":"run_binary","ms":7,"ok":true}
+{"ts":"2026-11-30T02:30:53.788Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:30:53.797Z","server":"binbridge","tool":"list_binaries","ms":180,"ok":true}
+{"ts":"2026-11-30T02:30:53.808Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T02:30:53.813Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:30:54.241Z","server":"cli-bridge","tool":"searx_search","ms":425,"ok":true}
+{"ts":"2026-11-30T02:30:54.244Z","server":"cli-bridge","tool":"searx_search","ms":453,"ok":true}
+{"ts":"2026-11-30T02:30:54.453Z","server":"superagent","tool":"orchestrator_read","ms":209,"ok":true}
+{"ts":"2026-11-30T02:30:54.463Z","server":"superagent","tool":"orchestrator_read","ms":216,"ok":true}
+{"ts":"2026-11-30T02:46:24.005Z","server":"binbridge","tool":"list_binaries","ms":182,"ok":true}
+{"ts":"2026-11-30T02:46:24.015Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T02:46:24.021Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:46:24.114Z","server":"binbridge","tool":"list_binaries","ms":177,"ok":true}
+{"ts":"2026-11-30T02:46:24.123Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T02:46:24.127Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:46:24.510Z","server":"cli-bridge","tool":"searx_search","ms":380,"ok":true}
+{"ts":"2026-11-30T02:46:24.591Z","server":"cli-bridge","tool":"searx_search","ms":567,"ok":true}
+{"ts":"2026-11-30T02:46:24.719Z","server":"superagent","tool":"orchestrator_read","ms":206,"ok":true}
+{"ts":"2026-11-30T02:46:24.807Z","server":"superagent","tool":"orchestrator_read","ms":213,"ok":true}
+{"ts":"2026-11-30T02:59:11.319Z","server":"alterego","tool":"system_info","ms":505,"ok":true}
+{"ts":"2026-11-30T02:59:11.322Z","server":"alterego","tool":"hot_reload","ms":3,"ok":true}
+{"ts":"2026-11-30T02:59:11.355Z","server":"alterego","tool":"list_windows","ms":33,"ok":true}
+{"ts":"2026-11-30T02:59:11.950Z","server":"alterego","tool":"screenshot","ms":595,"ok":true}
+{"ts":"2026-11-30T02:59:11.966Z","server":"alterego","tool":"shell_exec","ms":16,"ok":true}
+{"ts":"2026-11-30T02:59:11.999Z","server":"alterego","tool":"search_files","ms":33,"ok":true}
+{"ts":"2026-11-30T02:59:16.655Z","server":"binbridge","tool":"list_binaries","ms":189,"ok":true}
+{"ts":"2026-11-30T02:59:16.665Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T02:59:16.669Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T02:59:17.051Z","server":"cli-bridge","tool":"searx_search","ms":378,"ok":true}
+{"ts":"2026-11-30T02:59:17.276Z","server":"superagent","tool":"orchestrator_read","ms":222,"ok":true}
+{"ts":"2026-11-30T03:01:31.376Z","server":"binbridge","tool":"list_binaries","ms":233,"ok":true}
+{"ts":"2026-11-30T03:01:31.393Z","server":"binbridge","tool":"run_binary","ms":14,"ok":true}
+{"ts":"2026-11-30T03:01:31.404Z","server":"binbridge","tool":"run_binary","ms":3,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:01:31.619Z","server":"binbridge","tool":"list_binaries","ms":187,"ok":true}
+{"ts":"2026-11-30T03:01:31.631Z","server":"binbridge","tool":"run_binary","ms":7,"ok":true}
+{"ts":"2026-11-30T03:01:31.636Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:01:31.823Z","server":"cli-bridge","tool":"searx_search","ms":412,"ok":true}
+{"ts":"2026-11-30T03:01:32.054Z","server":"cli-bridge","tool":"searx_search","ms":415,"ok":true}
+{"ts":"2026-11-30T03:01:32.069Z","server":"superagent","tool":"orchestrator_read","ms":242,"ok":true}
+{"ts":"2026-11-30T03:01:32.284Z","server":"superagent","tool":"orchestrator_read","ms":226,"ok":true}
+{"ts":"2026-11-30T03:01:44.952Z","server":"alterego","tool":"system_info","ms":1,"ok":false,"error":"Not connected"}
+{"ts":"2026-11-30T03:01:46.281Z","server":"alterego","tool":"system_info","ms":1330,"ok":true}
+{"ts":"2026-11-30T03:01:46.285Z","server":"alterego","tool":"hot_reload","ms":3,"ok":true}
+{"ts":"2026-11-30T03:06:17.895Z","server":"alterego","tool":"system_info","ms":1,"ok":false,"error":"Not connected"}
+{"ts":"2026-11-30T03:06:19.224Z","server":"alterego","tool":"system_info","ms":1330,"ok":true}
+{"ts":"2026-11-30T03:06:19.228Z","server":"alterego","tool":"hot_reload","ms":4,"ok":true}
+{"ts":"2026-11-30T03:06:19.261Z","server":"alterego","tool":"list_windows","ms":33,"ok":true}
+{"ts":"2026-11-30T03:11:32.843Z","server":"alterego","tool":"system_info","ms":1335,"ok":true}
+{"ts":"2026-11-30T03:11:32.846Z","server":"alterego","tool":"hot_reload","ms":3,"ok":true}
+{"ts":"2026-11-30T03:11:32.879Z","server":"alterego","tool":"list_windows","ms":32,"ok":true}
+{"ts":"2026-11-30T03:16:53.694Z","server":"binbridge","tool":"list_binaries","ms":176,"ok":true}
+{"ts":"2026-11-30T03:16:53.703Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T03:16:53.708Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:16:53.771Z","server":"binbridge","tool":"list_binaries","ms":183,"ok":true}
+{"ts":"2026-11-30T03:16:53.780Z","server":"binbridge","tool":"run_binary","ms":5,"ok":true}
+{"ts":"2026-11-30T03:16:53.784Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:16:54.063Z","server":"cli-bridge","tool":"searx_search","ms":352,"ok":true}
+{"ts":"2026-11-30T03:16:54.153Z","server":"cli-bridge","tool":"searx_search","ms":365,"ok":true}
+{"ts":"2026-11-30T03:16:54.289Z","server":"superagent","tool":"orchestrator_read","ms":223,"ok":true}
+{"ts":"2026-11-30T03:16:54.372Z","server":"superagent","tool":"orchestrator_read","ms":216,"ok":true}
+{"ts":"2026-11-30T03:30:18.271Z","server":"binbridge","tool":"list_binaries","ms":185,"ok":true}
+{"ts":"2026-11-30T03:30:18.281Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T03:30:18.286Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:30:18.656Z","server":"cli-bridge","tool":"searx_search","ms":367,"ok":true}
+{"ts":"2026-11-30T03:30:18.881Z","server":"superagent","tool":"orchestrator_read","ms":221,"ok":true}
+{"ts":"2026-11-30T03:31:57.128Z","server":"binbridge","tool":"list_binaries","ms":185,"ok":true}
+{"ts":"2026-11-30T03:31:57.137Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T03:31:57.142Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:31:57.543Z","server":"cli-bridge","tool":"searx_search","ms":397,"ok":true}
+{"ts":"2026-11-30T03:31:57.797Z","server":"superagent","tool":"orchestrator_read","ms":251,"ok":true}
+{"ts":"2026-11-30T03:31:59.418Z","server":"binbridge","tool":"list_binaries","ms":195,"ok":true}
+{"ts":"2026-11-30T03:31:59.428Z","server":"binbridge","tool":"run_binary","ms":7,"ok":true}
+{"ts":"2026-11-30T03:31:59.432Z","server":"binbridge","tool":"run_binary","ms":1,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:31:59.701Z","server":"cli-bridge","tool":"searx_search","ms":265,"ok":true}
+{"ts":"2026-11-30T03:31:59.949Z","server":"superagent","tool":"orchestrator_read","ms":244,"ok":true}
+{"ts":"2026-11-30T03:41:01.824Z","server":"binary-anything","tool":"binary_list","ms":1,"ok":true}
+{"ts":"2026-11-30T03:41:01.825Z","server":"binary-anything","tool":"binary_info","ms":1,"ok":true}
+{"ts":"2026-11-30T03:41:01.831Z","server":"binary-anything","tool":"binary_run","ms":6,"ok":true}
+{"ts":"2026-11-30T03:41:01.832Z","server":"binary-anything","tool":"binary_run","ms":1,"ok":false,"error":"ERROR: unknown binary 'not-real'. Known: jq, zstd, jadx, ffprobe, ffmpeg, yt-dlp, soffice, convert, nmap, nuclei, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn, craft-anything, rust-anything, pars"}
+{"ts":"2026-11-30T03:41:26.381Z","server":"binbridge","tool":"list_binaries","ms":188,"ok":true}
+{"ts":"2026-11-30T03:41:26.391Z","server":"binbridge","tool":"run_binary","ms":6,"ok":true}
+{"ts":"2026-11-30T03:41:26.396Z","server":"binbridge","tool":"run_binary","ms":2,"ok":false,"error":"unknown binary 'rm'. Known: jadx, nuclei, ffprobe, ffmpeg, yt-dlp, soffice, convert, jq, zstd, nmap, sqlmap, nikto, gobuster, ffuf, whatweb, gh, skarn"}
+{"ts":"2026-11-30T03:41:26.768Z","server":"cli-bridge","tool":"searx_search","ms":369,"ok":true}
+{"ts":"2026-11-30T03:41:26.986Z","server":"superagent","tool":"orchestrator_read","ms":215,"ok":true}

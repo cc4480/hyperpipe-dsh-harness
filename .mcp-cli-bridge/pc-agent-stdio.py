@@ -7,6 +7,7 @@ Streamable-HTTP /mcp endpoint. No Windows PC, no tunnel, no pairing dialog.
 """
 import json
 import os
+import pwd
 import socket
 import subprocess
 import sys
@@ -70,7 +71,12 @@ def main():
     seed_token()
     port = free_port()
     env = dict(os.environ)
+    # The DSH service injects a portable $HOME; the desktop agent must see
+    # the account's real home (same role as %USERPROFILE% on Windows).
+    account_home = os.environ.get("PC_BRIDGE_PROFILE_ROOT") or \
+        pwd.getpwuid(os.getuid()).pw_dir
     env.update({"PC_BRIDGE_PROVIDER": "linux", "PC_BRIDGE_PORT": str(port),
+                "PC_BRIDGE_PROFILE_ROOT": account_home,
                 "APPDATA": str(APP_DATA), "PC_BRIDGE_PERMISSION_MODE": "dontAsk",
                 "PC_BRIDGE_FULL_ACCESS": "1", "PYTHONPATH": str(AGENT_DIR)})
     python = PYTHON if Path(PYTHON).exists() else sys.executable

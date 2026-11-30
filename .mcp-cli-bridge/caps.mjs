@@ -12,7 +12,7 @@
  *   node caps.mjs verify    # fail when a config differs from the manifest
  *   node caps.mjs list      # human summary
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -140,6 +140,186 @@ function show(name) {
   console.error("no capability named " + name); process.exit(1)
 }
 
+// --- capability map + per-app skills -------------------------------------
+// `guidance` in manifest.json is the hand-written part (domain, when to use,
+// entry tools, notes); the tool lists and counts come from the live catalog,
+// so the map cannot drift from what the gateway actually serves.
+
+const CATALOG = resolve(CODEMODE, '.catalog.json')
+const SKILLS_DIR = resolve(HERE, '../.dsh-standalone/home/skills')
+const MAP_PATH = resolve(HERE, 'capability-map.json')
+
+function catalog() {
+  if (!existsSync(CATALOG)) throw new Error('no catalog at ' + CATALOG + '; refresh the gateway first')
+  return readJson(CATALOG)
+}
+
+function buildMap(m) {
+  const cat = catalog()
+  const toolsByServer = {}
+  const description = {}
+  for (const [srv, v] of Object.entries(cat.servers || {})) {
+    toolsByServer[srv] = (v.tools || []).map(t => t.name)
+    for (const t of v.tools || []) description[t.name] = t.description || ''
+  }
+  const apps = {}
+  // Global name counts across the whole catalog: a name is unique when the
+  // gateway serves it exactly once (rea/rea-android share 117, etc.).
+  const globalCount = {}
+  for (const list of Object.values(toolsByServer)) for (const n of list) globalCount[n] = (globalCount[n] || 0) + 1
+  for (const [id, g] of Object.entries(m.guidance || {})) {
+    if (!g.wired) continue
+    const list = g.tools || (g.upstream ? toolsByServer[g.upstream] || [] : [])
+    apps[id] = { ...g, tool_count: list.length, tools: list }
+  }
+  for (const [id, app] of Object.entries(apps)) {
+    app.unique_count = app.tools.filter(n => globalCount[n] === 1).length
+    app.entry_tools = (app.entry_tools || []).map(name => ({
+      name,
+      description: (description[name] || '').split('. ')[0].slice(0, 160),
+    }))
+  }
+  const unwired = {}
+  for (const [id, g] of Object.entries(m.guidance || {})) if (!g.wired) unwired[id] = g
+  const entries = Object.values(toolsByServer).reduce((n, a) => n + a.length, 0)
+  return {
+    generatedAt: new Date().toISOString(),
+    totals: { entries, unique: Object.keys(globalCount).length, apps: Object.keys(apps).length },
+    apps,
+    unwired,
+  }
+}
+
+function yamlScalar(value) {
+  return "'" + String(value).replace(/'/g, "''") + "'"
+}
+
+function skillText(id, app) {
+  const pb = app.playbook || { triggers: [], steps: [], gates: [] }
+  const triggers = (pb.triggers || []).map(t => '"' + t + '"').join(', ')
+  const lines = []
+  lines.push('---')
+  lines.push('name: ' + app.skill)
+  lines.push('description: ' + yamlScalar(
+             (triggers ? 'Trigger: ' + triggers + '. ' : '') +
+             app.when_to_use.replace(/\s+/g, ' ').trim() +
+             ' Skip when: ' + app.when_not.replace(/\s+/g, ' ').trim()))
+  lines.push('---')
+  lines.push('')
+  lines.push('# ' + id + ' — ' + app.domain)
+  lines.push('')
+  lines.push(app.when_to_use)
+  lines.push('')
+  if ((pb.steps || []).length) {
+    lines.push('## Order of operations')
+    lines.push('')
+    pb.steps.forEach((s, i) => {
+      lines.push((i + 1) + '. ' + (s.tool ? '`' + s.tool + '` — ' : '') + s.do)
+    })
+    lines.push('')
+  }
+  lines.push('## Start here')
+  lines.push('')
+  lines.push('| tool | what it does |')
+  lines.push('|---|---|')
+  for (const e of app.entry_tools) {
+    lines.push('| `' + e.name + '` | ' + (e.description || 'see tool description').replace(/\|/g, '\\|') + ' |')
+  }
+  lines.push('')
+  if ((pb.gates || []).length) {
+    lines.push('## Gates')
+    lines.push('')
+    for (const g of pb.gates) lines.push('- ' + g)
+    lines.push('')
+  }
+  lines.push('## Rules')
+  lines.push('')
+  lines.push('- Do not use this app when: ' + app.when_not)
+  for (const n of app.notes || []) lines.push('- ' + n)
+  lines.push('')
+  lines.push('## Wiring')
+  lines.push('')
+  lines.push('- upstream `' + app.upstream + '` — ' + app.tool_count + ' tools, ' +
+             app.unique_count + ' unique names')
+  lines.push('- docs: `' + (app.docs || '') + '`')
+  lines.push('- discover: `codemode.search("' + id + '")` -> `describe` -> `execute`')
+  if ((app.overlaps || []).length) {
+    lines.push('- overlaps: ' + app.overlaps.map(o => '`' + o + '`').join(', ') +
+               ' — same or overlapping tool names; choose by server prefix')
+  }
+  lines.push('')
+  return lines.join('\n')
+}
+
+function routingText(apps) {
+  const lines = []
+  lines.push('---')
+  lines.push('name: cap-routing')
+  lines.push('description: ' + yamlScalar('Pick the right capability for a request. Maps user phrases ("rust anything", "rea", "craft", "parse this pdf", "search the web", "control my desktop") to the cap-* skill and the first tool to call. Load when the user names an app or when the right capability is unclear.'))
+  lines.push('---')
+  lines.push('')
+  lines.push('# Capability routing')
+  lines.push('')
+  lines.push('| user says | app | skill | start with |')
+  lines.push('|---|---|---|---|')
+  for (const [id, app] of Object.entries(apps)) {
+    const pb = app.playbook || { triggers: [] }
+    const phrases = (pb.triggers || []).map(t => '"' + t + '"').join(', ') ||
+                    app.domain.replace(/-/g, ' ')
+    const first = (app.entry_tools && app.entry_tools[0] && app.entry_tools[0].name) || '-'
+    lines.push('| ' + phrases + ' | ' + id + ' | `' + app.skill + '` | `' + first + '` |')
+  }
+  lines.push('')
+  lines.push('If no row matches, search instead of guessing: `codemode.search("<keywords>")`,')
+  lines.push('then `describe` the tool and `execute` it. Load the matching cap-* skill before')
+  lines.push('calling anything in that app.')
+  lines.push('')
+  return lines.join('\n')
+}
+
+function map(check) {
+  const m = loadManifest()
+  const built = buildMap(m)
+  const skills = {}
+  for (const [id, app] of Object.entries(built.apps)) {
+    skills[id] = skillText(id, app)
+  }
+  skills['routing'] = routingText(built.apps)
+  const mapJson = JSON.stringify(built, null, 2) + '\n'
+  const problems = []
+  if (!check) {
+    writeFileSync(MAP_PATH, mapJson)
+    for (const [id, text] of Object.entries(skills)) {
+      const dir = resolve(SKILLS_DIR, 'cap-' + id.toLowerCase())
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(resolve(dir, 'SKILL.md'), text)
+    }
+    console.log('map: ' + Object.keys(built.apps).length + ' wired apps, ' +
+                built.totals.entries + ' entries / ' + built.totals.unique + ' unique names')
+    console.log('skills: ' + Object.keys(skills).map(s => 'cap-' + s.toLowerCase()).join(', '))
+    return
+  }
+  if (!existsSync(MAP_PATH)) problems.push('missing ' + MAP_PATH)
+  else {
+    // generatedAt moves on every build; compare the substance only.
+    const onDisk = readJson(MAP_PATH)
+    delete onDisk.generatedAt
+    const fresh = JSON.parse(mapJson)
+    delete fresh.generatedAt
+    if (JSON.stringify(onDisk) !== JSON.stringify(fresh)) problems.push('map drifted: ' + MAP_PATH)
+  }
+  for (const [id, text] of Object.entries(skills)) {
+    const path = resolve(SKILLS_DIR, 'cap-' + id.toLowerCase(), 'SKILL.md')
+    if (!existsSync(path)) problems.push('missing skill: ' + path)
+    else if (readFileSync(path, 'utf8') !== text) problems.push('skill drifted: ' + path)
+  }
+  if (problems.length) {
+    for (const p of problems) console.error('DRIFT:', p)
+    process.exit(1)
+  }
+  console.log('ok: capability map and ' + Object.keys(skills).length + ' app skills match the manifest')
+}
+
 const command = process.argv[2]
 if (command === 'migrate') migrate()
 else if (command === 'gen') gen()
@@ -148,7 +328,8 @@ else if (command === 'list') list()
 else if (command === 'doctor') doctor()
 else if (command === 'matrix') matrix()
 else if (command === 'show') show(process.argv[3])
+else if (command === 'map') map(process.argv[3] === '--check')
 else {
-  console.error('usage: node caps.mjs migrate|gen|verify|list|doctor|matrix|show <name>')
+  console.error('usage: node caps.mjs migrate|gen|verify|list|doctor|matrix|map [--check]|show <name>')
   process.exit(2)
 }

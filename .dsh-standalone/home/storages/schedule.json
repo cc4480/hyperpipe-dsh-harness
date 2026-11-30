@@ -11,7 +11,7 @@
           "id": "schedule-d3078dca-bdd3-439f-882d-056efc384c1f",
           "kind": "rrule",
           "title": "Daily DeepSeek-search watch: DeepSeek Harness releases",
-          "prompt": "Daily watch task. Do exactly this, keeping it short:\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file.",
+          "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file.",
           "rrule": "DTSTART;TZID=America/Monterrey:20261130T090000\nRRULE:FREQ=DAILY;COUNT=365",
           "scheduledAt": "2026-11-30T15:00:00.000Z"
         },
@@ -20,7 +20,7 @@
         ],
         "status": "active",
         "createdAt": "2026-11-29T16:29:36.152Z",
-        "updatedAt": "2026-11-29T16:29:36.152Z",
+        "updatedAt": "2026-11-29T22:55:06.172Z",
         "target": {
           "kind": "new",
           "create": {
@@ -67,7 +67,7 @@
           "id": "schedule-f0e067fa-75d7-4a11-980d-ae9d653f97cd",
           "kind": "rrule",
           "title": "Weekly self-improvement: verify facts, update skills, add guards",
-          "prompt": "You are the maintainer of this DSH install's own knowledge. Your job is to make the system's self-description match reality, and to turn repeated failures into permanent guards.\n\n1. Gather truth: run `sh ~/Desktop/dsh-audit-facts.sh`, `sh ~/Desktop/dsh-evals.sh`, and `tail -30 ~/Desktop/dsh-health.log`. Note every FAIL.\n2. Re-verify the skill: open `~/.deepai-code/scratch/2026-11-29-*/.dsh-standalone/home/skills/dsh-ops/SKILL.md`. For each `Verify:` line and each factual claim (paths, commands, expected output), actually run the command. Produce a list: claim -> holds / broken (with the observed output).\n3. Update the skill where reality differs. Add facts learned, delete facts that are no longer true, and correct wrong commands. Keep the file dense; it is loaded into agent context.\n4. Look for repetition: read the last 40 entries of `~/Desktop/dsh-operations.jsonl` (entries have what/why/undo). If the SAME class of failure appears twice or more (a stale catalog, a dead container, a drifted config, a check that could not fail), add a guard for it:\n   - a `bad`/`ok` check in `~/Desktop/dsh-selfcheck.sh`, or\n   - an assertion in `~/.deepai-code/scratch/2026-11-29-*/.mcp-cli-bridge/codemode/evals.mjs`.\n   A guard must be able to fail: state in its detail what value it expected.\n5. Verify your own changes: run `sh ~/Desktop/dsh-selfcheck.sh --quiet` and `sh ~/Desktop/dsh-evals.sh`; both must end clean. If you broke something, revert your edit rather than leaving the system worse.\n6. Journal every change with `sh ~/Desktop/dsh-op.sh add \"<what>\" \"<why>\" \"<undo>\"`, and write a short report to `~/Desktop/improvements/improve-<YYYY-MM-DD>.md`: claims checked, claims broken, guards added, and anything you could not decide.\n7. Reply with: how many claims you checked, how many were wrong, and which guards you added (or \"none\").\n\nConstraints: never widen sandbox, approval, or the permission menu. Never handle credentials. Do not restart the service or a orchestrator. Only markdown, shell checks, and the eval file are editable; configs stay generated from manifest.json.",
+          "prompt": "You are the maintainer of this DSH install's own knowledge. Its root is /home/celos/super-anything (the old ~/.deepai-code/scratch path is gone). Use absolute paths only.\n\n1. Gather truth: run `sh /home/celos/Desktop/dsh-audit-facts.sh`, `sh /home/celos/Desktop/dsh-evals.sh`, and `tail -30 /home/celos/Desktop/dsh-health.log`. Note every FAIL.\n2. Re-verify the skill: open `/home/celos/super-anything/.dsh-standalone/home/skills/dsh-ops/SKILL.md`. For each `Verify:` line and each factual claim (paths, commands, expected output), actually run the command. Produce a list: claim -> holds / broken (with the observed output).\n3. Update the skill where reality differs. Add facts learned, delete facts that are no longer true, correct wrong commands. Keep it dense; it is loaded into agent context.\n4. Look for repetition: read the last 40 entries of `/home/celos/Desktop/dsh-operations.jsonl`. If the SAME class of failure appears twice or more, add a guard for it: a check in `/home/celos/Desktop/dsh-selfcheck.sh`, or an assertion in `/home/celos/super-anything/.mcp-cli-bridge/codemode/evals.mjs`. A guard must be able to fail and must state the expected value in its detail.\n5. Verify your own changes: run `sh /home/celos/Desktop/dsh-selfcheck.sh --quiet` and `sh /home/celos/Desktop/dsh-evals.sh`; both must end clean. If you broke something, revert rather than leaving the system worse.\n6. Journal every change with `sh /home/celos/Desktop/dsh-op.sh add \"<what>\" \"<why>\" \"<undo>\"`, and write a short report to `/home/celos/Desktop/improvements/improve-<YYYY-MM-DD>.md`: claims checked, claims broken, guards added, open questions.\n7. Reply with: how many claims you checked, how many were wrong, and which guards you added (or \"none\").\n\nConstraints: never widen sandbox, approval, or the permission menu. Never handle credentials. Do not restart the service or an orchestrator. Only markdown, shell checks, and the eval file are editable; configs stay generated from manifest.json.",
           "rrule": "DTSTART;TZID=America/Monterrey:20261130T080000\nRRULE:FREQ=WEEKLY;BYDAY=SU;COUNT=104",
           "scheduledAt": "2026-12-06T14:00:00.000Z"
         },
@@ -76,7 +76,7 @@
         ],
         "status": "active",
         "createdAt": "2026-11-29T18:10:25.327Z",
-        "updatedAt": "2026-11-29T18:10:25.327Z",
+        "updatedAt": "2026-11-29T22:55:06.031Z",
         "target": {
           "kind": "new",
           "create": {

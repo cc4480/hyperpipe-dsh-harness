@@ -82,7 +82,7 @@
     },
     {
       "name": "skarn",
-      "path": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.dsh-standalone/home/capabilities/skarn/skarn",
+      "path": "/home/celos/super-anything/.dsh-standalone/home/capabilities/skarn/skarn",
       "description": "Sandboxed shell + token compression: run 'skarn run -- <cmd>' executes a command under Landlock+seccomp with compressed output; 'skarn doctor' reports sandbox state."
     }
   ]

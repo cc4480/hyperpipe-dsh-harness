@@ -13,7 +13,7 @@ that is the whole point of it.
 
 | Thing | Path |
 |---|---|
-| Gateway (bootstrap + core) | `~/.deepai-code/scratch/2026-11-29-*/.mcp-cli-bridge/codemode/` |
+| Gateway (bootstrap + core) | `~/super-anything/.mcp-cli-bridge/codemode/` |
 | Capability manifest (source of truth) | `.mcp-cli-bridge/manifest.json` |
 | Generated configs | `codemode/upstreams.json`, `tools.json` (bridge root), `codemode/binaries.json` |
 | Operations journal | `~/Desktop/dsh-operations.jsonl` |
@@ -27,11 +27,26 @@ Verify: `systemctl --user is-active dsh-web.service`
 Edit `manifest.json` (never the generated files), then:
 
 ```sh
-cd ~/.deepai-code/scratch/2026-11-29-*; cd .mcp-cli-bridge
+cd ~/super-anything/.mcp-cli-bridge
 node caps.mjs gen && node caps.mjs verify
+node caps.mjs doctor
 ```
 
-then `refresh` the gateway. Verify: `node caps.mjs verify` prints `ok: 10 upstreams, ...`.
+then `refresh` the gateway. Verify: `node caps.mjs verify` prints `ok: 12 upstreams, ...`.
+
+Per-app guidance lives in `manifest.json` under `guidance:`. `node caps.mjs map`
+renders `capability-map.json` (app -> domain, tool list, entry points, wiring)
+and one skill per wired app at `$DSH_HOME/skills/cap-<app>/SKILL.md`. The map is
+built from the live catalog, so it cannot drift from what the gateway serves;
+`caps.mjs map --check` fails on drift and runs inside the self-check. Each
+`cap-<app>` skill carries a playbook: trigger phrases, ordered tool calls and
+gates; `cap-routing` maps user phrases to the right app.
+Verify: `node ~/super-anything/.mcp-cli-bridge/caps.mjs map --check` prints
+`ok: capability map and 13 app skills match the manifest`.
+
+New skill directories are indexed when a session starts, not mid-session: after
+`caps.mjs map`, the `cap-*` skills become visible to agents in a new session
+(no service restart needed).
 
 ## Gateway behaviour worth knowing
 
@@ -53,6 +68,18 @@ then `refresh` the gateway. Verify: `node caps.mjs verify` prints `ok: 10 upstre
   self-check treats staleness as fatal only when no `node .../codemode/server.js`
   process is alive. Verify: `pgrep -af 'node .*server\.js$'` shows one with cwd
   `.../codemode`.
+
+## Binary Anything
+
+`binary-anything` is the app-owned code-mode path to local executables: one
+`binary_list` / `binary_info` / `binary_help` / `binary_run` surface over
+`~/super-anything/repos/binary-anything/binaries.json`, instead of an MCP
+server per app. It carries the 17 system binaries plus app CLIs
+(craft-anything, rust-anything, parse-anything, rea, rea-android).
+`binbridge` stays as the stable built-in over 17 binaries; both paths remain.
+Add new binaries to binary-anything, keep binbridge for existing callers.
+Verify: `codemode.call('binary-anything.binary_run', {name:'jq', args:['--version']})`
+returns jq's version with exit 0.
 
 ## Binaries and search
 
@@ -77,6 +104,53 @@ then `refresh` the gateway. Verify: `node caps.mjs verify` prints `ok: 10 upstre
   Recreating the container with `podman run`/`podman rm -f` from a tool call puts
   conmon back in the session scope — re-detach after any recreation.
 - DeepSeek `web_search` is the model-integrated path; prefer it, SearXNG is the fallback.
+
+## Desktop control (alterego)
+
+The `alterego` upstream is a local pc-agent (109 MCP tools) reached through
+`pc-agent-stdio.py`, which starts it with `PC_BRIDGE_PROVIDER=linux` on a free
+port. Before 2026-11-29 no linux provider existed, so every tool failed even
+though `listTools` showed 109 — a listTools probe cannot detect that.
+Verify: `PC_BRIDGE_PROVIDER=linux PYTHONPATH=/home/celos/super-anything/repos/alterego/pc-agent /home/celos/parrot-ai/venv/bin/python -c "from seams import registry; print(registry.resolve('system_info')())"` prints Linux.
+
+- Provider code: `~/super-anything/repos/alterego/pc-agent/seams/providers/linux/`.
+  Re-exported shared modules (files/tasks/macros/recon/misc) are pure stdlib.
+- Window list/control on KWin Wayland: a generated KWin script over
+  `qdbus6 org.kde.KWin /Scripting` whose `print()` lands in the user journal;
+  the shim reads it back by unique marker. Window handles are stable 32-bit
+  hashes of KWin's QUuid, not real hwnds.
+- Screenshot uses `spectacle -b -n -o` (Wayland) or ImageMagick `import` (X11);
+  clipboard uses klipper DBus; CDP uses `google-chrome` with a dedicated
+  profile under `~/.local/share/alterego/cdp-profiles`.
+- Profile jail is the *account* home (`pwd.getpwuid(uid).pw_dir`), because the
+  DSH service injects a portable `$HOME`; the shim exports
+  `PC_BRIDGE_PROFILE_ROOT` so shared modules jail correctly.
+  Verify: `alterego.shell_exec` prints `root=/home/celos` for
+  `$PC_BRIDGE_PROFILE_ROOT`.
+- Honest gaps, by design: `uia_*` (Windows UIA), `mouse_scroll` (ydotool has no
+  wheel), `idle_seconds` (KDE Wayland does not report logind IdleHint),
+  `shell_pwsh`/supervisor tools (Windows-only), and `wait_for element|text`.
+- Hot reload is on by default: an in-process watcher reloads changed provider
+  modules into the running registry (debounced, ~1.5s). Control it with
+  `alterego.hot_reload {action: status|enable|disable|trigger}`; `status`
+  reports `reloads` and `last_files`. Edits to `seams/registry.py` or the
+  top-level modules still need a shim restart.
+  Verify: edit any file under `seams/providers/linux/`, call a tool, then read
+  `alterego.hot_reload status` — `reloads` increments and the edit is live.
+- Keyboard/mouse injection needs uinput: `sudo usermod -aG input celos`, log
+  out/in, then `systemctl --user enable --now ydotoold`. Until then those tools
+  raise that exact instruction.
+  Verify: `ls -l /run/user/1000/.ydotool_socket`.
+- Bridge control: `~/Desktop/dsh-bridge.sh restart` kills the shim, its child, and
+  orphaned pc-agent servers (SIGTERM skips the shim's cleanup, so children leak);
+  `dsh-bridge.sh status` shows pids, a 104-definition provider check, and the
+  gateway heartbeat. Restart is lazy: the gateway respawns on the next alterego
+  call, so the script ends at DOWN and flips to RUNNING after one tool call.
+  Verify: `~/Desktop/dsh-bridge.sh status` prints `bridge : RUNNING`.
+- Regression guard: `dsh-selfcheck.sh` resolves all 104 definitions and calls
+  `system_info`; a broken provider fails the health loop.
+  Verify: `sh ~/Desktop/dsh-selfcheck.sh` prints `ok alterego linux provider implements all definitions`.
+
 
 ## Health loop
 

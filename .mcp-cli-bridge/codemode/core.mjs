@@ -299,8 +299,9 @@ class Upstream {
         // A tool-level refusal is still a call that happened: trace it before
         // rethrowing, or the failures — the interesting ones — vanish from the log.
         if (error && error.toolError) {
-          this.lastError = String(error.message || error).slice(0, 200);
-          trace({ server: this.name, tool: realTool, ms: Date.now() - started, ok: false, error: this.lastError });
+          // A refusal is the tool working correctly. Trace it, but never let it
+          // mark the upstream unhealthy: a negative test would fail the health check.
+          trace({ server: this.name, tool: realTool, ms: Date.now() - started, ok: false, error: String(error.message || error).slice(0, 200) });
           throw error;
         }
         lastError = error;

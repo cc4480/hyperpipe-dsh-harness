@@ -117,7 +117,9 @@
         "${CODEMODE_ROOT}/../pc-agent-stdio.py"
       ],
       "cwd": "${CODEMODE_ROOT}/../..",
-      "env": {},
+      "env": {
+        "PC_AGENT_PYTHON": "/home/celos/parrot-ai/venv/bin/python"
+      },
       "enabled": true,
       "startupTimeoutMs": 60000,
       "toolLoading": "on-demand"
@@ -159,6 +161,18 @@
       "env": {},
       "enabled": true,
       "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "binary-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "/home/celos/super-anything/repos/binary-anything/src/server.mjs"
+      ],
+      "cwd": "/home/celos/super-anything/repos/binary-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 20000,
       "toolLoading": "eager"
     }
   }
