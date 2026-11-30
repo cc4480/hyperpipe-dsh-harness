@@ -13,7 +13,6 @@
 *.sqlite-shm
 
 # nested app repos carry their own git history
-repos/
 
 # agent runtime homes (tokens, app data)
 .homes/

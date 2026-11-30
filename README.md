@@ -1,0 +1,102 @@
+# Anything
+
+A code-mode capability layer for agents: **637 tools across 14 apps**, reached through one gateway instead of one MCP server per app.
+
+Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that calls `codemode.call('<server>.<tool>', args)`, so hundreds of tools cost a handful of tokens in the prompt and are discovered on demand.
+
+## What is in here
+
+| area | what it is |
+|---|---|
+| `.mcp-cli-bridge/` | the gateway: `manifest.json` (single source of truth), `caps.mjs` (gen/verify/map/doctor), `codemode/` (runtime), `capability-map.json` |
+| `repos/alterego/pc-agent` | AlterEgo PC bridge — desktop eyes/hands (109 tools, Linux provider) |
+| `repos/binary-anything` | Binary Anything — code-mode for local executables (4 tools, 22 binaries) |
+| `.dsh-standalone/home/skills/cap-*` | one skill per app: trigger phrases, ordered playbook, gates |
+| `.dsh-standalone/home/skills/dsh-ops` | operating knowledge for this install |
+
+## Apps
+
+| app | tools | unique names | domain | first tool | skill |
+|---|---:|---:|---|---|---|
+| `rea` | 274 | 157 | reverse-engineering | `binary_session` | `cap-rea` |
+| `rea-android` | 117 | 0 | android-reverse-engineering | `inspect_android_package` | `cap-rea-android` |
+| `alterego` | 109 | 108 | desktop-control | `desktop_state` | `cap-alterego` |
+| `craft-anything` | 30 | 30 | clean-room-rebuild | `core_targets_list` | `cap-craft-anything` |
+| `rust-anything` | 25 | 25 | rust-migration | `analyze` | `cap-rust-anything` |
+| `superagent` | 14 | 14 | agent-orchestration | `orchestrator_read` | `cap-superagent` |
+| `webcrawl-anything` | 10 | 9 | web-research | `web_search` | `cap-webcrawl-anything` |
+| `api-anything` | 9 | 9 | api-learning | `list_sites` | `cap-api-anything` |
+| `mcp-anything` | 5 | 5 | mcp-building | `mcp_analyze` | `cap-mcp-anything` |
+| `binary-anything` | 4 | 3 | binary-execution | `binary_list` | `cap-binary-anything` |
+| `CLI-Anything` | 3 | 3 | app-harnesses | `cli_hub_list` | `cap-cli-anything` |
+| `binbridge` | 3 | 2 | binary-execution | `list_binaries` | `cap-binbridge` |
+| `skarn` | 3 | 3 | tool-discovery | `search` | `cap-skarn` |
+| `parse-anything` | 1 | 1 | documents | `parse_document` | `cap-parse-anything` |
+
+Unique counts differ from totals because `rea-android` reuses `rea`'s tool names (117 shared) and `web_search` exists in two apps.
+
+## Upstreams
+
+| upstream | tools | command |
+|---|---:|---|
+| `cli-bridge` | 39 | cli-bridge-rs |
+| `craft-anything` | 30 | craft-anything-cli |
+| `api-anything` | 9 | ${NODE_BIN} |
+| `rea` | 274 | ${NODE_BIN} |
+| `rea-android` | 117 | ${NODE_BIN} |
+| `webcrawl` | 10 | ${NODE_BIN} |
+| `rust-anything` | 25 | rust-anything |
+| `alterego` | 109 | ${PYTHON_BIN:-python3} |
+| `superagent` | 14 | ${NODE_BIN} |
+| `binbridge` | 3 | ${NODE_BIN} |
+| `skarn` | 3 | skarn |
+| `binary-anything` | 4 | ${NODE_BIN} |
+
+## How a request is routed
+
+1. The user names an app ("rust anything", "rea android", "craft anything") or describes a task.
+2. The matching `cap-*` skill loads: trigger phrases, **order of operations**, gates, traps.
+3. `codemode.search` / `describe` narrows the tool, then `execute` runs it.
+
+`cap-routing` maps phrases to apps when the request does not name one.
+
+## The tools come from 17 upstream repos
+
+This repo is **separate from the tools it drives**. The capability layer wraps third-party projects kept in `~/anything-suite/`:
+
+- rea, REA-ReverseEngineerAndroid, craft-anything, rust-anything, webcrawl-anything, api-anything, parse-anything, mcp-anything, CLI-Anything, Understand-Anything, RAG-Anything, migrate-anything, anything-cli, dsh-rust-anything, dsh-superagent-prototype, anythingmcp, plus the DSH harness itself.
+- Licenses stay with those projects (MIT / Apache-2.0; anythingmcp is AGPL-3.0 and is **not** wired here).
+- Our own apps in `repos/` are the only executables this repo owns.
+
+## Adding a capability
+
+```sh
+cd .mcp-cli-bridge
+node caps.mjs gen && node caps.mjs verify && node caps.mjs doctor
+node caps.mjs map          # rewrites capability-map.json + cap-* skills
+```
+
+Then refresh the gateway. A binary costs one entry in `repos/binary-anything/binaries.json`; an app costs one `guidance` block in `manifest.json`.
+
+## Health
+
+```sh
+sh ~/Desktop/dsh-selfcheck.sh   # all layers, includes map-drift check
+sh ~/Desktop/dsh-evals.sh       # 13 assertions
+sh ~/Desktop/dsh-conform.sh     # protocol conformance (L3)
+```
+
+## Layout
+
+```
+manifest.json          capability manifest (upstreams, wrappers, binaries, guidance)
+caps.mjs               gen | verify | map | doctor | matrix | list | show
+codemode/              gateway runtime + generated configs + live catalog
+capability-map.json    app -> tools -> entry points (generated)
+repos/                 our apps (alterego, binary-anything)
+```
+
+## Notes
+
+- `binary-anything` and `binbridge` both remain: binbridge is the stable built-in over 17 binaries, binary-anything is the app-owned, extensible surface (22 entries incl. app CLIs).
+- The speech-to-text ONNX model (~228MB) is intentionally untracked; it stays on disk under `.dsh-standalone/home/speech-to-text/sensevoice/models/`.
