@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
     const SIGNAL = '#3DF5A3';
     const INK = '#0B0F14';
 
-    function Mark({ size = 26 }) {
+    function Mark({ size = 26, className }) {
       const spokes = [0, 60, 120, 180, 240, 300].map((deg) => {
         const rad = (deg * Math.PI) / 180;
         return h('line', {
@@ -38,6 +38,7 @@ window.__ModuleLoader__.load({
       });
       return h('svg', {
         viewBox: '0 0 512 512', width: size, height: size, 'aria-hidden': true,
+        className: className,
         style: { display: 'block', flex: 'none' },
       }, spokes, h('circle', { cx: 256, cy: 256, r: 34, fill: INK }),
          h('circle', { cx: 256, cy: 256, r: 12, fill: SIGNAL }));
@@ -47,6 +48,47 @@ window.__ModuleLoader__.load({
       return h('span', {
         style: { fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1 },
       }, 'anything');
+    }
+
+    const HERO_CSS = `
+@keyframes anything-spin { to { transform: rotate(360deg); } }
+@keyframes anything-pulse { 0%,100% { opacity:.5 } 50% { opacity:1 } }
+.anything-hero { display:flex; flex-direction:column; align-items:center; gap:12px; padding:26px 16px 18px; text-align:center; }
+.anything-hero .mark { animation: anything-spin 16s linear infinite; }
+.anything-hero .mark circle:last-child { animation: anything-pulse 2.4s ease-in-out infinite; }
+.anything-hero h2 { margin:0; font-size:30px; line-height:1.15; letter-spacing:-.03em; font-weight:600; color:var(--dsw-alias-label-primary); }
+.anything-hero p { margin:0; max-width:56ch; font-size:14.5px; line-height:1.6; color:var(--dsw-alias-label-secondary); }
+.anything-hero .cta { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px; }
+.anything-hero .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 15px; border-radius:10px; font-size:13.5px; font-weight:600; text-decoration:none; cursor:pointer; border:1px solid transparent; }
+.anything-hero .primary { background:var(--dsw-alias-brand-primary); color:#07120C; }
+.anything-hero .ghost { border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); background:transparent; }
+.anything-hero .hint { font-family: var(--dsw-font-family-code, monospace); font-size:11.5px; color:var(--dsw-alias-label-secondary); opacity:.75; }
+@media (prefers-reduced-motion: reduce) { .anything-hero .mark, .anything-hero .mark circle:last-child { animation:none } }
+`;
+
+    const PROMPT = 'Use the autonomy-anything tools: queue this goal and run one tick — "list the top-level files of ~/super-anything and report them". Keep mode=observe; do not arm unless I say so.';
+
+    function Hero({ hero, children }) {
+      const { useState } = React;
+      const [copied, setCopied] = useState(false);
+      if (hero !== true) return h(React.Fragment, null, children);
+      const copy = () => {
+        const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PROMPT).then(done, done);
+        else done();
+      };
+      return h(React.Fragment, null,
+        h('style', null, HERO_CSS),
+        h('div', { className: 'anything-hero' },
+          h(Mark, { size: 64, className: 'mark' }),
+          h('h2', null, 'One call. Every capability.'),
+          h('p', null, 'Anything gives your agent 642 tools across 15 apps — and a superagent that takes a goal, opens a ticket and runs it.'),
+          h('div', { className: 'cta' },
+            h('button', { className: 'btn primary', onClick: copy }, copied ? 'Copied ✓' : 'Try superagent →'),
+            h('a', { className: 'btn ghost', href: 'http://127.0.0.1:8788/site/docs/autonomy.html', target: '_blank', rel: 'noreferrer' }, 'How autonomy works')),
+          h('div', { className: 'hint' }, 'the button copies a ready prompt — paste it in the composer below')
+        ),
+        children);
     }
 
     return {
@@ -66,6 +108,11 @@ window.__ModuleLoader__.load({
         put('sidebar.brand.mark', () => h(Mark, { size: 26 }));
         put('sidebar.brand.name', Name);
         put('conversation.hero.brand.mark', () => h(Mark, { size: 44 }));
+        try {
+          ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({ name: 'conversation.hero.frame', id: 'anything-hero', order: 10 }, Hero));
+        } catch (error) {
+          console.warn('[anything-theme] hero frame layer not registered', error);
+        }
 
         // Favicon: the wildcard, inline so it needs no asset route.
         ctx.effect(() => {
