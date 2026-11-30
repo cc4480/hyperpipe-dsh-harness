@@ -8,7 +8,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -134,24 +134,54 @@ await check('a non-whitelisted binary is refused', async () => {
   return 'refused'
 })
 
-// 4. external search and the orchestrator bridge
+// 4. the scope gate and external search
+await check('external read is refused without an engagement', async () => {
+  // Fail-closed is the design: no engagement means no outbound read.
+  const verdict = await exec("try { await codemode.call('cli-bridge.searx_search', { query: 'denied' }); return 'ALLOWED'; } catch (e) { return String(e.message || e); }")
+  const text = String(verdict.result ?? '')
+  assert(text !== 'ALLOWED', 'searx_search ran with no engagement armed')
+  assert(/engagement/i.test(text), `expected an engagement refusal, got: ${text.slice(0, 100)}`)
+  return 'refused'
+})
+
 await check('local SearXNG answers through the gateway', async () => {
-  // A dead backend makes the execute tool itself return non-JSON, so catch at
-  // this level and name the expected value instead of leaking a parse error.
-  let searx
-  try {
-    searx = await exec("return await codemode.call('cli-bridge.searx_search', { query: 'searxng' });")
-  } catch (e) {
-    throw new Error(`expected JSON {results:[...]} from searx_search, got error: ${String(e?.message ?? e).slice(0, 120)}`)
+  // A read engagement covering the search-engine pseudo-target authorizes this
+  // path. Arm it for the duration of the check and remove it again, so the
+  // suite proves the gate lets an approved call through without leaving a
+  // standing permit behind.
+  const dir = resolve(HERE, 'engagements')
+  mkdirSync(dir, { recursive: true })
+  const file = resolve(dir, 'eval-temp-read.json')
+  const engagement = {
+    id: 'eval-temp-read',
+    approved_by: 'evals',
+    purpose: 'temporary read engagement used by the regression suite',
+    created_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    targets: ['search-engine'],
+    allow: { read: true },
   }
-  let parsed
+  writeFileSync(file, JSON.stringify(engagement, null, 2))
   try {
-    parsed = JSON.parse(searx.result ?? '{}')
-  } catch {
-    throw new Error(`expected JSON {results:[...]} from searx_search, got "${String(searx.result ?? '').slice(0, 120)}"`)
+    let searx
+    // A dead backend makes the execute tool itself return non-JSON, so catch at
+    // this level and name the expected value instead of leaking a parse error.
+    try {
+      searx = await exec("return await codemode.call('cli-bridge.searx_search', { query: 'searxng' });")
+    } catch (e) {
+      throw new Error(`expected JSON {results:[...]} from searx_search, got error: ${String(e?.message ?? e).slice(0, 120)}`)
+    }
+    let parsed
+    try {
+      parsed = JSON.parse(searx.result ?? '{}')
+    } catch {
+      throw new Error(`expected JSON {results:[...]} from searx_search, got "${String(searx.result ?? '').slice(0, 120)}"`)
+    }
+    assert(Array.isArray(parsed.results) && parsed.results.length > 0, `expected >=1 result, got ${parsed.results?.length ?? 'no results array'}`)
+    return `${parsed.results.length} results`
+  } finally {
+    try { unlinkSync(file) } catch {}
   }
-  assert(Array.isArray(parsed.results) && parsed.results.length > 0, `expected >=1 result, got ${parsed.results?.length ?? 'no results array'}`)
-  return `${parsed.results.length} results`
 })
 await check('superagent bridge returns orchestrator data', async () => {
   const orch = await exec("return await codemode.call('superagent.orchestrator_read', { resource: 'settings' });")
