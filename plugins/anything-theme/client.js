@@ -452,18 +452,32 @@ footer .badge b{color:var(--signal);font-weight:650}
           return () => style.remove();
         }, 'anything-theme: hide shipped hero headline');
 
-        // Single slots take no id. If the shipped brand plugin already occupies
-        // them, the registration throws; theme tokens still apply.
+        // Single slots take no id, and the shipped brand plugin already fills
+        // sidebar.brand.mark/name at priority 0. The slots service renders the
+        // LOWEST priority for a single slot, so registering at -1 shadows the
+        // official DeepSeek mark instead of colliding with it.
         const put = (slot, Component) => {
           try {
-            ctx.slots.inject(slot, () => ctx.slots.register({ name: slot }, Component));
+            ctx.slots.inject(slot, () => ctx.slots.register({ name: slot, priority: -1 }, Component));
           } catch (error) {
-            console.warn('[anything-theme] ' + slot + ' is occupied; keeping the host mark', error);
+            console.warn('[anything-theme] ' + slot + ' registration failed', error);
           }
         };
         put('sidebar.brand.mark', () => h(Mark, { size: 26 }));
         put('sidebar.brand.name', Name);
         put('conversation.hero.brand.mark', () => h(Mark, { size: 44 }));
+
+        // The shipped home frame draws the DeepSeek whale. Shadow its entry by
+        // id at a lower priority and render nothing, so the whale layer is
+        // dormant wherever the themed hero is not covering it.
+        try {
+          ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register(
+            { name: 'conversation.hero.frame', id: 'pixel-whale', priority: -1 },
+            () => null,
+          ));
+        } catch (error) {
+          console.warn('[anything-theme] whale shadow not registered', error);
+        }
         try {
           ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'anything-welcome', order: -100 }, Welcome));
         } catch (error) {
@@ -475,15 +489,65 @@ footer .badge b{color:var(--signal);font-weight:650}
           console.warn('[anything-theme] hero frame layer not registered', error);
         }
 
-        // Favicon: the wildcard, inline so it needs no asset route.
+        // Document title: the served shell says "DeepSeek Harness" in its
+        // static <title>. Rewrite any DeepSeek/DSH/harness title to the brand
+        // and keep watching, but leave a real session title untouched.
+        ctx.effect(() => {
+          const BRAND_TITLE = 'anything';
+          const HOST_TITLE = /deepseek|\bdsh\b|harness/i;
+          const apply = () => {
+            if (HOST_TITLE.test(document.title)) document.title = BRAND_TITLE;
+          };
+          apply();
+          const titleEl = document.querySelector('title');
+          const observer = titleEl ? new MutationObserver(apply) : null;
+          if (observer) observer.observe(titleEl, { childList: true, characterData: true, subtree: true });
+          const timer = window.setInterval(apply, 1000);
+          return () => {
+            if (observer) observer.disconnect();
+            window.clearInterval(timer);
+          };
+        }, 'anything-theme: document title');
+
+        // Favicon: the wildcard, inline so it needs no asset route. The served
+        // head already ships two DeepSeek icon links, so rewrite those in place
+        // instead of only appending a third.
         ctx.effect(() => {
           const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="' + INK + '"/><g stroke="' + SIGNAL + '" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g><circle cx="256" cy="256" r="34" fill="' + INK + '"/><circle cx="256" cy="256" r="12" fill="' + SIGNAL + '"/></svg>';
-          const link = document.createElement('link');
-          link.rel = 'icon';
-          link.type = 'image/svg+xml';
-          link.href = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-          document.head.appendChild(link);
-          return () => link.remove();
+          const href = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+          const icons = Array.from(document.querySelectorAll('link[rel~="icon"]'));
+          const saved = icons.map((el) => ({
+            el,
+            href: el.getAttribute('href'),
+            media: el.getAttribute('media'),
+            type: el.getAttribute('type'),
+          }));
+          let appended = null;
+          if (icons.length > 0) {
+            for (const el of icons) {
+              el.setAttribute('rel', 'icon');
+              el.removeAttribute('media');
+              el.setAttribute('type', 'image/svg+xml');
+              el.setAttribute('href', href);
+            }
+          } else {
+            appended = document.createElement('link');
+            appended.rel = 'icon';
+            appended.type = 'image/svg+xml';
+            appended.href = href;
+            document.head.appendChild(appended);
+          }
+          return () => {
+            if (appended) appended.remove();
+            for (const entry of saved) {
+              if (entry.href === null) entry.el.removeAttribute('href');
+              else entry.el.setAttribute('href', entry.href);
+              if (entry.media === null) entry.el.removeAttribute('media');
+              else entry.el.setAttribute('media', entry.media);
+              if (entry.type === null) entry.el.removeAttribute('type');
+              else entry.el.setAttribute('type', entry.type);
+            }
+          };
         }, 'anything-theme: favicon');
       },
     };
