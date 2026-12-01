@@ -160,7 +160,9 @@ function buildMap(m) {
   const description = {}
   for (const [srv, v] of Object.entries(cat.servers || {})) {
     toolsByServer[srv] = (v.tools || []).map(t => t.name)
-    for (const t of v.tools || []) description[t.name] = t.description || ''
+    // Key by server.tool: bare names collide across upstreams (search, run,
+    // info), and a collision silently attaches the wrong description.
+    for (const t of v.tools || []) description[srv + '.' + t.name] = t.description || ''
   }
   const apps = {}
   // Global name counts across the whole catalog: a name is unique when the
@@ -176,7 +178,7 @@ function buildMap(m) {
     app.unique_count = app.tools.filter(n => globalCount[n] === 1).length
     app.entry_tools = (app.entry_tools || []).map(name => ({
       name,
-      description: (description[name] || '').split('. ')[0].slice(0, 160),
+      description: (description[app.upstream + '.' + name] || '').split('. ')[0].slice(0, 160),
     }))
   }
   const unwired = {}

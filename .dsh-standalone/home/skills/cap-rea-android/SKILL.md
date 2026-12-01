@@ -22,9 +22,9 @@ Android-only work: APK/DEX structure, ADB, Frida, JADX, native .so analysis.
 
 | tool | what it does |
 |---|---|
-| `inspect_android_package` | Inspect APK package/SDK/permission declarations, decoded manifest, static components and class/resource counts without executing it or verifying signatures |
-| `inspect_apk_signature` | Inspect declared APK v1/v2/v3/v3.1 signers, certificate fingerprints, digests, SDK ranges, rotation lineage and source stamp without executing Android code |
-| `decode_android_resources` | Decode APK resources with apktool d --no-src: readable manifest, version/SDK facts, string resources/locales and decoded file count |
+| `inspect_android_package` | Inspect a local APK's package, SDK and permission declarations, decoded manifest and class/resource counts, with a bounded static component projection |
+| `inspect_apk_signature` | Inspect declared v1/v2/v3/v3.1 APK signers, certificate fingerprints, algorithm IDs, content digests, SDK ranges, rotation lineage and source stamp without exec |
+| `decode_android_resources` | Decode one local APK's resources with `apktool d --no-src` in a provider-owned workspace that is removed after projection: the readable AndroidManifest.xml, apk |
 | `list_adb_devices` | List attached devices exactly as `adb devices -l` reports them: serial, state, transport, model metadata, and an inferred emulator/physical kind with its eviden |
 | `read_adb_logcat` | Read a bounded dump of the device log (`logcat -d -t`) for one buffer, optionally restricted to a process id |
 | `start_frida_session` | Attach Frida to one selected process or spawn one selected target |

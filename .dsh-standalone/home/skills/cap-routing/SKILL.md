@@ -22,6 +22,7 @@ description: 'Pick the right capability for a request. Maps user phrases ("rust 
 | "superagent", "orchestrator status", "steer the loop" | superagent | `cap-superagent` | `orchestrator_read` |
 | "understand this codebase", "knowledge graph", "explain this project", "onboard me" | Understand-Anything | `cap-understand-anything` | `understand_status` |
 | "binary anything", "run this binary", "use the cli directly", "codemode binary" | binary-anything | `cap-binary-anything` | `binary_list` |
+| "parrot", "run nmap", "use parrot tools", "parrot os tools", "run a pentest tool" | parrot | `cap-parrot` | `search` |
 | "autonomy", "run the loop", "queue this and let it run", "work autonomously" | autonomy-anything | `cap-autonomy-anything` | `autonomy_status` |
 
 If no row matches, search instead of guessing: `codemode.search("<keywords>")`,

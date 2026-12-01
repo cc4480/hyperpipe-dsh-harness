@@ -21,8 +21,7 @@ Search the web, read pages, map a site, crawl, extract and rerank results for an
 
 | tool | what it does |
 |---|---|
-| `web_search` | Search the web without an API key (DuckDuckGo/Bing scraping,
-optional self-hosted SearXNG) |
+| `web_search` | Search the web |
 | `web_read` | Fetch one URL and return the full page as markdown by default |
 | `web_map` | List the URLs on a website (sitemap, robots and links) |
 | `web_crawl` | Read several pages starting from a URL and return each as markdown |
