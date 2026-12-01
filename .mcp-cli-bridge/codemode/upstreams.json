@@ -175,23 +175,6 @@
       "startupTimeoutMs": 20000,
       "toolLoading": "eager"
     },
-    "parrot": {
-      "transport": "stdio",
-      "command": "${NODE_BIN}",
-      "args": [
-        "parrot-mcp.mjs"
-      ],
-      "cwd": "/home/celos/.copilot/repos/parrot-ai/node-kit",
-      "env": {
-        "PARROT_CATALOG": "/home/celos/.copilot/repos/parrot-ai/catalog-compact.json",
-        "PARROT_ENGAGEMENTS": "/home/celos/parrot-ai/run/engagements.json",
-        "PARROT_AUDIT_LOG": "/home/celos/super-anything/.mcp-cli-bridge/codemode/parrot-audit.log",
-        "PARROT_ENABLE_DESTRUCTIVE": "0"
-      },
-      "enabled": true,
-      "startupTimeoutMs": 30000,
-      "toolLoading": "eager"
-    },
     "autonomy-anything": {
       "transport": "stdio",
       "command": "${NODE_BIN}",

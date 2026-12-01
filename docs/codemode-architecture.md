@@ -6,10 +6,9 @@
 
 > This report describes the code-mode architecture that is actually running in this environment, not a generic design. Every claim is tied to a file, a line, a live self-report, or a trace record. Where something is an inference or an estimate, the text says so.
 
-> **Update 2026-12-01:** the live catalog is now 654 tools across 15 upstreams;
-> the new `parrot` upstream exposes all 5,333 Parrot binaries through
-> `parrot.search` / `info` / `help` / `run`. See `node-kit/FIRE-REPORT.md` in
-> the parrot-ai repo for the per-binary fire evidence.
+> **Update 2026-12-01:** this install has 14 upstreams and 650 tools. Parrot AI
+> is a separate app; it is not registered here and this install does not depend
+> on it. See the parrot-ai repo for its own gateway and MCP surface.
 
 
 ## 1. Executive summary
