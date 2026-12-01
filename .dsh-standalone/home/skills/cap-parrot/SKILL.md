@@ -35,6 +35,7 @@ Run any of the 5,333 installed Parrot OS binaries as if the app were Parrot itse
 - 5,333 binaries: local 5,194, network 69, destructive 65, gui 5.
 - run(name, argv) takes an argument array, never a shell string; the scope gate denies any target that is not this host or a verified engagement.
 - Destructive and GUI classes are refused unless PARROT_ENABLE_DESTRUCTIVE=1.
+- run accepts timeout_ms (default 100000, max 600000); help falls back from --help to -h, both bounded at 15s.
 - Every run is hash-chained in codemode/parrot-audit.log.
 
 ## Wiring
