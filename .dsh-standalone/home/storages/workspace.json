@@ -6,45 +6,45 @@
   "global": {
     "initialized": true,
     "workspaceIds": [
-      "5aa65ac3-2d2c-45ab-81be-ae51e12a45c4",
-      "9c7ada56-e519-4b6c-bcfa-8a52a170cd28",
-      "e4c81399-99f9-4fe8-b5c4-369565c664aa"
+      "a79c8bb1-8194-4613-b458-28a7fe217e4a",
+      "bdc85dca-7cb2-479a-9d18-0e045d3f95e7"
     ],
-    "archivedSessionIds": [],
+    "archivedSessionIds": [
+      "orchestrator-f8a9a870512c2b355832758fdecaa3ad",
+      "session-5a12e8b4-8fb9-4d94-8dc0-a8f814504bc4",
+      "session-138ff380-351c-45ad-920a-b26ba3cbf725",
+      "session-b01b3046-9935-44e3-87f2-027222eb8d8a",
+      "session-2afb7e5b-01ac-4851-86cc-d2337867519d",
+      "session-52158d63-c0b9-4108-89ef-cb8a2d194037",
+      "session-2b6f067c-bcc1-4ca4-9116-76fd88a4fa9e",
+      "session-0ac16eaf-5178-461d-a062-e7c059dd1f0d",
+      "session-73f67ac4-fef4-47c2-a832-2432b1b87b84",
+      "session-ce7d9138-01f2-4046-9cd9-005d08d47159",
+      "session-f2078a22-9cef-48a9-a350-a10e6aedf559"
+    ],
     "pinnedSessionIds": []
   },
   "tables": {
     "workspaces": {
-      "e4c81399-99f9-4fe8-b5c4-369565c664aa": {
+      "bdc85dca-7cb2-479a-9d18-0e045d3f95e7": {
         "path": "/home/celos/Desktop",
         "title": "Desktop",
         "sessionIds": [
-          "session-2b6f067c-bcc1-4ca4-9116-76fd88a4fa9e",
-          "session-a78fabc9-c9d4-4766-b0dd-3ca7691046f1",
-          "session-5a12e8b4-8fb9-4d94-8dc0-a8f814504bc4"
+          "session-fff953ef-be4b-4708-b946-dc98dd08b64f",
+          "session-b3c276b3-52e8-4304-915e-51cf9c6aff97"
         ],
-        "createdAt": "2026-11-29T12:48:09.189Z",
-        "updatedAt": "2026-11-29T14:23:36.130Z"
+        "createdAt": "2026-12-01T01:54:58.661Z",
+        "updatedAt": "2026-12-01T02:22:50.727Z"
       },
-      "9c7ada56-e519-4b6c-bcfa-8a52a170cd28": {
-        "path": "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.dsh-standalone/home/state/superagent",
-        "title": "superagent",
-        "sessionIds": [
-          "session-2afb7e5b-01ac-4851-86cc-d2337867519d",
-          "session-ce7d9138-01f2-4046-9cd9-005d08d47159"
-        ],
-        "createdAt": "2026-11-29T14:09:19.085Z",
-        "updatedAt": "2026-11-29T21:15:17.190Z"
-      },
-      "5aa65ac3-2d2c-45ab-81be-ae51e12a45c4": {
+      "a79c8bb1-8194-4613-b458-28a7fe217e4a": {
         "path": "/home/celos/anything-suite",
         "title": "anything-suite",
         "sessionIds": [
-          "session-d8a13522-8413-4ff8-8c19-d654151ee2f5",
-          "session-73f67ac4-fef4-47c2-a832-2432b1b87b84"
+          "session-94b11214-425f-471e-99da-40ef3dec9134",
+          "session-f2078a22-9cef-48a9-a350-a10e6aedf559"
         ],
-        "createdAt": "2026-11-29T14:55:26.737Z",
-        "updatedAt": "2026-11-29T18:01:39.924Z"
+        "createdAt": "2026-12-01T02:44:00.821Z",
+        "updatedAt": "2026-12-01T02:47:49.054Z"
       }
     }
   }

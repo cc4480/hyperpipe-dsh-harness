@@ -388,7 +388,10 @@ footer .badge b{color:var(--signal);font-weight:650}
     }
 
     function Welcome() {
-      const [open, setOpen] = React.useState(true);
+      // Do not cover the harness UI by default: the landing is opt-in via ?welcome=1.
+      const [open, setOpen] = React.useState(() => {
+        try { return new URLSearchParams(window.location.search).get('welcome') === '1'; } catch { return false; }
+      });
       const [doc, setDoc] = React.useState(null);
       const hostRef = React.useRef(null);
       const close = () => {
@@ -467,27 +470,15 @@ footer .badge b{color:var(--signal);font-weight:650}
         put('sidebar.brand.name', Name);
         put('conversation.hero.brand.mark', () => h(Mark, { size: 44 }));
 
-        // The shipped home frame draws the DeepSeek whale. Shadow its entry by
-        // id at a lower priority and render nothing, so the whale layer is
-        // dormant wherever the themed hero is not covering it.
-        try {
-          ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register(
-            { name: 'conversation.hero.frame', id: 'pixel-whale', priority: -1 },
-            () => null,
-          ));
-        } catch (error) {
-          console.warn('[anything-theme] whale shadow not registered', error);
-        }
+        // NOTE: conversation.hero.frame owns the blank-session hero AND the
+        // composer. Shadowing it with null left the whole chat pane empty, so
+        // the shipped frame is kept and only styled through theme tokens.
         try {
           ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'anything-welcome', order: -100 }, Welcome));
         } catch (error) {
           console.warn('[anything-theme] welcome overlay not registered', error);
         }
-        try {
-          ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({ name: 'conversation.hero.frame', id: 'anything-hero', order: 10 }, Hero));
-        } catch (error) {
-          console.warn('[anything-theme] hero frame layer not registered', error);
-        }
+        // (custom hero layer removed: it replaced the composer with an empty frame)
 
         // Document title: the served shell says "DeepSeek Harness" in its
         // static <title>. Rewrite any DeepSeek/DSH/harness title to the brand

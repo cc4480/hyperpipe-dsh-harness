@@ -31,3 +31,10 @@
 
 # Understand-Anything analysis data (generated)
 .ua/
+
+# runtime snapshots, backups, and probe output
+.dsh-standalone/home/backups/
+.dsh-standalone/home/capabilities/*/probes/
+*.bak-*
+.mcp-cli-bridge/codemode/parrot-audit.log
+.mcp-cli-bridge/codemode/*.bak*
