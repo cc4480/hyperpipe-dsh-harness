@@ -69,13 +69,19 @@ export function ImmersiveCommandDeck({
     durationMs?: number;
     output: string;
   } | null>(null);
+  const [providerName, setProviderName] = useState("DeepAI Code Tunnel");
+  const [baseUrl, setBaseUrl] = useState("http://127.0.0.1:18080/v1");
+  const [modelName, setModelName] = useState("deepseek-chat");
+  const [apiKey, setApiKey] = useState("");
+  const [configSavedNote, setConfigSavedNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadAll = useCallback(async (q = "") => {
     try {
-      const [toolsRes, autoRes] = await Promise.all([
+      const [toolsRes, autoRes, cfgRes] = await Promise.all([
         fetch(`/api/tools?q=${encodeURIComponent(q)}&limit=18`),
         fetch("/api/autonomy"),
+        fetch("/api/config"),
       ]);
       if (toolsRes.ok) {
         const td = (await toolsRes.json()) as {
@@ -95,6 +101,16 @@ export function ImmersiveCommandDeck({
       if (autoRes.ok) {
         const ad = (await autoRes.json()) as { snapshot?: AutonomySnapshot };
         if (ad.snapshot) setAutonomy(ad.snapshot);
+      }
+      if (cfgRes.ok) {
+        const cd = (await cfgRes.json()) as {
+          providerName?: string;
+          baseUrl?: string;
+          model?: string;
+        };
+        if (cd.providerName) setProviderName(cd.providerName);
+        if (cd.baseUrl) setBaseUrl(cd.baseUrl);
+        if (cd.model) setModelName(cd.model);
       }
     } catch {
       // ignore transient network errors
@@ -158,6 +174,34 @@ export function ImmersiveCommandDeck({
           ? JSON.stringify(data.result, null, 2)
           : data.error || "Execution failed",
       });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveLlmConfig(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setConfigSavedNote(null);
+    try {
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          providerName,
+          baseUrl,
+          model: modelName,
+          apiKey,
+          persist: true,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      setConfigSavedNote(
+        data.ok
+          ? "Saved to runtime + ui/.env.local — ready in AI Studio."
+          : data.error || "Failed to save config",
+      );
+      setApiKey("");
     } finally {
       setBusy(false);
     }
@@ -330,6 +374,79 @@ export function ImmersiveCommandDeck({
               <pre className="sa-code-pre">{execResult.output}</pre>
             </div>
           )}
+        </section>
+
+        {/* Model & DeepAI Code Tunnel */}
+        <section className="sa-card sa-glass">
+          <div className="sa-card-head">
+            <div className="sa-card-title-row">
+              <span className="sa-icon-box">
+                <Sparkles size={16} />
+              </span>
+              <div>
+                <div className="sa-card-title">Model & DeepAI Code Tunnel</div>
+                <div className="sa-card-sub">
+                  Connect free models from DeepAI Code, Ollama, or any OpenAI-compatible tunnel
+                </div>
+              </div>
+            </div>
+            <span className="sa-pill sa-pill-signal">{providerName}</span>
+          </div>
+
+          <div className="sa-card-actions">
+            <button
+              type="button"
+              className="sa-btn sa-btn-ghost"
+              onClick={() => {
+                setProviderName("DeepAI Code Tunnel");
+                setBaseUrl("http://127.0.0.1:18080/v1");
+                setModelName("deepseek-chat");
+              }}
+            >
+              DeepAI Code Preset
+            </button>
+            <button
+              type="button"
+              className="sa-btn sa-btn-ghost"
+              onClick={() => {
+                setProviderName("Ollama Local");
+                setBaseUrl("http://127.0.0.1:11434/v1");
+                setModelName("qwen2.5-coder:latest");
+              }}
+            >
+              Ollama Preset
+            </button>
+          </div>
+
+          <form onSubmit={saveLlmConfig} className="sa-goal-form">
+            <input
+              className="sa-input"
+              placeholder="Base URL (e.g. http://127.0.0.1:18080/v1)"
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+            />
+            <div className="sa-input-row">
+              <input
+                className="sa-input"
+                placeholder="Model ID (e.g. deepseek-chat)"
+                value={modelName}
+                onChange={(e) => setModelName(e.target.value)}
+              />
+              <input
+                className="sa-input"
+                type="password"
+                placeholder="API key (optional for local)"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+              />
+            </div>
+            {configSavedNote && <div className="sa-inline-note">{configSavedNote}</div>}
+            <div className="sa-card-actions">
+              <button type="submit" className="sa-btn sa-btn-primary" disabled={busy}>
+                Save & Connect
+              </button>
+            </div>
+          </form>
         </section>
       </div>
 

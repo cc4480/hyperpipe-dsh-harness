@@ -1,4 +1,4 @@
-import { hasLlmConfig } from "@/agent";
+import { getLlmConfig, hasLlmConfig } from "@/lib/llm-config";
 import { getAutonomySnapshot, getGatewayStatus, listCapabilities } from "@/lib/super-anything";
 
 export const runtime = "nodejs";
@@ -10,11 +10,13 @@ export async function GET() {
       getAutonomySnapshot().catch((err) => ({ error: String(err) })),
     ]);
     const capabilities = listCapabilities();
+    const llm = getLlmConfig();
 
     return Response.json({
       llmConfigured: hasLlmConfig(),
-      model: process.env.OPENAI_MODEL ?? "gpt-4o",
-      baseUrl: process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
+      providerName: llm.providerName,
+      model: llm.model,
+      baseUrl: llm.baseUrl,
       totals: capabilities.totals,
       apps: capabilities.apps.map((a) => ({
         name: a.name,

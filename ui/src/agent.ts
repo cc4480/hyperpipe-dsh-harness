@@ -1,3 +1,4 @@
+import { getLlmConfig, hasLlmConfig } from "@/lib/llm-config";
 import {
   describeTool,
   executeCode,
@@ -116,19 +117,16 @@ Code-mode workflow:
    - Use \`Table\`, \`Chart\`, \`Form\`, \`Card\`, \`Grid\`, and \`Button\` for interactive workflows.
 `;
 
-export function hasLlmConfig(): boolean {
-  return Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim().length > 0);
-}
+export { hasLlmConfig };
 
 export function createSuperAnythingGraph() {
+  const cfg = getLlmConfig();
   const model = new ChatOpenAI({
-    model: process.env.OPENAI_MODEL ?? "gpt-4o",
-    apiKey: process.env.OPENAI_API_KEY || "missing-key",
+    model: cfg.model,
+    apiKey: cfg.apiKey || "local-tunnel",
     streaming: true,
     useResponsesApi: false,
-    configuration: process.env.OPENAI_BASE_URL
-      ? { baseURL: process.env.OPENAI_BASE_URL }
-      : undefined,
+    configuration: cfg.baseUrl ? { baseURL: cfg.baseUrl } : undefined,
   });
 
   const basePrompt = generateSystemPrompt({
