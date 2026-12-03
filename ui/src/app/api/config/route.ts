@@ -1,4 +1,4 @@
-import { getLlmConfig, hasLlmConfig, updateLlmConfig } from "@/lib/llm-config";
+import { getLlmConfig, hasLlmConfig, MODEL_PRESETS, updateLlmConfig } from "@/lib/llm-config";
 
 export const runtime = "nodejs";
 
@@ -8,8 +8,10 @@ export async function GET() {
     providerName: cfg.providerName,
     baseUrl: cfg.baseUrl,
     model: cfg.model,
+    keySource: cfg.keySource,
     hasApiKey: cfg.apiKey.trim().length > 0,
     configured: hasLlmConfig(),
+    presets: MODEL_PRESETS,
   });
 }
 
@@ -28,6 +30,7 @@ export async function POST(request: Request) {
       providerName: updated.providerName,
       baseUrl: updated.baseUrl,
       model: updated.model,
+      keySource: updated.keySource,
       hasApiKey: updated.apiKey.trim().length > 0,
       configured: hasLlmConfig(),
     });
