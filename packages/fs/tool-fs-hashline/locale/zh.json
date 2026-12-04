@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Hashline 编辑工具",
+    "description": "通过文件系统服务，按 LINE#HASH 锚点读取、搜索和编辑文件。"
+  }
+}

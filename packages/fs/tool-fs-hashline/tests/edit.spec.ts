@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lineHash, planHashlineEdits } from '@deepseek-ai/dsh-tool-fs-hashline'
+import { planHashlineEdits } from '../src/edit.ts'
+import { lineHash } from '../src/hash.ts'
 
 const FIXTURE = 'def a():\n    return 1\n\ndef b():\n    return 2\n'
 const LINES = FIXTURE.split('\n')

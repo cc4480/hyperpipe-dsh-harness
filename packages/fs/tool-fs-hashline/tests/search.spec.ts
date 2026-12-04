@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { GREP_MAX_LINE_BYTES, GREP_MAX_MATCHES } from '@deepseek-ai/dsh-tool-fs-search'
-import { lineHash } from '@deepseek-ai/dsh-tool-fs-hashline'
+import { lineHash } from '../src/hash.ts'
 import { setup, text } from './fixture.ts'
 
 type Match = { path: string; line: number; anchor: string | null; text: string }

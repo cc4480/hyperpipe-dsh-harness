@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatHashline, joinLines, lineHash, parseAnchor, splitLines } from '@deepseek-ai/dsh-tool-fs-hashline'
+import { formatHashline, joinLines, lineHash, parseAnchor, splitLines } from '../src/hash.ts'
 
 describe('hash core (v0.3 golden vectors)', () => {
   it.each([

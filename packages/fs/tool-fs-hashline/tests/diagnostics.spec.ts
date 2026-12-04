@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
-import { quickDiagnostics } from '@deepseek-ai/dsh-tool-fs-hashline'
+import { quickDiagnostics } from '../src/diagnostics.ts'
 import { setup } from './fixture.ts'
 
 function hasPython(): boolean {

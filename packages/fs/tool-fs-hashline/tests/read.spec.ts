@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { lineHash } from '@deepseek-ai/dsh-tool-fs-hashline'
+import { lineHash } from '../src/hash.ts'
 import { setup, text } from './fixture.ts'
 
 const ROW = /^\s*\d+#[ZPMQVRWSNKTXJBYH]{2}: /

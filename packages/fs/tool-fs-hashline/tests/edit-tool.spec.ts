@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FsVersion } from '@deepseek-ai/dsh-fs'
-import { lineHash } from '@deepseek-ai/dsh-tool-fs-hashline'
+import { lineHash } from '../src/hash.ts'
 import type { SnapshotId } from '@deepseek-ai/dsh-tool-fs-hashline'
 import { setup, text } from './fixture.ts'
 
