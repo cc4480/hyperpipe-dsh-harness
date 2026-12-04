@@ -1,1 +1,148 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+body {
+	background:
+		radial-gradient(1200px 800px at 85% -10%, rgb(59 130 246 / 0.16), transparent 60%),
+		radial-gradient(1000px 700px at -10% 110%, rgb(16 185 129 / 0.1), transparent 55%),
+		#09090b;
+	color: #fafafa;
+	min-height: 100vh;
+}
+
+::selection {
+	background: rgb(59 130 246 / 0.4);
+}
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: rgb(63 63 70) transparent;
+}
+
+/* ---- OpenUI motion pass (appended 2026-12-04) ---- */
+@keyframes oui-rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.995);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+/* Entrance choreography: blocks inside layout containers rise in, staggered.
+   Runs on element insertion, so streamed components animate as they land. */
+.oui-enter > * {
+	animation: oui-rise 0.55s cubic-bezier(0.22, 0.8, 0.32, 1) both;
+}
+.oui-enter > *:nth-child(2) { animation-delay: 0.05s; }
+.oui-enter > *:nth-child(3) { animation-delay: 0.1s; }
+.oui-enter > *:nth-child(4) { animation-delay: 0.15s; }
+.oui-enter > *:nth-child(5) { animation-delay: 0.2s; }
+.oui-enter > *:nth-child(6) { animation-delay: 0.25s; }
+.oui-enter > *:nth-child(7) { animation-delay: 0.3s; }
+.oui-enter > *:nth-child(8) { animation-delay: 0.35s; }
+.oui-enter > *:nth-child(n + 9) { animation-delay: 0.4s; }
+
+/* Live-generation edge: a soft travelling glow around the streaming answer. */
+@keyframes oui-glow {
+	0% { box-shadow: 0 0 0 1px rgb(139 92 246 / 0.25), 0 0 18px -6px rgb(139 92 246 / 0.35); }
+	50% { box-shadow: 0 0 0 1px rgb(56 189 248 / 0.35), 0 0 26px -4px rgb(56 189 248 / 0.45); }
+	100% { box-shadow: 0 0 0 1px rgb(139 92 246 / 0.25), 0 0 18px -6px rgb(139 92 246 / 0.35); }
+}
+.oui-live {
+	border-radius: 1rem;
+	animation: oui-glow 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.oui-enter > *,
+	.oui-live {
+		animation: none;
+	}
+}
+
+/* ---- Premium polish pass (2026-12-04): spotlight hover, layered card
+   depth, tabular numerals. Driven by --mx/--my custom properties set from
+   one delegated pointermove listener in +page.svelte. */
+[data-oui-root] {
+	font-variant-numeric: tabular-nums;
+}
+
+.oui-card {
+	box-shadow:
+		0 1px 2px rgb(0 0 0 / 0.28),
+		0 10px 30px -14px rgb(0 0 0 / 0.55);
+	transition:
+		box-shadow 0.35s ease,
+		transform 0.35s ease;
+}
+.oui-card:hover {
+	box-shadow:
+		0 2px 4px rgb(0 0 0 / 0.3),
+		0 18px 44px -14px rgb(56 189 248 / 0.22),
+		0 10px 28px -10px rgb(0 0 0 / 0.55);
+	transform: translateY(-1px);
+}
+
+[data-spot] {
+	position: relative;
+}
+[data-spot]::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	opacity: 0;
+	transition: opacity 0.35s ease;
+	pointer-events: none;
+	background: radial-gradient(
+		340px circle at var(--mx, 50%) var(--my, 50%),
+		rgb(56 189 248 / 0.09),
+		transparent 65%
+	);
+}
+[data-spot]:hover::before {
+	opacity: 1;
+}
+[data-spot]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	padding: 1px;
+	background: radial-gradient(
+		260px circle at var(--mx, 50%) var(--my, 50%),
+		rgb(56 189 248 / 0.55),
+		transparent 70%
+	);
+	-webkit-mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	mask-composite: exclude;
+	opacity: 0;
+	transition: opacity 0.35s ease;
+	pointer-events: none;
+}
+[data-spot]:hover::after {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.oui-card {
+		transition: none;
+	}
+	.oui-card:hover {
+		transform: none;
+	}
+	[data-spot]::before,
+	[data-spot]::after {
+		display: none;
+	}
+}

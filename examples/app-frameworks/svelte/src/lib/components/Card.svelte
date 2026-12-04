@@ -7,7 +7,7 @@
 	}: { props: { title?: string; children?: unknown }; renderNode: Snippet<[unknown]> } = $props();
 </script>
 
-<div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-sm">
+<div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 backdrop-blur p-4 shadow-sm">
 	{#if props.title}
 		<h3 class="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-2">{props.title}</h3>
 	{/if}

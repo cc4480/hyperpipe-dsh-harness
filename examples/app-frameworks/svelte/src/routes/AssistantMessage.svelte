@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Renderer, type ActionEvent } from "@openuidev/svelte-lang";
 	import type { Library } from "@openuidev/svelte-lang";
+	import ProvenancePanel from "./ProvenancePanel.svelte";
 
 	interface Props {
 		parts: any[];
@@ -37,7 +38,7 @@
 	>
 		<span class="text-[10px] font-bold text-white">AI</span>
 	</div>
-	<div class="flex-1 min-w-0 space-y-2">
+	<div class="flex-1 min-w-0 space-y-2" class:oui-live={isStreaming}>
 		{#each toolParts as tp}
 			{@const state = (tp as any).state}
 			{@const done = state === "output-available"}
@@ -67,5 +68,8 @@
 		{#if textContent}
 			<Renderer response={textContent} {library} {isStreaming} {onAction} />
 		{/if}
+		{#each parts.filter((p: any) => p.type === "data-provenance") as pp}
+			<ProvenancePanel data={pp.data} />
+		{/each}
 	</div>
 </div>
