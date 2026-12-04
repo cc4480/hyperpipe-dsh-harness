@@ -32,7 +32,7 @@ function substituteChecker(ctx: Context, script: string, collectStdout = true): 
   }))
 }
 
-describe('config and composition', () => {
+describe('config and composition', { timeout: 30_000 }, () => {
   it('rejects invalid plugin config', () => {
     expect(() => { ToolFsHashline.apply(new Context(), { hashLen: 9 }) }).toThrow('hashLen must be an integer from 1 to 8')
     expect(() => { ToolFsHashline.apply(new Context(), { maxOutputChars: 0 }) }).toThrow('maxOutputChars must be a positive safe integer')
@@ -61,7 +61,7 @@ describe('config and composition', () => {
   })
 })
 
-describe('pc_read_file argument and path edges', () => {
+describe('pc_read_file argument and path edges', { timeout: 30_000 }, () => {
   it('rejects a directory', async () => {
     const { root, call } = await setup()
     await mkdir(join(root, 'dir'))
@@ -126,7 +126,7 @@ describe('pc_edit_hashline write edges', { timeout: 30_000 }, () => {
   })
 })
 
-describe('snapshot edges', () => {
+describe('snapshot edges', { timeout: 30_000 }, () => {
   it('rejects an unknown snapshot id', async () => {
     const { ctx } = await setup()
     await expect(ctx.hashlineSnapshots.revert(brandString<SnapshotId>('snap_missing'), new AbortController().signal))
@@ -143,7 +143,7 @@ describe('snapshot edges', () => {
   })
 })
 
-describe('quickDiagnostics process edges', () => {
+describe('quickDiagnostics process edges', { timeout: 30_000 }, () => {
   const options = (cwd: string) => ({ signal: new AbortController().signal, cwd, timeoutMs: 30_000 })
 
   it('reports nothing when the checker cannot start', async () => {

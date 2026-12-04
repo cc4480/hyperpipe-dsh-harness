@@ -66,6 +66,7 @@ describe('final review fixes', { timeout: 30_000 }, () => {
     const first = store.record(target, '123456', version)
     const second = store.record(target, '123456', version)
     const huge = store.record(target, 'x'.repeat(11), version)
+    if (first === null) throw new Error('the first snapshot fits the budget and must be recorded')
     await expect(store.revert(first, new AbortController().signal)).rejects.toThrow(/Unknown snapshot/)
     expect(second).toMatch(/^snap_/)
     expect(huge).toBeNull()

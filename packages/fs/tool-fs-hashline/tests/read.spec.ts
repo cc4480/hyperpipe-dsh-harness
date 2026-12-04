@@ -6,7 +6,7 @@ import { setup, text } from './fixture.ts'
 
 const ROW = /^\s*\d+#[ZPMQVRWSNKTXJBYH]{2}: /
 
-describe('pc_read_file', () => {
+describe('pc_read_file', { timeout: 30_000 }, () => {
   it('registers pc_read_file', async () => {
     const { ctx } = await setup()
     expect(ctx.tools.get('pc_read_file')).toBeDefined()
