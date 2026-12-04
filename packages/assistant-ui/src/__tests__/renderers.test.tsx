@@ -3,7 +3,7 @@
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OpenUIPresent, OpenUIPrompt } from "../renderers";
+import { OpenUIPresent, OpenUIPrompt, safeOpenUrlTarget } from "../renderers";
 
 const { appendToThread } = vi.hoisted(() => ({ appendToThread: vi.fn() }));
 
@@ -157,6 +157,15 @@ describe("OpenUIPresent", () => {
     await act(async () => button!.click());
 
     expect(open).toHaveBeenCalledWith("https://openui.com/docs", "_blank", "noopener,noreferrer");
+  });
+});
+
+describe("safeOpenUrlTarget", () => {
+  it("rejects URLs that could run script and trims the rest", () => {
+    for (const url of ["javascript:alert(1)", "java\tscript:x", "data:text/html,x", "", 3]) {
+      expect(safeOpenUrlTarget(url)).toBeUndefined();
+    }
+    expect(safeOpenUrlTarget(" https://openui.com ")).toBe("https://openui.com");
   });
 });
 

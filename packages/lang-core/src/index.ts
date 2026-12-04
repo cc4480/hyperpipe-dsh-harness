@@ -94,6 +94,9 @@ export { createStore } from "./runtime/store";
 export type { Store } from "./runtime/store";
 export { ToolNotFoundError } from "./runtime/toolProvider";
 
+// ── URLs ──
+export { safeUrl } from "./utils/url";
+
 // ── Validation ──
 export { builtInValidators, parseRules, parseStructuredRules, validate } from "./utils/validation";
 export type { ParsedRule, ValidatorFn } from "./utils/validation";

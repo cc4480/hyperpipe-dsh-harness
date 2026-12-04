@@ -26,3 +26,21 @@ it("sends continue_conversation itself and hands a custom action to onAction", (
   expect(send).toHaveBeenCalledTimes(1);
   expect(onAction.mock.calls.map(([e]) => e.type)).toEqual(["CopyToClipboard"]);
 });
+
+it("opens safe open_url targets with noopener and drops script URLs", () => {
+  const open = vi.fn(() => null);
+  vi.stubGlobal("window", { open });
+  try {
+    const openUrl = (url: string): ActionEvent => ({
+      type: BuiltinActionType.OpenUrl,
+      params: { url },
+      humanFriendlyMessage: "",
+    });
+    runChatAction(openUrl("javascript:alert(document.domain)"), vi.fn());
+    runChatAction(openUrl("java\tscript:alert(1)"), vi.fn());
+    runChatAction(openUrl("https://example.com"), vi.fn());
+    expect(open.mock.calls).toEqual([["https://example.com", "_blank", "noopener,noreferrer"]]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

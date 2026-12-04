@@ -6,6 +6,7 @@ import {
   createStreamingParser,
   evaluate,
   evaluateRoot,
+  safeUrl,
   type ActionEvent,
   type ActionPlan,
   type EvalContext,
@@ -338,6 +339,12 @@ export function useOpenUIState(
         // v0.1 compat — url and context were top-level, not in params
         if ((action as any).url) params.url = (action as any).url;
         if ((action as any).context) params.context = (action as any).context;
+        // The model writes the URL: never hand the host a javascript:/data:/vbscript:/file: one
+        if (actionType === BuiltinActionType.OpenUrl) {
+          const url = safeUrl(params.url);
+          if (!url) return;
+          params.url = url;
+        }
         handler?.({
           type: actionType,
           params,
@@ -378,15 +385,19 @@ export function useOpenUIState(
                 formName,
               });
               break;
-            case ACTION_STEPS.OpenUrl:
+            case ACTION_STEPS.OpenUrl: {
+              // The model writes the URL: an unsafe one makes this step a no-op
+              const url = safeUrl(step.url);
+              if (!url) break;
               handler?.({
                 type: BuiltinActionType.OpenUrl,
-                params: { url: step.url },
+                params: { url },
                 humanFriendlyMessage: "",
                 formState: getFormPayload(formName),
                 formName,
               });
               break;
+            }
             case "custom_action":
               handler?.({
                 type: step.name,

@@ -1,5 +1,6 @@
 import {
   BuiltinActionType,
+  safeUrl,
   type ActionEvent,
   type OpenUIError,
   type ParseResult,
@@ -105,8 +106,9 @@ export function A2UIRenderer({
       const current = client.getSurface(surfaceId);
       if (!current) return;
       if (event.type === BuiltinActionType.OpenUrl) {
-        const url = event.params?.url;
-        if (typeof url === "string") {
+        // The model writes the URL: drop javascript:/data:/vbscript:/file: before anyone opens it
+        const url = safeUrl(event.params?.url);
+        if (url) {
           if (onOpenUrl) onOpenUrl(url, event, current);
           else if (typeof window !== "undefined") window.open(url, "_blank", "noopener,noreferrer");
         }

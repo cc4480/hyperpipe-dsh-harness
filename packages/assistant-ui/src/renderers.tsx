@@ -16,6 +16,21 @@ import {
 import { openuiChatLibrary, ThemeProvider, type ThemeProps } from "@openuidev/react-ui";
 import { useCallback, useRef, useState, type ComponentType } from "react";
 
+// Schemes that run script or read local files when opened. Checked here as well as in
+// react-lang, because the react-lang peer range includes releases that do not check.
+const UNSAFE_URL_RE = /^(?:javascript|data|vbscript|file)\s*:/i;
+
+/** The trimmed URL when it is safe to open, otherwise `undefined`. */
+export function safeOpenUrlTarget(url: unknown): string | undefined {
+  if (typeof url !== "string") return undefined;
+  const trimmed = url.trim();
+  // Browsers drop control characters inside a scheme (`java\tscript:`), so strip them to check
+  if (!trimmed || UNSAFE_URL_RE.test(trimmed.replace(/[\u0000-\u001F\u007F]/g, ""))) {
+    return undefined;
+  }
+  return trimmed;
+}
+
 export interface OpenUIToolArgs extends Record<string, unknown> {
   ui: string;
 }
@@ -120,8 +135,8 @@ export function OpenUIPresent({ args, status, ...options }: OpenUIPresentProps) 
           content: [{ type: "text", text: event.humanFriendlyMessage }],
         });
       } else if (event.type === BuiltinActionType.OpenUrl) {
-        const url = event.params?.["url"];
-        if (typeof window !== "undefined" && typeof url === "string") {
+        const url = safeOpenUrlTarget(event.params?.["url"]);
+        if (typeof window !== "undefined" && url) {
           window.open(url, "_blank", "noopener,noreferrer");
         }
       }

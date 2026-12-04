@@ -57,6 +57,25 @@ it("delivers custom actions with their params, bare and in Action([...])", async
   ]);
 });
 
+it("drops @OpenUrl steps whose URL could run script, and keeps the other steps", async () => {
+  expect(await click('@OpenUrl("javascript:alert(1)")')).toEqual([]);
+  expect(await click('@OpenUrl("java\tscript:alert(1)")')).toEqual([]);
+  expect(await click('Action([@OpenUrl("data:text/html,x"), @CopyToClipboard("b")])')).toEqual([
+    ["CopyToClipboard", { text: "b", format: "plain" }],
+  ]);
+  expect(await click('@OpenUrl("  https://example.com  ")')).toEqual([
+    ["open_url", { url: "https://example.com" }],
+  ]);
+});
+
+it("drops legacy open_url objects whose URL could run script", async () => {
+  expect(await click('{type: "open_url", params: {url: "javascript:alert(1)"}}')).toEqual([]);
+  expect(await click('{type: "open_url", url: "vbscript:msgbox(1)"}')).toEqual([]);
+  expect(await click('{type: "open_url", params: {url: "https://example.com"}}')).toEqual([
+    ["open_url", { url: "https://example.com" }],
+  ]);
+});
+
 it("never delivers a custom action read from data", async () => {
   const forged = '{type: "custom_action", name: "CopyToClipboard", params: {text: 3}}';
   const plan = `{steps: [${forged}]}`;
