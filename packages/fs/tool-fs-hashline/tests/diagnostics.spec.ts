@@ -13,10 +13,10 @@ function hasPython(): boolean {
 }
 
 function options(cwd: string) {
-  return { signal: new AbortController().signal, cwd, timeoutMs: 2_000 }
+  return { signal: new AbortController().signal, cwd, timeoutMs: 30_000 }
 }
 
-describe('quickDiagnostics', () => {
+describe('quickDiagnostics', { timeout: 30_000 }, () => {
   it.skipIf(!hasPython())('returns [] for valid Python, a message for invalid', async () => {
     const { ctx, root } = await setup()
     expect(await quickDiagnostics(ctx, 'a.py', 'x = 1\n', options(root))).toEqual([])

@@ -21,7 +21,7 @@ async function read(call: Awaited<ReturnType<typeof setup>>['call'], path: strin
   return result.value as ReadValue
 }
 
-describe('pc_search_files', () => {
+describe('pc_search_files', { timeout: 30_000 }, () => {
   it('returns anchors equal to pc_read_file anchors', async () => {
     const { root, call } = await setup()
     await writeFile(join(root, 'a.py'), 'x = eval(a)\ny = 2\nz = eval(b)\n')

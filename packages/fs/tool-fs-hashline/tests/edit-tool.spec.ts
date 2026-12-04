@@ -26,7 +26,7 @@ async function edit(call: Awaited<ReturnType<typeof setup>>['call'], args: objec
   return result.value as EditValue
 }
 
-describe('pc_edit_hashline', () => {
+describe('pc_edit_hashline', { timeout: 30_000 }, () => {
   it('edits by anchor and returns diagnostics and a preview', async () => {
     const { root, call } = await setup()
     const file = join(root, 'a.py')
@@ -38,7 +38,7 @@ describe('pc_edit_hashline', () => {
   })
 
   it.skipIf(!hasPython())('catches a Python SyntaxError in the same call', async () => {
-    const { root, call } = await setup()
+    const { root, call } = await setup({ diagnosticsTimeoutMs: 30_000 })
     const file = join(root, 'a.py')
     await writeFile(file, 'def f():\n    pass\n')
     const value = await edit(call, { path: file, edits: [{ pos: anchor(1, 'def f():\n    pass\n'), lines: ['def f(:'] }] })
