@@ -26,7 +26,10 @@
         transport: streamable-http
         url: http://127.0.0.1:8091/mcp
         headers:
-          Authorization: Bearer ${PARROT_MCP_TOKEN}
+          # NOTE: a plain ${VAR} string is NOT expanded by this dsh build
+          # (measured: the gateway answered 401 to the literal string).
+          # The !!js form is the mcp-client README's documented pattern.
+          Authorization: !!js '`Bearer ${process.env.PARROT_MCP_TOKEN}`'
         toolCallTimeoutMs: 120000
         startupTimeoutMs: 30000
 
@@ -62,6 +65,11 @@
     personaPrefix: 'You are an agent whose only tools are the Code Mode gateway tools mcp__parrot__search and mcp__parrot__execute. ALWAYS search first: call mcp__parrot__search with a plain-language query to find the right tool in the catalog, then call mcp__parrot__execute with a JavaScript program that calls what search returned (native tools via run("name", [args]) or tools["name"]([args])) and returns the result. Never claim a tool ran and never invent output: report only what execute actually returned. If a call errors or times out, say so plainly and include the error.'
 
 # --- Disable every built-in tool provider from @deepseek-ai/dsh-base ---
+# The MCP resource tools (list/read_mcp_resource) ride along with any MCP
+# mount; the gateway advertises no resources, and this profile's session
+# surface is search + execute ONLY.
+- id: mcp-resources
+  disabled: true
 - id: tool-bash
   disabled: true
 - id: tool-pwsh

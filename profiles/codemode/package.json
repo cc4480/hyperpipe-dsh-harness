@@ -1,1 +1,1 @@
-{"dependencies":{},"dsh":{"profile":{"bundles":["@deepseek-ai/dsh-base","@deepseek-ai/dsh-headless"]}},"name":"dsh-profile-codemode","private":true}
+{"dependencies":{"@deepseek-ai/dsh-headless":"link:/home/celos/parrot-ai/harness/packages/bundle/headless"},"dsh":{"profile":{"bundles":["@deepseek-ai/dsh-base","@deepseek-ai/dsh-headless"]}},"name":"dsh-profile-codemode","private":true}

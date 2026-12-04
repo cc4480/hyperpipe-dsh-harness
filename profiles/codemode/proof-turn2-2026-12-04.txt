@@ -1,0 +1,21 @@
+[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)
+dsh: reasoning:
+Just report the stub lines exactly.
+`mcp__parrot__search` with query `ss listening ports` returned these exact stub lines (`cap` defaulted to 10):
+
+```
+run("pyserial-ports", argv)  // [local] general tool on this host
+run("ss", argv)  // [local] network tool on this host
+run("ss_spike", argv)  // [local] network tool on this host
+run("asysocks-portscan", argv)  // [local] general tool on this host
+run("evil-ssdp", argv)  // [local] network tool on this host
+run("fc-list", argv)  // [local] general tool on this host
+run("fprintd-list", argv)  // [local] general tool on this host
+run("generic_listen_tcp", argv)  // [local] general tool on this host
+run("kcm-touchpad-list-devices", argv)  // [local] general tool on this host
+run("make-ssl-cert", argv)  // [local] network tool on this host
+```
+
+The two most relevant to your goal are `run("ss", argv)` (the standard socket-statistics tool) and `run("generic_listen_tcp", argv)`; `run("asysocks-portscan", argv)` is a scanner but, per the workspace scope gate, would need an explicit verified target such as localhost if you later run it.
+
+As instructed, I did not execute anything.

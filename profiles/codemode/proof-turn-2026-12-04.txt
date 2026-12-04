@@ -1,0 +1,36 @@
+[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)
+dsh: reasoning:
+Now execute jq --version. Need to search for jq? The user said use execute to run jq tool with --version. jq may be in catalog; but I can just run("jq", ["--version"]). Let me search first per discipline? The stub name is likely "jq". I'll just execute and if error, search. Better: search "jq" in parallel? Execute depends on name. I'll do a search for jq and then execute. Actually parallel independent calls: search jq and execute run("jq"...). But if name wrong, error. Let me just execute.
+dsh: reasoning:
+The execute timed out. Report verbatim. Maybe retry? The instruction: if either step fails, report the error verbatim. I could try once more, but timeout likely repeat. Let me try a simpler program quickly? 30s timeout... maybe jq awaits stdin. Try with returning run directly. One retry is reasonable.
+dsh: reasoning:
+Both timed out. Report.
+
+Also search stub exact: the first line.
+Here are both results, reported exactly as returned.
+
+## Step 1 — `mcp__parrot__search` (query: `nmap port scanner`)
+
+The catalog returned 10 stubs. The nmap entry, verbatim:
+
+```
+run("nmap", argv)  // [network] recon-osint tool on this host - port scanner network discovery service detection os fingerprinting
+```
+
+(Others returned were `rtlsdr-scanner`, `sane-find-scanner`, `masscan`, `arp-scan`, `asysocks-portscan`, `clang-scan-deps-19/21/22`, `fc-scan`.)
+
+## Step 2 — `mcp__parrot__execute` running jq with `--version`
+
+This step **failed**. First attempt:
+
+```
+Error: Timeout: program exceeded 30000ms
+```
+
+I retried once with a minimal program (`return await run("jq", ["--version"], { stdin: "" });`), which failed identically:
+
+```
+Error: Timeout: program exceeded 30000ms
+```
+
+I did not obtain any version string, so I'm not reporting one. No jq output was ever returned — the program timed out before the gateway returned a value.

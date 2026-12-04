@@ -14,6 +14,25 @@ All built-in tool providers from `@deepseek-ai/dsh-base` are disabled in
 ride in the profile's persona prefix and in `AGENTS.md` next to this
 file (loaded when sessions run with this directory as working dir).
 
+## Verified runner + credential notes (2026-12-04)
+
+- Verified runner: the packaged DeepAI Code CLI with
+  `ELECTRON_RUN_AS_NODE=1`, `DSH_HOME=/home/celos/.dsh`, run from
+  `~/.dsh/profiles/codemode`. The hyperpipe tsx CLI cannot boot
+  profiles (damaged pnpm store) and the parrot-ai clone tsx CLI
+  has a cordis export skew.
+- `DEEPSEEK_API_KEY` must be exported (value: `refs.DEEPSEEK_API_KEY`
+  in `~/.dsh/.credentials.yaml`): the packaged build reports
+  MISSING_CREDENTIAL for the deepseek-official route otherwise.
+- The Authorization header uses the mcp-client documented `!!js`
+  form: a plain `${PARROT_MCP_TOKEN}` string is NOT expanded by
+  this build and the gateway answers it 401 (measured).
+- Token file: `~/.parrot-ai/run/gateway-token.txt` (the LIVE
+  gateway's). `~/parrot-ai/run/gateway-token.txt` is stale.
+- The gateway audit log records `execute` / `native_call` events
+  only — it writes no `search` events; a search is proven by the
+  stub text it returns (byte-identical to a direct /search call).
+
 ## Deploy
 
 Copy this directory to the harness home's profiles folder:
@@ -39,6 +58,6 @@ runtime as the live :3080/:3082 services, which this does not disturb:
 a headless run is a separate process and a new session.)
 
 Gateway-side evidence of a turn lives in the gateway's hash-chained
-audit log at `~/.parrot-ai/run/audit.log` (`search` / `execute` /
+audit log at `~/.parrot-ai/run/audit.log` (`execute` /
 `native_call` events with seq numbers and SHA-256 chain hashes;
 verify with `GET /audit/verify` on :8091).
