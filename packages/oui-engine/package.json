@@ -19,6 +19,7 @@
     "lint:fix": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 eslint ./src --fix",
     "format:fix": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 prettier --write ./src",
     "format:check": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 prettier --check ./src",
+    "embed:ts-libs": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 node scripts/embed-ts-libs.mjs",
     "ci": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 pnpm run lint:check && pnpm run format:check && pnpm run test"
   },
   "dependencies": {
