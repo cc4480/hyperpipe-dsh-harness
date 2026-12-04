@@ -47,7 +47,7 @@
     "check:attw": "attw --pack . --ignore-rules=no-resolution",
     "prepare": "pnpm run build",
     "prepublishOnly": "pnpm run check:publint && pnpm run check:attw",
-    "ci": "pnpm run lint:check && pnpm run format:check"
+    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run test"
   },
   "keywords": [
     "a2ui",
@@ -90,6 +90,6 @@
     "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "vitest": "^4.0.18"
+    "vitest": "^4.1.12"
   }
 }

@@ -36,7 +36,7 @@
     "check:attw": "attw --pack .",
     "prepare": "pnpm run build",
     "prepublishOnly": "pnpm run check:publint && pnpm run check:attw",
-    "ci": "pnpm run lint:check && pnpm run format:check"
+    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run test"
   },
   "peerDependencies": {
     "ai": "^6.0.0 || ^7.0.0",
@@ -57,7 +57,8 @@
     "jsdom": "catalog:",
     "openai": "^6.22.0",
     "react-dom": "catalog:",
-    "vitest": "^4.1.0"
+    "typescript": "catalog:",
+    "vitest": "^4.1.12"
   },
   "keywords": [
     "openui",

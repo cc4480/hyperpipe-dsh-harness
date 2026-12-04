@@ -91,11 +91,12 @@
   },
   "devDependencies": {
     "@langchain/core": "^1.2.3",
-    "@modelcontextprotocol/sdk": "^1.27.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "ai": "^7.0.10",
     "openai": "^7.20.0",
     "tsdown": "^0.21.7",
-    "vitest": "^4.1.0"
+    "typescript": "catalog:",
+    "vitest": "^4.1.12"
   },
   "typesVersions": {
     "*": {
@@ -112,7 +113,7 @@
   },
   "peerDependencies": {
     "@langchain/core": "^1.2.3",
-    "@modelcontextprotocol/sdk": ">=1.0.0",
+    "@modelcontextprotocol/sdk": ">=1.32.0 <2",
     "ai": ">=5.0.0",
     "openai": ">=6.0.0"
   },

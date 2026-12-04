@@ -37,7 +37,7 @@
     "check:attw": "attw --pack .",
     "prepare": "pnpm run build",
     "prepublishOnly": "pnpm run check:publint && pnpm run check:attw",
-    "ci": "pnpm run lint:check && pnpm run format:check"
+    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run test"
   },
   "keywords": [
     "openui",
@@ -59,6 +59,6 @@
   },
   "author": "engineering@thesys.dev",
   "devDependencies": {
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.12"
   }
 }
