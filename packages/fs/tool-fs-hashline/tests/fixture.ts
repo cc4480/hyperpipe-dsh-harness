@@ -79,13 +79,13 @@ export async function setup(config: ToolFsHashline.Config = {}, options: SetupOp
   }
   await ctx.plugin(ToolFsHashline, config)
   const owner = await registerAgent(ctx, root)
-  function call(name: string, args: unknown) {
+  function call(name: string, args: unknown, options: { withoutAgent?: boolean } = {}) {
     return executeToolFixture(ctx, {
       signal: new AbortController().signal,
       callId: brandString<ToolCallId>(`hashline-${++callNumber}`),
       name,
       arguments: args,
-      agent: owner,
+      ...options.withoutAgent === true ? {} : { agent: owner },
     })
   }
   return { ctx, root, owner, call }
