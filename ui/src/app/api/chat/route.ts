@@ -1,0 +1,32 @@
+import { createSuperAnythingGraph, hasLlmConfig } from "@/agent";
+
+export const runtime = "nodejs";
+
+export async function POST(request: Request) {
+  if (!hasLlmConfig()) {
+    return Response.json(
+      {
+        error:
+          "OPENAI_API_KEY is not set. Add OPENAI_API_KEY (and optional OPENAI_BASE_URL / OPENAI_MODEL) to ui/.env.local and restart the server.",
+      },
+      { status: 503 },
+    );
+  }
+
+  const { messages } = (await request.json()) as {
+    messages: { type: string; content: string }[];
+  };
+
+  const graph = createSuperAnythingGraph();
+  const stream = await graph.stream(
+    { messages },
+    { streamMode: "messages", encoding: "text/event-stream", signal: request.signal },
+  );
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+    },
+  });
+}
