@@ -87,6 +87,41 @@ describe("ToolRegistry", () => {
     expect(reg.list().map((d) => d.path)).toEqual(["good.t"]);
   });
 
+  it("sanitizes hyphenated source names into identifiers and routes calls", async () => {
+    const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
+    const reg = new ToolRegistry();
+    reg.add(fake("cli-bridge", ["echo"], calls));
+    expect(await reg.refresh()).toEqual([]);
+    const d = reg.get("cli_bridge.echo");
+    expect(d?.source).toBe("cli_bridge");
+    expect(d?.path).toBe("cli_bridge.echo");
+    await reg.call("cli_bridge.echo", {}, ctx);
+    expect(calls).toEqual([{ tool: "echo", args: {} }]);
+  });
+
+  it("rejects sources whose ids collide, naming both raw names", async () => {
+    const reg = new ToolRegistry();
+    reg.add(fake("cli-bridge", ["a"]));
+    reg.add(fake("cli_bridge", ["b"]));
+    const problems = await reg.refresh();
+    expect(problems.map((p) => p.source).sort()).toEqual(["cli-bridge", "cli_bridge"]);
+    for (const p of problems) {
+      expect(p.message).toContain("cli-bridge");
+      expect(p.message).toContain("cli_bridge");
+    }
+    expect(reg.list()).toEqual([]);
+  });
+
+  it("rejects a source whose id is a reserved sandbox global", async () => {
+    const reg = new ToolRegistry();
+    reg.add(fake("console", ["log"]));
+    reg.add(fake("good", ["t"]));
+    const problems = await reg.refresh();
+    expect(problems).toHaveLength(1);
+    expect(problems[0]?.source).toBe("console");
+    expect(reg.list().map((d) => d.path)).toEqual(["good.t"]);
+  });
+
   it('call routes "src.tool" to the source with the original tool name', async () => {
     const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
     const reg = new ToolRegistry();
