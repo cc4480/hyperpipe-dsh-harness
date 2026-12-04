@@ -7,6 +7,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { registerReadTool } from './read.ts'
 import { registerSearchTool } from './search.ts'
+import { registerEditTool } from './edit-tool.ts'
+import { HashlineSnapshots } from './snapshots.ts'
 
 export { HASH_ALPHABET, HashlineError, formatHashline, joinLines, lineHash, parseAnchor, splitLines } from './hash.ts'
 export type { FormatHashlineOptions, HashlineErrorCode, SplitLines } from './hash.ts'
@@ -17,6 +19,12 @@ export { registerReadTool } from './read.ts'
 export type { AnchoredLine, ReadResult, ReadToolConfig } from './read.ts'
 export { registerSearchTool } from './search.ts'
 export type { SearchMatch, SearchResult } from './search.ts'
+export { quickDiagnostics } from './diagnostics.ts'
+export type { DiagnosticsOptions } from './diagnostics.ts'
+export { HashlineSnapshots } from './snapshots.ts'
+export type { SnapshotId } from './snapshots.ts'
+export { registerEditTool } from './edit-tool.ts'
+export type { EditResult, EditToolConfig } from './edit-tool.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-fs-hashline'
@@ -78,4 +86,7 @@ export function apply(ctx: Context, config: Config): void {
   const resolved = resolveConfig(config)
   registerReadTool(ctx, resolved)
   registerSearchTool(ctx, resolved)
+  const snapshots = new HashlineSnapshots(ctx)
+  ctx.provide('hashlineSnapshots', snapshots)
+  registerEditTool(ctx, resolved, snapshots)
 }
