@@ -81,15 +81,47 @@ const local = createOpenAI({
   baseURL: "http://localhost:8090/v1",
 });
 
+const museLane = createOpenAI({
+  apiKey: "muse-tunnel",
+  baseURL: "http://localhost:8092/v1",
+});
+
+// OpenCode free-model lane: routed through the opencode app running on
+// this box (via the local adapter on 127.0.0.1:8093, which drives
+// `opencode serve` sessions). The direct Zen API refuses anonymous
+// calls, but the opencode app itself runs the free models. Model IDs
+// are the $0-priced chat models from the live Zen catalog.
+const zen = createOpenAI({
+  apiKey: "opencode-local",
+  baseURL: "http://localhost:8093/v1",
+});
+const ZEN_MODELS: Record<string, string> = {
+  "zen-pickle": "big-pickle",
+  "zen-deepseek": "deepseek-v4.1-flash-free",
+  "zen-mimo": "mimo-v2.6-flash-free",
+  "zen-iceman": "iceman-free",
+  "zen-flint": "flint-40b-free",
+  "zen-nemotron-vl": "nemotron-3.5-super-vl-free",
+  "zen-nemotron": "nemotron-3.5-lightning-free",
+  "zen-hy4": "hy4-flash-free",
+  "zen-seaglass": "seaglass-alpha-free",
+  "zen-tidepool": "tidepool-alpha-free",
+};
+
 export async function POST({ request }: { request: Request }) {
   const { messages, model, verify } = await request.json();
 
+  const zenId = typeof model === "string" ? ZEN_MODELS[model] : undefined;
   const llm =
     model === "ember" && emberToken
       ? ember.chat("muse-ember")
       : model === "local"
         ? local.chat("local-model")
-        : openai.chat("google/gemini-3.6-flash-free");
+        : model === "muse-me"
+          ? museLane.chat("cho-zen1")
+          : zenId
+          ? zen.chat(zenId)
+          : openai.chat("google/gemini-3.6-flash-free");
 
   const coreMessages = await convertToModelMessages(messages);
 

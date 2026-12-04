@@ -34,6 +34,17 @@
 				<option value="flash-x2">Flash ×2 — best of 2, checker-judged</option>
 				<option value="ember">Muse Ember</option>
 				<option value="local">Local model (on this box, private)</option>
+				<option value="muse-me">Cho-zen1 · Muse (live tunnel)</option>
+				<option value="zen-pickle">Big Pickle (OpenCode free)</option>
+				<option value="zen-deepseek">DeepSeek V4.1 Flash (OpenCode free)</option>
+				<option value="zen-mimo">MiMo V2.6 Flash (OpenCode free)</option>
+				<option value="zen-iceman">Iceman (OpenCode free)</option>
+				<option value="zen-flint">Flint 40B (OpenCode free)</option>
+				<option value="zen-nemotron-vl">Nemotron 3.5 Super VL (OpenCode free)</option>
+				<option value="zen-nemotron">Nemotron 3.5 Lightning (OpenCode free)</option>
+				<option value="zen-hy4">Hy4 Flash (OpenCode free)</option>
+				<option value="zen-seaglass">Seaglass Alpha (OpenCode free)</option>
+				<option value="zen-tidepool">Tidepool Alpha (OpenCode free)</option>
 			</select>
 		</label>
 		{#if onShare}
