@@ -5,13 +5,15 @@ import {
   type QuickJSContext,
   type QuickJSDeferredPromise,
   type QuickJSHandle,
+  type QuickJSRuntime,
 } from "quickjs-emscripten-core";
 import type { Limits } from "./limits";
 
 export type SandboxOptions = Limits & {
   /** Namespace name to the tool names in it; `ns.tool` calls `callTool("ns.tool", args)`. */
   namespaces: Record<string, string[]>;
-  callTool(path: string, args: unknown): Promise<unknown>;
+  /** `signal` aborts when the run ends, whether or not this call has settled. */
+  callTool(path: string, args: unknown, signal: AbortSignal): Promise<unknown>;
   search(q: string, limit?: number): unknown;
   describe(p: string): unknown;
 };
@@ -27,6 +29,9 @@ export type SandboxOutcome =
  */
 const MAX_STACK_BYTES = 256 * 1024;
 const LOGS_TRUNCATED = "[logs truncated]";
+/** The largest delay Node timers accept; a longer one fires after 1 ms, with a warning. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+const LIMIT_KEYS = ["timeoutMs", "maxCalls", "memoryBytes", "maxResultChars"] as const;
 
 /**
  * Runs inside the sandbox before the model's code. It receives the host bridge functions as
@@ -98,205 +103,136 @@ const PRELUDE = `(function (hostCall, hostSearch, hostDescribe, hostLog, namespa
 /** Raised from a host callback to stop the run; carries the outcome. */
 type Stop = { status: "timeout" | "limit" | "error"; error: string };
 
+/** A message for any thrown value; never throws, even for hostile values. */
 function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
+  try {
+    return e instanceof Error ? String(e.message) : String(e);
+  } catch {
+    return "unprintable error";
+  }
+}
+
+/** The error's name when it is a usable string, else "Error"; never throws. */
+function nameOf(e: unknown): string {
+  try {
+    return e instanceof Error && typeof e.name === "string" && e.name !== "" ? e.name : "Error";
+  } catch {
+    return "Error";
+  }
 }
 
 function isHostStackOverflow(e: unknown): boolean {
   return e instanceof RangeError && /call stack/i.test(e.message);
 }
 
+/** Each limit must be a finite number greater than zero; anything else would disable it. */
+function checkLimits(limits: Limits): void {
+  for (const key of LIMIT_KEYS) {
+    const value: unknown = limits[key];
+    if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+      throw new Error(
+        `invalid sandbox limit ${key}: ${String(value)} (must be a finite number greater than zero)`,
+      );
+    }
+  }
+}
+
+/** Where tool results go. The run empties it when it ends, so late results are dropped. */
+interface ResultSink {
+  deliver?: (id: number, ok: boolean, value: unknown) => void;
+}
+
+/**
+ * Start one tool call. This lives outside runInSandbox so that its callbacks capture only the
+ * call id and the sink: once the run ends and empties the sink, a slow or hung tool no longer
+ * keeps the run's context, and so its WebAssembly module, reachable.
+ */
+function startToolCall(
+  options: SandboxOptions,
+  path: string,
+  args: unknown,
+  signal: AbortSignal,
+  id: number,
+  sink: ResultSink,
+): void {
+  Promise.resolve()
+    .then(() => options.callTool(path, args, signal))
+    .then(
+      (value) => sink.deliver?.(id, true, value),
+      (error: unknown) => sink.deliver?.(id, false, error),
+    )
+    // deliver handles its own errors; this only guarantees nothing rejects unhandled.
+    .catch(() => {});
+}
+
 /**
  * Run one async arrow function expression (already stripped to JavaScript) in a fresh QuickJS
  * instance, and settle its promise. Each run gets its own WebAssembly module, so no state,
  * and no corruption from a failed run, carries over to the next.
+ *
+ * Throws (rejects) only when a limit is not a finite number greater than zero, or when the
+ * end-of-run dispose finds a leaked handle, which is a bug in this module.
  */
 export async function runInSandbox(js: string, options: SandboxOptions): Promise<SandboxOutcome> {
-  const { timeoutMs, maxCalls, memoryBytes, maxResultChars } = options;
+  checkLimits(options);
+  const { maxCalls, memoryBytes, maxResultChars } = options;
+  const timeoutMs = Math.min(options.timeoutMs, MAX_TIMER_MS);
   const module = await newQuickJSAsyncWASMModuleFromVariant(variant);
   const deadline = Date.now() + timeoutMs;
   const logs: string[] = [];
-  let logChars = 0;
+  /** Each log entry costs its length plus one, so empty lines count against the budget too. */
+  let logCost = 0;
   let logsTruncated = false;
+  const markerCost = Math.min(LOGS_TRUNCATED.length + 1, maxResultChars);
   let calls = 0;
+  let nextCallId = 0;
   /** Set when the run must stop no matter what the guest does next. */
   let stop: Stop | undefined;
-  /** Set once the run is over; host callbacks that arrive later do nothing. */
-  let finished = false;
-  /** Set when a host exception escaped the VM mid-call: its state is unknown, so do not touch it. */
-  let corrupted = false;
-  const pending = new Set<QuickJSDeferredPromise>();
+  /**
+   * Set when a host-side exception interrupted the run. The VM may have been mid-call, so the
+   * final dispose is best effort and its errors are swallowed instead of reported as leaks.
+   */
+  let failed = false;
+  /**
+   * Set when the host stack overflowed inside the VM. The unwind skipped QuickJS's own cleanup,
+   * so its objects are still linked and any dispose would trip QuickJS's leak assertion (which
+   * prints to stderr). The run's WebAssembly instance is dropped whole instead.
+   */
+  let abandoned = false;
+  /** Tool calls the guest is still awaiting, by call id. Emptied when the run ends. */
+  const deferreds = new Map<number, QuickJSDeferredPromise>();
+  const abort = new AbortController();
+  const sink: ResultSink = {};
   let wake: (() => void) | undefined;
+
+  let runtime: QuickJSRuntime | undefined;
+  let ctx: QuickJSContext | undefined;
+  const owned: QuickJSHandle[] = [];
+  let helpers: QuickJSHandle | undefined;
+  let encode: QuickJSHandle | undefined;
+  let describeError: QuickJSHandle | undefined;
+  let promise: QuickJSHandle | undefined;
 
   const timeoutStop = (): Stop => ({
     status: "timeout",
     error: `the run exceeded its time limit of ${timeoutMs} ms`,
   });
 
-  // QuickJSAsyncWASMModule.newRuntime (quickjs-emscripten-core 0.32.0) unregisters the runtime's
-  // callbacks before it frees the runtime, so freeing a host function during that teardown
-  // throws. The base class frees first, then unregisters. Nothing here suspends the VM (host
-  // calls settle through deferred promises), so the base runtime serves on the asyncify build.
-  const runtime = QuickJSWASMModule.prototype.newRuntime.call(module);
-  runtime.setMemoryLimit(memoryBytes);
-  runtime.setMaxStackSize(MAX_STACK_BYTES);
-  runtime.setInterruptHandler(() => stop !== undefined || Date.now() > deadline);
-  const ctx: QuickJSContext = runtime.newContext();
-
-  const owned: QuickJSHandle[] = [];
-  const own = (h: QuickJSHandle): QuickJSHandle => {
-    owned.push(h);
-    return h;
-  };
-
-  /** A JSON string handle for a host value, or undefined for undefined. */
-  const jsonHandle = (value: unknown): QuickJSHandle => {
-    const text = value === undefined ? undefined : JSON.stringify(value);
-    return text === undefined ? ctx.undefined : ctx.newString(text);
-  };
-
-  /** Logs keep at most maxResultChars characters, then one LOGS_TRUNCATED marker. */
+  /**
+   * Logs stay within maxResultChars, counting each entry as its length plus one. Room for the
+   * one LOGS_TRUNCATED marker is always kept back; a budget smaller than the marker gets the
+   * marker cut to fit.
+   */
   const pushLog = (line: string) => {
     if (logsTruncated) return;
-    const room = maxResultChars - logChars;
-    if (line.length > room) {
-      if (room > 0) logs.push(line.slice(0, room));
-      logs.push(LOGS_TRUNCATED);
-      logsTruncated = true;
+    if (logCost + line.length + 1 + markerCost <= maxResultChars) {
+      logs.push(line);
+      logCost += line.length + 1;
       return;
     }
-    logs.push(line);
-    logChars += line.length;
-  };
-
-  const settle = (deferred: QuickJSDeferredPromise, ok: boolean, value: unknown) => {
-    if (finished) return;
-    pending.delete(deferred);
-    try {
-      let text: string | undefined;
-      let failure: unknown = ok ? undefined : value;
-      if (ok) {
-        try {
-          text = value === undefined ? undefined : JSON.stringify(value);
-        } catch (e) {
-          failure = new Error(`tool result is not JSON: ${messageOf(e)}`);
-          ok = false;
-        }
-      }
-      if (ok) {
-        const h = text === undefined ? ctx.undefined : ctx.newString(text);
-        deferred.resolve(h);
-        h.dispose();
-      } else {
-        const h = ctx.newError({
-          name: failure instanceof Error ? failure.name : "Error",
-          message: messageOf(failure),
-        });
-        deferred.reject(h);
-        h.dispose();
-      }
-    } catch (e) {
-      if (isHostStackOverflow(e)) corrupted = true;
-      stop ??= { status: "error", error: `could not deliver a tool result: ${messageOf(e)}` };
-    } finally {
-      deferred.dispose();
-      wake?.();
-    }
-  };
-
-  const toolPaths = new Set(
-    Object.entries(options.namespaces).flatMap(([ns, names]) => names.map((n) => `${ns}.${n}`)),
-  );
-
-  const hostCall = own(
-    ctx.newFunction("call", (pathH, argsH) => {
-      const path = ctx.typeof(pathH) === "string" ? ctx.getString(pathH) : "";
-      if (!toolPaths.has(path)) throw new Error(`unknown tool: ${path}`);
-      calls++;
-      if (calls > maxCalls) {
-        const error = `the run exceeded its limit of ${maxCalls} tool calls`;
-        stop ??= { status: "limit", error };
-        throw new Error(error);
-      }
-      const args: unknown =
-        argsH === undefined || ctx.typeof(argsH) !== "string"
-          ? undefined
-          : JSON.parse(ctx.getString(argsH));
-      const deferred = ctx.newPromise();
-      pending.add(deferred);
-      Promise.resolve()
-        .then(() => options.callTool(path, args))
-        .then(
-          (v) => settle(deferred, true, v),
-          (e: unknown) => settle(deferred, false, e),
-        );
-      return deferred.handle;
-    }),
-  );
-  const hostSearch = own(
-    ctx.newFunction("search", (queryH, limitH) => {
-      const query = ctx.typeof(queryH) === "string" ? ctx.getString(queryH) : "";
-      const limit =
-        limitH !== undefined && ctx.typeof(limitH) === "number" ? ctx.getNumber(limitH) : undefined;
-      return jsonHandle(options.search(query, limit));
-    }),
-  );
-  const hostDescribe = own(
-    ctx.newFunction("describe", (pathH) => {
-      const path = ctx.typeof(pathH) === "string" ? ctx.getString(pathH) : "";
-      return jsonHandle(options.describe(path));
-    }),
-  );
-  const hostLog = own(
-    ctx.newFunction("log", (levelH, textH) => {
-      const level = ctx.getString(levelH);
-      const text = ctx.getString(textH);
-      pushLog(level === "log" ? text : `[${level}] ${text}`);
-    }),
-  );
-
-  let helpers: QuickJSHandle | undefined;
-  let encode: QuickJSHandle | undefined;
-  let describeError: QuickJSHandle | undefined;
-  let promise: QuickJSHandle | undefined;
-
-  /** Describe a guest error value; falls back to a fixed text when the VM cannot. */
-  const errorText = (errorH: QuickJSHandle): string => {
-    if (describeError) {
-      const r = ctx.callFunction(describeError, ctx.undefined, errorH);
-      if (r.error) {
-        r.error.dispose();
-      } else {
-        const text = ctx.typeof(r.value) === "string" ? ctx.getString(r.value) : undefined;
-        r.value.dispose();
-        if (text !== undefined) return text;
-      }
-    }
-    return "unknown error";
-  };
-
-  /** Turn a guest failure into an outcome, giving host-side stops priority. */
-  const failure = (message: string): Stop => {
-    if (stop) return stop;
-    if (Date.now() > deadline) return timeoutStop();
-    if (/^InternalError: out of memory/.test(message)) {
-      return {
-        status: "limit",
-        error: `the run exceeded its memory limit of ${memoryBytes} bytes`,
-      };
-    }
-    if (/^InternalError: stack overflow/.test(message)) {
-      return { status: "limit", error: "the run exceeded its stack limit" };
-    }
-    return { status: "error", error: message };
-  };
-
-  const consumeError = (errorH: QuickJSHandle): Stop => {
-    try {
-      return failure(errorText(errorH));
-    } finally {
-      errorH.dispose();
-    }
+    const room = maxResultChars - logCost;
+    if (room >= 1) logs.push(LOGS_TRUNCATED.slice(0, room - 1));
+    logsTruncated = true;
   };
 
   const outcome = (o: Stop | { status: "ok"; value: unknown }): SandboxOutcome =>
@@ -305,13 +241,163 @@ export async function runInSandbox(js: string, options: SandboxOptions): Promise
       : { status: o.status, error: o.error, logs };
 
   try {
+    // QuickJSAsyncWASMModule.newRuntime (quickjs-emscripten-core 0.32.0) unregisters the
+    // runtime's callbacks before it frees the runtime, so freeing a host function during that
+    // teardown throws. The base class frees first, then unregisters. Nothing here suspends the
+    // VM (host calls settle through deferred promises), so the base runtime serves on the
+    // asyncify build.
+    const rt: QuickJSRuntime = QuickJSWASMModule.prototype.newRuntime.call(module);
+    runtime = rt;
+    rt.setMemoryLimit(memoryBytes);
+    rt.setMaxStackSize(MAX_STACK_BYTES);
+    rt.setInterruptHandler(() => stop !== undefined || Date.now() > deadline);
+    const vm: QuickJSContext = rt.newContext();
+    ctx = vm;
+
+    const own = (h: QuickJSHandle): QuickJSHandle => {
+      owned.push(h);
+      return h;
+    };
+
+    /** A JSON string handle for a host value, or undefined for undefined. */
+    const jsonHandle = (value: unknown): QuickJSHandle => {
+      const text = value === undefined ? undefined : JSON.stringify(value);
+      return text === undefined ? vm.undefined : vm.newString(text);
+    };
+
+    const stringArg = (h: QuickJSHandle | undefined): string =>
+      h !== undefined && vm.typeof(h) === "string" ? vm.getString(h) : "";
+
+    sink.deliver = (id, ok, value) => {
+      const deferred = deferreds.get(id);
+      if (!deferred) return;
+      deferreds.delete(id);
+      try {
+        let text: string | undefined;
+        let failure: unknown = ok ? undefined : value;
+        if (ok) {
+          try {
+            text = value === undefined ? undefined : JSON.stringify(value);
+          } catch (e) {
+            failure = new Error(`tool result is not JSON: ${messageOf(e)}`);
+            ok = false;
+          }
+        }
+        if (ok) {
+          const h = text === undefined ? vm.undefined : vm.newString(text);
+          deferred.resolve(h);
+          h.dispose();
+        } else {
+          const h = vm.newError({ name: nameOf(failure), message: messageOf(failure) });
+          deferred.reject(h);
+          h.dispose();
+        }
+      } catch (e) {
+        failed = true;
+        if (isHostStackOverflow(e)) abandoned = true;
+        stop ??=
+          Date.now() > deadline
+            ? timeoutStop()
+            : { status: "error", error: `could not deliver a tool result: ${messageOf(e)}` };
+      } finally {
+        try {
+          deferred.dispose();
+        } catch {
+          failed = true;
+        }
+        wake?.();
+      }
+    };
+
+    const toolPaths = new Set(
+      Object.entries(options.namespaces).flatMap(([ns, names]) => names.map((n) => `${ns}.${n}`)),
+    );
+
+    const hostCall = own(
+      vm.newFunction("call", (pathH, argsH) => {
+        const path = stringArg(pathH);
+        if (!toolPaths.has(path)) throw new Error(`unknown tool: ${path}`);
+        calls++;
+        if (calls > maxCalls) {
+          const error = `the run exceeded its limit of ${maxCalls} tool calls`;
+          stop ??= { status: "limit", error };
+          throw new Error(error);
+        }
+        const args: unknown =
+          argsH === undefined || vm.typeof(argsH) !== "string"
+            ? undefined
+            : JSON.parse(vm.getString(argsH));
+        const id = nextCallId++;
+        const deferred = vm.newPromise();
+        deferreds.set(id, deferred);
+        startToolCall(options, path, args, abort.signal, id, sink);
+        return deferred.handle;
+      }),
+    );
+    const hostSearch = own(
+      vm.newFunction("search", (queryH, limitH) => {
+        const limit =
+          limitH !== undefined && vm.typeof(limitH) === "number" ? vm.getNumber(limitH) : undefined;
+        return jsonHandle(options.search(stringArg(queryH), limit));
+      }),
+    );
+    const hostDescribe = own(
+      vm.newFunction("describe", (pathH) => jsonHandle(options.describe(stringArg(pathH)))),
+    );
+    const hostLog = own(
+      vm.newFunction("log", (levelH, textH) => {
+        const level = stringArg(levelH);
+        const text = stringArg(textH);
+        pushLog(level === "log" ? text : `[${level}] ${text}`);
+      }),
+    );
+
+    /** Describe a guest error value; falls back to a fixed text when the VM cannot. */
+    const errorText = (errorH: QuickJSHandle): string => {
+      if (describeError) {
+        const r = vm.callFunction(describeError, vm.undefined, errorH);
+        if (r.error) {
+          r.error.dispose();
+        } else {
+          const text = vm.typeof(r.value) === "string" ? vm.getString(r.value) : undefined;
+          r.value.dispose();
+          if (text !== undefined) return text;
+        }
+      }
+      return "unknown error";
+    };
+
+    /** Turn a guest failure into an outcome, giving host-side stops priority. */
+    const failure = (message: string): Stop => {
+      if (stop) return stop;
+      if (Date.now() > deadline) return timeoutStop();
+      if (/^InternalError: out of memory/.test(message)) {
+        return {
+          status: "limit",
+          error: `the run exceeded its memory limit of ${memoryBytes} bytes`,
+        };
+      }
+      if (/^InternalError: stack overflow/.test(message)) {
+        return { status: "limit", error: "the run exceeded its stack limit" };
+      }
+      return { status: "error", error: message };
+    };
+
+    const consumeError = (errorH: QuickJSHandle): Stop => {
+      try {
+        return failure(errorText(errorH));
+      } finally {
+        errorH.dispose();
+      }
+    };
+
     // Install the globals.
-    const preludeFn = ctx.unwrapResult(ctx.evalCode(PRELUDE, "prelude.js", { type: "global" }));
-    const nsJson = ctx.newString(JSON.stringify(options.namespaces));
-    const max = ctx.newNumber(maxResultChars);
-    const installed = ctx.callFunction(
+    const preludeFn = vm.unwrapResult(vm.evalCode(PRELUDE, "prelude.js", { type: "global" }));
+    const nsJson = vm.newString(JSON.stringify(options.namespaces));
+    const max = vm.newNumber(maxResultChars);
+    const installed = vm.callFunction(
       preludeFn,
-      ctx.undefined,
+      vm.undefined,
       hostCall,
       hostSearch,
       hostDescribe,
@@ -325,11 +411,11 @@ export async function runInSandbox(js: string, options: SandboxOptions): Promise
     for (const h of owned.splice(0)) h.dispose();
     if (installed.error) return outcome(consumeError(installed.error));
     helpers = installed.value;
-    encode = ctx.getProp(helpers, "encode");
-    describeError = ctx.getProp(helpers, "describeError");
+    encode = vm.getProp(helpers, "encode");
+    describeError = vm.getProp(helpers, "describeError");
 
     // Start the model's function.
-    const started = ctx.evalCode(`(\n${js}\n)()`, "model.js", { type: "global" });
+    const started = vm.evalCode(`(\n${js}\n)()`, "model.js", { type: "global" });
     if (started.error) return outcome(consumeError(started.error));
     promise = started.value;
 
@@ -337,20 +423,20 @@ export async function runInSandbox(js: string, options: SandboxOptions): Promise
     for (;;) {
       // A host callback may have stopped the run (or found the VM unusable) while we waited.
       if (stop) return outcome(stop);
-      const jobs = runtime.executePendingJobs(-1);
+      const jobs = rt.executePendingJobs(-1);
       if (jobs.error) return outcome(consumeError(jobs.error));
       if (stop) return outcome(stop);
       if (Date.now() > deadline) return outcome(timeoutStop());
 
-      const state = ctx.getPromiseState(promise);
+      const state = vm.getPromiseState(promise);
       if (state.type === "rejected") return outcome(consumeError(state.error));
       if (state.type === "fulfilled") {
         const valueH = state.value;
         try {
-          const encoded = ctx.callFunction(encode, ctx.undefined, valueH);
+          const encoded = vm.callFunction(encode, vm.undefined, valueH);
           if (encoded.error) return outcome(consumeError(encoded.error));
           const tagged =
-            ctx.typeof(encoded.value) === "string" ? ctx.getString(encoded.value) : undefined;
+            vm.typeof(encoded.value) === "string" ? vm.getString(encoded.value) : undefined;
           encoded.value.dispose();
           if (tagged === undefined) return outcome({ status: "ok", value: undefined });
           // The prelude captured what it uses, but the host does not rely on that for the cap.
@@ -361,23 +447,21 @@ export async function runInSandbox(js: string, options: SandboxOptions): Promise
               value: { truncated: true, preview: text.slice(0, maxResultChars) },
             });
           }
-          return outcome({
-            status: "ok",
-            value: JSON.parse(text),
-          });
+          return outcome({ status: "ok", value: JSON.parse(text) });
         } finally {
           if (!state.notAPromise) valueH.dispose();
         }
       }
 
-      if (pending.size === 0 && !runtime.hasPendingJob()) {
+      if (deferreds.size === 0 && !rt.hasPendingJob()) {
         return outcome({
           status: "error",
           error: "the run's promise can never settle: it awaits nothing the host is running",
         });
       }
       await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, Math.max(0, deadline - Date.now()) + 1);
+        const delay = Math.min(MAX_TIMER_MS, Math.max(0, deadline - Date.now()) + 1);
+        const timer = setTimeout(resolve, delay);
         wake = () => {
           clearTimeout(timer);
           resolve();
@@ -387,22 +471,43 @@ export async function runInSandbox(js: string, options: SandboxOptions): Promise
     }
   } catch (e) {
     // An exception from the host side of the VM, not from the model's code.
-    corrupted = true;
+    failed = true;
     if (isHostStackOverflow(e)) {
+      abandoned = true;
       return outcome({ status: "limit", error: "the run exceeded its stack limit" });
     }
+    if (Date.now() > deadline) return outcome(timeoutStop());
     return outcome({ status: "error", error: `sandbox failure: ${messageOf(e)}` });
   } finally {
-    finished = true;
-    if (!corrupted) {
-      // Dispose every handle. QuickJS aborts the runtime's dispose if any handle is still
-      // alive, so a leak fails loudly here instead of growing memory.
-      for (const d of pending) d.dispose();
-      pending.clear();
-      for (const h of owned) h.dispose();
+    // Drop late results, and tell running tools the run is over.
+    sink.deliver = undefined;
+    wake = undefined;
+    const open = [...deferreds.values()];
+    deferreds.clear();
+    try {
+      abort.abort();
+    } catch {
+      // A throwing abort listener belongs to the tool, not to this run.
+    }
+    // Dispose every handle, then the context and runtime. QuickJS aborts the runtime's dispose
+    // if any object is still alive, so on a clean run a leak fails loudly here.
+    const disposeAll = () => {
+      for (const d of open) d.dispose();
+      for (const h of owned.splice(0)) h.dispose();
       for (const h of [promise, encode, describeError, helpers]) h?.dispose();
-      ctx.dispose();
-      runtime.dispose();
+      ctx?.dispose();
+      runtime?.dispose();
+    };
+    if (abandoned) {
+      // Nothing to dispose: see `abandoned`.
+    } else if (failed) {
+      try {
+        disposeAll();
+      } catch {
+        // The VM was interrupted mid-call; its instance is dropped with this run either way.
+      }
+    } else {
+      disposeAll();
     }
   }
 }

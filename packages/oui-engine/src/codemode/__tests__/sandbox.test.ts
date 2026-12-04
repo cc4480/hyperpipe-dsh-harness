@@ -1,6 +1,42 @@
-import { describe, expect, it, vi } from "vitest";
+import { QuickJSWASMModule, type QuickJSRuntime } from "quickjs-emscripten-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LIMITS } from "../limits";
 import { runInSandbox, type SandboxOptions } from "../sandbox";
+
+/**
+ * Every QuickJS runtime a test creates, captured through the constructor the sandbox calls.
+ * `runtime.alive === false` means it was disposed; QuickJS aborts that dispose when any object
+ * is still alive, so a disposed runtime is also proof that no handle leaked.
+ */
+let runtimes: QuickJSRuntime[] = [];
+/** Unhandled promise rejections seen while a test ran. */
+let unhandled: unknown[] = [];
+const onUnhandled = (reason: unknown) => unhandled.push(reason);
+
+beforeEach(() => {
+  runtimes = [];
+  unhandled = [];
+  process.on("unhandledRejection", onUnhandled);
+  const original = QuickJSWASMModule.prototype.newRuntime;
+  vi.spyOn(QuickJSWASMModule.prototype, "newRuntime").mockImplementation(function (
+    this: QuickJSWASMModule,
+    ...args
+  ) {
+    const runtime = original.apply(this, args);
+    runtimes.push(runtime);
+    return runtime;
+  });
+});
+
+afterEach(() => {
+  process.off("unhandledRejection", onUnhandled);
+  vi.restoreAllMocks();
+});
+
+const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Sum of each entry's length plus one: the budget rule for captured logs. */
+const logCost = (logs: string[]) => logs.reduce((n, l) => n + l.length + 1, 0);
 
 /** Options with no tools and inert host callbacks; tests override what they exercise. */
 function options(over: Partial<SandboxOptions> = {}): SandboxOptions {
@@ -40,7 +76,11 @@ describe("runInSandbox", () => {
       options({ namespaces: { fs: ["read"] }, callTool }),
     );
     expect(callTool).toHaveBeenCalledTimes(1);
-    expect(callTool).toHaveBeenCalledWith("fs.read", { file: "a.txt", nested: [1, { b: true }] });
+    expect(callTool).toHaveBeenCalledWith(
+      "fs.read",
+      { file: "a.txt", nested: [1, { b: true }] },
+      expect.any(AbortSignal),
+    );
     expect(out).toEqual({
       status: "ok",
       value: {
@@ -89,7 +129,7 @@ describe("runInSandbox", () => {
       "async () => { const r = await fs.list(); return r === undefined; }",
       options({ namespaces: { fs: ["list"] }, callTool }),
     );
-    expect(callTool).toHaveBeenCalledWith("fs.list", undefined);
+    expect(callTool).toHaveBeenCalledWith("fs.list", undefined, expect.any(AbortSignal));
     expect(out).toEqual({ status: "ok", value: true, logs: [] });
   });
 
@@ -459,6 +499,171 @@ describe("runInSandbox", () => {
       }
       const last = await runInSandbox("async () => 'ok'", options());
       expect(last).toEqual({ status: "ok", value: "ok", logs: [] });
+    });
+  });
+
+  describe("fix round 1", () => {
+    it("an endless loop of empty console.log() calls stays within the log budget", async () => {
+      const out = await runInSandbox(
+        "async () => { while (true) console.log(); }",
+        options({ timeoutMs: 300, maxResultChars: 100 }),
+      );
+      expect(out.status).toBe("timeout");
+      expect(logCost(out.logs)).toBeLessThanOrEqual(100);
+      expect(out.logs.length).toBeLessThanOrEqual(100);
+      expect(out.logs.at(-1)).toBe("[logs truncated]");
+    });
+
+    it("the truncation marker itself fits a budget smaller than the marker", async () => {
+      const out = await runInSandbox(
+        "async () => { for (let i = 0; i < 1000; i++) console.log(); return 1; }",
+        options({ maxResultChars: 10 }),
+      );
+      expect(out.status).toBe("ok");
+      expect(logCost(out.logs)).toBeLessThanOrEqual(10);
+      expect(out.logs.length).toBeGreaterThan(0);
+    });
+
+    it("callTool gets an AbortSignal that aborts when the run ends, and a late result is dropped", async () => {
+      // Observables: the signal passed as callTool's third argument is aborted by the time
+      // runInSandbox resolves; the late result is never serialised (its toJSON never runs);
+      // the run's runtime is disposed (so no handle leaked); and nothing rejects unhandled.
+      let signal: AbortSignal | undefined;
+      let settle: (v: unknown) => void = () => {};
+      const out = await runInSandbox(
+        "async () => fs.slow({})",
+        options({
+          timeoutMs: 100,
+          namespaces: { fs: ["slow"] },
+          callTool: (_path, _args, s) => {
+            signal = s;
+            return new Promise((r) => (settle = r));
+          },
+        }),
+      );
+      expect(out.status).toBe("timeout");
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(signal?.aborted).toBe(true);
+      const toJSON = vi.fn(() => "late");
+      settle({ toJSON });
+      await tick(20);
+      expect(toJSON).not.toHaveBeenCalled();
+      expect(runtimes).toHaveLength(1);
+      expect(runtimes[0]?.alive).toBe(false);
+      expect(unhandled).toEqual([]);
+    });
+
+    it("the signal also aborts when the run ends normally with a call still pending", async () => {
+      let signal: AbortSignal | undefined;
+      const out = await runInSandbox(
+        "async () => { fs.slow({}); return 'done'; }",
+        options({
+          namespaces: { fs: ["slow"] },
+          callTool: (_p, _a, s) => {
+            signal = s;
+            return new Promise(() => {});
+          },
+        }),
+      );
+      expect(out).toEqual({ status: "ok", value: "done", logs: [] });
+      expect(signal?.aborted).toBe(true);
+    });
+
+    for (const name of ["timeoutMs", "maxCalls", "memoryBytes", "maxResultChars"] as const) {
+      for (const bad of [Number.NaN, 0, -1, Number.POSITIVE_INFINITY]) {
+        it(`rejects ${name} = ${bad}`, async () => {
+          await expect(runInSandbox("async () => 1", options({ [name]: bad }))).rejects.toThrow(
+            name,
+          );
+          expect(runtimes).toHaveLength(0);
+        });
+      }
+    }
+
+    it("clamps a huge finite timeoutMs to the largest timer delay, without a warning", async () => {
+      const emitWarning = vi.spyOn(process, "emitWarning");
+      const out = await runInSandbox(
+        "async () => fs.soon({})",
+        options({
+          timeoutMs: 1e12,
+          namespaces: { fs: ["soon"] },
+          callTool: async () => {
+            await tick(5);
+            return 7;
+          },
+        }),
+      );
+      expect(out).toEqual({ status: "ok", value: 7, logs: [] });
+      expect(emitWarning).not.toHaveBeenCalled();
+    });
+
+    it("a setup failure leaves no handle behind", async () => {
+      const out = await runInSandbox(
+        "async () => 1",
+        options({ namespaces: { fs: null as unknown as string[] } }),
+      );
+      expect(out.status).toBe("error");
+      expect(runtimes).toHaveLength(1);
+      expect(runtimes[0]?.alive).toBe(false);
+    });
+
+    it("a host error while delivering a tool result does not reject unhandled", async () => {
+      const hostile = new Error("boom");
+      Object.defineProperty(hostile, "name", {
+        get() {
+          throw {
+            toString() {
+              throw new Error("unprintable");
+            },
+          };
+        },
+      });
+      const out = await runInSandbox(
+        "async () => fs.bad({})",
+        options({
+          timeoutMs: 500,
+          namespaces: { fs: ["bad"] },
+          callTool: async () => {
+            throw hostile;
+          },
+        }),
+      );
+      await tick(20);
+      expect(unhandled).toEqual([]);
+      expect(out.status).toBe("error");
+      expect(runtimes[0]?.alive).toBe(false);
+    });
+
+    it("the call cap, a rejecting tool and a late settle each end with no leaked handle", async () => {
+      const late: Array<(v: unknown) => void> = [];
+      const modes: Array<[string, Partial<SandboxOptions>]> = [
+        [
+          "async () => { for (let i = 0; i < 10; i++) { try { await fs.read({}); } catch {} } }",
+          { maxCalls: 3, callTool: async () => ({ ok: true }) },
+        ],
+        [
+          "async () => { try { await fs.read({}); } catch {} return fs.read({}); }",
+          {
+            callTool: async () => {
+              throw new Error("rejected");
+            },
+          },
+        ],
+        [
+          "async () => fs.read({})",
+          { timeoutMs: 50, callTool: () => new Promise((r) => late.push(r)) },
+        ],
+      ];
+      for (let round = 0; round < 2; round++) {
+        for (const [js, over] of modes) {
+          await runInSandbox(js, options({ namespaces: { fs: ["read"] }, ...over }));
+        }
+      }
+      for (const settle of late) settle({ ok: "late" });
+      await tick(20);
+      expect(runtimes).toHaveLength(6);
+      expect(runtimes.every((r) => !r.alive)).toBe(true);
+      expect(unhandled).toEqual([]);
     });
   });
 });
