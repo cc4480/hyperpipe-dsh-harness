@@ -23,6 +23,8 @@
     "ci": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 pnpm run lint:check && pnpm run format:check && pnpm run test"
   },
   "dependencies": {
+    "@jitl/quickjs-singlefile-mjs-release-asyncify": "0.32.0",
+    "quickjs-emscripten-core": "0.32.0",
     "typescript": "catalog:",
     "zod": "catalog:"
   },
