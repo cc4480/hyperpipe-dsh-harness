@@ -17,3 +17,12 @@ export {
   type RunStore,
 } from "./store/runs";
 export { openNodeSqlite, type SqlDatabase, type SqlStatement, type SqlValue } from "./store/sql";
+export { flatName, sanitizeName } from "./tools/naming";
+export { ToolRegistry } from "./tools/registry";
+export type {
+  CallContext,
+  JsonSchema,
+  RegistryProblem,
+  ToolDescriptor,
+  ToolSource,
+} from "./tools/types";
