@@ -75,6 +75,8 @@ export function createChecker(): Checker {
   let declarationsFile: ts.SourceFile | undefined;
   let runFile: ts.SourceFile | undefined;
   let program: ts.Program | undefined;
+  /** The last declarations text validated, and the error it gave (undefined when valid). */
+  let validated: { text: string; error: Error | undefined } | undefined;
 
   function libFile(fileName: string): ts.SourceFile | undefined {
     const cached = libFiles.get(fileName);
@@ -124,6 +126,29 @@ export function createChecker(): Checker {
     return { line, column: pos.character + 1, message };
   }
 
+  /**
+   * The declarations come from the engine, not the model: an error in them is an internal
+   * fault, so it is thrown, never given to the model. They are checked in a program of their
+   * own (declarations and lib, no model code), once per declarations text.
+   */
+  function validateDeclarations(declarations: string): void {
+    if (validated?.text !== declarations) {
+      const own = ts.createProgram({ rootNames: [DECLARATIONS_FILE], options: OPTIONS, host });
+      const faults = [
+        ...own.getOptionsDiagnostics(),
+        ...own.getGlobalDiagnostics(),
+        ...own.getSyntacticDiagnostics(),
+        ...own.getSemanticDiagnostics(),
+      ];
+      const error =
+        faults.length > 0
+          ? new Error(`tool declarations are invalid:\n${faults.map(describeFault).join("\n")}`)
+          : undefined;
+      validated = { text: declarations, error };
+    }
+    if (validated.error) throw validated.error;
+  }
+
   function check(code: string, declarations: string): Diagnostic[] {
     if (declarationsFile?.text !== declarations) {
       declarationsFile = ts.createSourceFile(
@@ -133,6 +158,7 @@ export function createChecker(): Checker {
         true,
       );
     }
+    validateDeclarations(declarations);
     // The same normalisation as stripTypes: trailing `;`, empty statements and comments go.
     const body = normaliseCode(code);
     runFile = ts.createSourceFile(
@@ -153,18 +179,7 @@ export function createChecker(): Checker {
       host,
       oldProgram: program,
     });
-    // The declarations come from the engine, not the model: an error in them (or in the
-    // program as a whole) is an internal fault, so it is thrown, never given to the model.
-    const faults = [
-      ...program.getOptionsDiagnostics(),
-      ...program.getGlobalDiagnostics(),
-      ...program.getSyntacticDiagnostics(declarationsFile),
-      ...program.getSemanticDiagnostics(declarationsFile),
-    ];
-    if (faults.length > 0) {
-      throw new Error(`tool declarations are invalid:\n${faults.map(describeFault).join("\n")}`);
-    }
-
+    // Only the run file is checked here: the declarations were validated on their own.
     const file = runFile;
     const syntactic = program.getSyntacticDiagnostics(file);
     if (syntactic.length > 0) return syntactic.map((d) => toModel(d, file, lineCount));

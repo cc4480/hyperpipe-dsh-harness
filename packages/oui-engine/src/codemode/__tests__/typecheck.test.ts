@@ -1,10 +1,16 @@
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ToolDescriptor } from "../../tools/types";
 import { declarationsFor } from "../declarations";
 import { stripTypes } from "../strip";
 import { TS_LIBS, TS_LIBS_VERSION } from "../ts-libs.generated";
 import { createChecker, NOT_A_FUNCTION_MESSAGE } from "../typecheck";
+
+// A pass-through spy on createProgram, so a test can count the programs the checker builds.
+vi.mock("typescript", async (importOriginal) => {
+  const actual = (await importOriginal<{ default: typeof ts }>()).default;
+  return { default: { ...actual, createProgram: vi.fn(actual.createProgram) } };
+});
 
 const convert: ToolDescriptor = {
   source: "ffmpeg",
@@ -99,6 +105,14 @@ describe("createChecker", () => {
     expect(checker.check(declarator, declarations)).toEqual(notAFunction);
   });
 
+  it("breaking out to redeclare a declared global is the model's breakout, not an engine fault", () => {
+    const code = "async () => 1); const ffmpeg = (1";
+    expect(() => checker.check(code, declarations)).not.toThrow();
+    expect(checker.check(code, declarations)).toEqual([
+      { line: 1, column: 1, message: NOT_A_FUNCTION_MESSAGE },
+    ]);
+  });
+
   it("syntax errors inside the function are reported at the model's own line", () => {
     const code = "async () => {\n  const x = ;\n  return x;\n}";
     const diagnostics = checker.check(code, declarations);
@@ -116,8 +130,26 @@ describe("createChecker", () => {
     const run = () => checker.check(`async () => { console.log("x"); }`, duplicated);
     expect(run).toThrow(/^tool declarations are invalid:/);
     expect(run).toThrow(/console/);
+    expect(() => checker.check(`async () => 1`, duplicated)).toThrow(
+      /^tool declarations are invalid:/,
+    );
     // The checker still works with valid declarations afterwards.
     expect(checker.check(`async () => { console.log("x"); }`, declarations)).toEqual([]);
+  });
+
+  it("validates each declarations text once, in a program of its own", () => {
+    // Observable: the declarations-only program is the createProgram call with one root file.
+    const fresh = `${declarations}\ndeclare const cacheProbe: number;\n`;
+    const spy = vi.mocked(ts.createProgram);
+    spy.mockClear();
+    expect(checker.check(`async () => cacheProbe`, fresh)).toEqual([]);
+    expect(checker.check(`async () => cacheProbe + 1`, fresh)).toEqual([]);
+    const declarationsOnly = spy.mock.calls.filter(([arg]) => {
+      const rootNames = (arg as ts.CreateProgramOptions).rootNames;
+      return rootNames.length === 1;
+    });
+    expect(declarationsOnly).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(3);
   });
 
   it("the standard library is es2022 and has no DOM", () => {
