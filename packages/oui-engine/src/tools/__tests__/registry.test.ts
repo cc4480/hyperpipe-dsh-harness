@@ -71,6 +71,22 @@ describe("ToolRegistry", () => {
     expect(reg.list().map((d) => d.path)).toEqual(["good.t"]);
   });
 
+  it("records a source with malformed descriptors as a problem and keeps the others", async () => {
+    const reg = new ToolRegistry();
+    for (const bad of [undefined, 42]) {
+      reg.add({
+        name: `bad${String(bad)}`,
+        kind: "mcp",
+        list: async () => [{ ...desc("x", "t"), originalName: bad } as unknown as ToolDescriptor],
+        call: async () => null,
+      });
+    }
+    reg.add(fake("good", ["t"]));
+    const problems = await reg.refresh();
+    expect(problems.map((p) => p.source)).toEqual(["badundefined", "bad42"]);
+    expect(reg.list().map((d) => d.path)).toEqual(["good.t"]);
+  });
+
   it('call routes "src.tool" to the source with the original tool name', async () => {
     const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
     const reg = new ToolRegistry();

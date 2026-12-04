@@ -17,29 +17,25 @@ export class ToolRegistry {
     const problems: RegistryProblem[] = [];
     const next = new Map<string, ToolDescriptor>();
     for (const source of this.sources.values()) {
-      let listed: ToolDescriptor[];
+      const entries: ToolDescriptor[] = [];
       try {
-        listed = await source.list();
+        const listed = await source.list();
+        const seen = new Map<string, string>(); // sanitized name -> original name
+        for (const d of listed) {
+          const original = d.originalName;
+          if (typeof original !== "string") {
+            throw new Error(`malformed tool descriptor: originalName is ${typeof original}`);
+          }
+          const name = sanitizeName(original);
+          const prior = seen.get(name);
+          if (prior !== undefined) {
+            throw new Error(`tools "${prior}" and "${original}" both sanitize to "${name}"`);
+          }
+          seen.set(name, original);
+          entries.push({ ...d, source: source.name, name, path: `${source.name}.${name}` });
+        }
       } catch (err) {
         problems.push({ source: source.name, message: errorMessage(err) });
-        continue;
-      }
-      const seen = new Map<string, string>(); // sanitized name -> original name
-      const entries: ToolDescriptor[] = [];
-      let collision: string | undefined;
-      for (const d of listed) {
-        const original = d.originalName;
-        const name = sanitizeName(original);
-        const prior = seen.get(name);
-        if (prior !== undefined) {
-          collision = `tools "${prior}" and "${original}" both sanitize to "${name}"`;
-          break;
-        }
-        seen.set(name, original);
-        entries.push({ ...d, source: source.name, name, path: `${source.name}.${name}` });
-      }
-      if (collision !== undefined) {
-        problems.push({ source: source.name, message: collision });
         continue;
       }
       for (const e of entries) next.set(e.path, e);
