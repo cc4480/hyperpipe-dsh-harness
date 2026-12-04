@@ -5,12 +5,15 @@ on:
     - cron: "0 6 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
       - id: refresh
-        uses: rennf93/upsert-context7@1.1
+        uses: rennf93/upsert-context7@c29ca04a37ecbab62635c0e94c3d8908049b9ed5 # 1.1
         with:
           operation: refresh
 
