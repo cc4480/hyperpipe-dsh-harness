@@ -11,6 +11,7 @@
   import ChatInput from "./ChatInput.svelte";
   import Sidebar, { type Pack, type SavedItem } from "./Sidebar.svelte";
   import DiffPanel from "./DiffPanel.svelte";
+  import { DEFAULT_MODEL, MODELS, modelInfo } from "$lib/models";
   import { parseDataFile, buildDataBlock } from "$lib/datafile";
 
   let messagesEnd = $state<HTMLDivElement>();
@@ -29,12 +30,14 @@
   let model = $state(
     (() => {
       try {
-        return localStorage.getItem(MODEL_KEY) ?? "flash";
+        return localStorage.getItem(MODEL_KEY) ?? DEFAULT_MODEL;
       } catch {
-        return "flash";
+        return DEFAULT_MODEL;
       }
     })(),
   );
+  type LaneStatusMap = Record<string, "up" | "configured" | "down" | "unconfigured">;
+  let laneStatus = $state<LaneStatusMap>({});
   let shareState = $state<"idle" | "saving" | "copied">("idle");
   let saved = $state<SavedItem[]>(
     (() => {
@@ -257,6 +260,27 @@
     return () => window.removeEventListener("pointermove", onMove);
   });
 
+  // Lane health for the header dot. Cheap, cached server-side; refresh slowly.
+  $effect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/models");
+        if (!res.ok) return;
+        const body = (await res.json()) as { lanes?: LaneStatusMap };
+        if (alive && body.lanes) laneStatus = body.lanes;
+      } catch {
+        /* the dot just stays neutral */
+      }
+    };
+    void load();
+    const timer = setInterval(load, 45_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  });
+
   // Open a shared dashboard link (?s=<id>) once, on load.
   $effect(() => {
     const id = new URLSearchParams(location.search).get("s");
@@ -294,7 +318,7 @@
   });
 </script>
 
-<div class="h-screen flex bg-zinc-50 dark:bg-zinc-950">
+<div class="oui-app h-screen flex">
   <Sidebar
     {packs}
     {saved}
@@ -302,6 +326,7 @@
     onOpenSaved={loadShared}
     onDeleteSaved={handleDeleteSaved}
     onNewChat={startNewChat}
+    {laneStatus}
   />
 
   <div class="flex min-w-0 flex-1 flex-col">
@@ -312,6 +337,9 @@
       onModelChange={handleModelChange}
       onShare={chat.messages.length > 0 ? handleShare : undefined}
       {shareState}
+      models={MODELS}
+      {laneStatus}
+      messageCount={chat.messages.length}
     />
 
     <div class="flex-1 overflow-y-auto">
@@ -328,6 +356,7 @@
                 {library}
                 isStreaming={isLoading && message.id === chat.messages[chat.messages.length - 1]?.id}
                 onAction={handleAction}
+                modelLabel={modelInfo(model).short}
               />
             {/if}
           {/each}
@@ -366,7 +395,7 @@
           />
 
           {#if isLoading && (chat.messages.length === 0 || chat.messages[chat.messages.length - 1]?.role === "user")}
-            <LoadingIndicator />
+            <LoadingIndicator modelLabel={modelInfo(model).short} />
           {/if}
 
           <div bind:this={messagesEnd}></div>
@@ -375,8 +404,37 @@
     </div>
 
     {#if chat.error && !isLoading}
-      <div role="alert" class="mx-auto mb-2 w-[calc(100%-2rem)] max-w-6xl rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-        {chat.error.message}
+      <div role="alert" class="oui-error mx-auto mb-2 w-[calc(100%-2rem)] max-w-6xl rounded-xl px-4 py-3 text-sm">
+        <div class="flex items-start gap-3">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-rose-300" viewBox="0 0 24 24" fill="none">
+            <path d="M12 9v4m0 4h.01M10.3 3.9 2.4 17a1.6 1.6 0 0 0 1.4 2.4h16.4a1.6 1.6 0 0 0 1.4-2.4L13.7 3.9a1.6 1.6 0 0 0-2.8 0Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="min-w-0 flex-1">
+            <div class="font-medium text-rose-100">The model could not finish</div>
+            <p class="mt-0.5 whitespace-pre-wrap text-[13px] text-rose-200/80">{chat.error.message}</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick={() => chat.regenerate({ body: { model } })}
+                class="oui-error-btn"
+              >
+                Retry
+              </button>
+              {#if /free-model requests|quota|rate.?limit/i.test(chat.error.message)}
+                <button
+                  type="button"
+                  onclick={() => {
+                    handleModelChange("zen-deepseek");
+                    chat.regenerate({ body: { model: "zen-deepseek" } });
+                  }}
+                  class="oui-error-btn"
+                >
+                  Retry on DeepSeek V4.1
+                </button>
+              {/if}
+            </div>
+          </div>
+        </div>
       </div>
     {/if}
 

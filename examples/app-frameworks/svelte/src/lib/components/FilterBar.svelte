@@ -11,7 +11,7 @@
 </script>
 
 <div
-	class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 bg-white/80 px-3 py-2 shadow-sm backdrop-blur dark:border-white/10 dark:bg-zinc-900/60"
+	class="oui-filter-bar flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2 backdrop-blur"
 >
 	{#if props.children}
 		{@render renderNode(props.children)}

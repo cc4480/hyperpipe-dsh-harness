@@ -29,7 +29,7 @@
 		CanvasRenderer,
 	]);
 
-	export const PALETTE = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#f472b6", "#94a3b8", "#2dd4bf"];
+	export const PALETTE = ["#a78bfa", "#22d3ee", "#34d399", "#fbbf24", "#fb7185", "#f472b6", "#94a3b8", "#2dd4bf"];
 
 	let themeRegistered = false;
 	export function ensureOuiTheme() {

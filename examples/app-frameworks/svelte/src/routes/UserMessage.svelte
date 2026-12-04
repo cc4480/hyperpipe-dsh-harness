@@ -17,20 +17,16 @@
 </script>
 
 <div class="flex justify-end">
-	<div
-		class="bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-2xl rounded-br-sm px-4 py-2.5 max-w-[80%]"
-	>
+	<div class="oui-user-bubble">
 		{#each parts as part}
 			{#if part.type === "text"}
 				{@const d = splitData(part.text)}
 				{#if d.head}
-					<p class="text-sm whitespace-pre-wrap">{d.head}</p>
+					<p class="whitespace-pre-wrap text-[13.5px] leading-relaxed">{d.head}</p>
 				{/if}
 				{#if d.chip}
-					<div
-						class="mt-1.5 flex items-center gap-1.5 rounded-lg bg-white/15 dark:bg-zinc-900/10 px-2 py-1 text-xs font-medium"
-					>
-						<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<div class="oui-user-chip">
+						<svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"

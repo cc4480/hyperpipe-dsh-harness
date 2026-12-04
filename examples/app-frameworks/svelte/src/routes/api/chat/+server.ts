@@ -1,6 +1,14 @@
 import { env } from "$env/dynamic/private";
 import { library, promptOptions } from "$lib/library";
 import { tools } from "$lib/tools";
+import {
+  DEFAULT_MODEL,
+  laneForModel,
+  modelChain,
+  modelInfo,
+  profileGuidance,
+  type ModelProfile,
+} from "$lib/models";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createParser, generateSystemPrompt } from "@openuidev/lang-core";
 import {
@@ -108,20 +116,68 @@ const ZEN_MODELS: Record<string, string> = {
   "zen-tidepool": "tidepool-alpha-free",
 };
 
+interface ResolvedModel {
+  id: string;
+  llm: ReturnType<typeof openai.chat>;
+  profile: ModelProfile;
+}
+
+function resolveLlm(id: string): ResolvedModel {
+  const info = modelInfo(id);
+  const zenId = ZEN_MODELS[info.id];
+  if (info.id === "ember" && emberToken) {
+    return { id: info.id, llm: ember.chat("muse-ember"), profile: info.profile };
+  }
+  if (info.id === "local") {
+    return { id: info.id, llm: local.chat("local-model"), profile: info.profile };
+  }
+  if (info.id === "muse-me") {
+    return { id: info.id, llm: museLane.chat("cho-zen1"), profile: info.profile };
+  }
+  if (zenId) {
+    return { id: info.id, llm: zen.chat(zenId), profile: info.profile };
+  }
+  return {
+    id: DEFAULT_MODEL,
+    llm: openai.chat("google/gemini-3.6-flash-free"),
+    profile: modelInfo(DEFAULT_MODEL).profile,
+  };
+}
+
+// Some reasoning-capable free lanes reject an explicit temperature; only
+// send it where the provider accepts it.
+function sampling(id: string) {
+  const info = modelInfo(id);
+  if (laneForModel(id) === "zen") return { maxOutputTokens: info.maxOutputTokens };
+  return { temperature: info.temperature, maxOutputTokens: info.maxOutputTokens };
+}
+
+function instructionsFor(id: string, editMode: boolean): string {
+  const info = modelInfo(id);
+  let text = systemPrompt + "\n\n" + profileGuidance(info.profile);
+  if (editMode) {
+    text +=
+      "\n\nEDIT MODE: The user is asking for a change to the dashboard you just built (it is in the conversation above). Re-emit the COMPLETE program with ONLY the requested change applied. Every other component, value, label, and ordering must stay exactly as it was — do not redesign, do not recompute figures that were already correct, do not add or remove anything the user did not ask about.";
+  }
+  return text;
+}
+
+function friendlyError(e: unknown): string {
+  const raw = e instanceof Error ? e.message : String(e);
+  if (/free-model requests|quota|rate.?limit|429/i.test(raw)) {
+    return (
+      raw +
+      "\n\nTip: switch model in the header (DeepSeek V4.1 Flash is usually available) or retry automatically with a fallback lane."
+    );
+  }
+  return raw;
+}
+
 export async function POST({ request }: { request: Request }) {
   const { messages, model, verify } = await request.json();
-
-  const zenId = typeof model === "string" ? ZEN_MODELS[model] : undefined;
-  const llm =
-    model === "ember" && emberToken
-      ? ember.chat("muse-ember")
-      : model === "local"
-        ? local.chat("local-model")
-        : model === "muse-me"
-          ? museLane.chat("cho-zen1")
-          : zenId
-          ? zen.chat(zenId)
-          : openai.chat("google/gemini-3.6-flash-free");
+  const requested = typeof model === "string" && model ? model : DEFAULT_MODEL;
+  const primary = resolveLlm(requested);
+  const chain = modelChain(requested);
 
   const coreMessages = await convertToModelMessages(messages);
 
@@ -154,49 +210,68 @@ export async function POST({ request }: { request: Request }) {
       prevProgram !== "" &&
       !lastUserText.includes("```") &&
       !lastUserText.includes("[Attached data:");
-    const instructions = editTurn
-      ? systemPrompt +
-        "\n\nEDIT MODE: The user is asking for a change to the dashboard you just built (it is in the conversation above). Re-emit the COMPLETE program with ONLY the requested change applied. Every other component, value, label, and ordering must stay exactly as it was — do not redesign, do not recompute figures that were already correct, do not add or remove anything the user did not ask about."
-      : systemPrompt;
     if (editTurn) console.log("[edit] surgical edit turn detected");
     try {
-      const gen = () =>
-        generateText({
-          model: llm,
-          instructions,
-          messages: coreMessages,
-          tools,
-          stopWhen: isStepCount(5),
-        });
-      // Best-of-2 race: two independent drafts, the checker scores both,
-      // the cleaner one goes through repair. Only for data chats, where
-      // the checker can actually judge.
-      let raceInfo: { a: number; b: number; winner: string } | null = null;
-      let text: string;
-      let issues: string[];
-      if (model === "flash-x2") {
-        const [da, db] = await Promise.all([gen(), gen()]);
-        const ia = checkProgram(da.text, attached, structuralIssues(da.text));
-        const ib = checkProgram(db.text, attached, structuralIssues(db.text));
-        const aWins = ia.length <= ib.length;
-        raceInfo = { a: ia.length, b: ib.length, winner: aWins ? "A" : "B" };
-        console.log(
-          `[race] draft A: ${ia.length} issue(s), draft B: ${ib.length} issue(s) — winner ${raceInfo.winner}`,
-        );
-        text = aWins ? da.text : db.text;
-        issues = aWins ? ia : ib;
-      } else {
-        const first = await gen();
-        text = first.text;
-        issues = checkProgram(text, attached, structuralIssues(text));
+      let usedId = primary.id;
+      let usedProfile = primary.profile;
+      let text = "";
+      let issues: string[] = [];
+      let lastError: unknown = null;
+
+      // Try the chosen lane, then each fallback, before anything streams.
+      for (const id of chain) {
+        const cand = resolveLlm(id);
+        const instructions = instructionsFor(cand.id, editTurn);
+        const gen = () =>
+          generateText({
+            model: cand.llm,
+            instructions,
+            messages: coreMessages,
+            tools,
+            stopWhen: isStepCount(5),
+            ...sampling(cand.id),
+          });
+        try {
+          // Best-of-2 race: two independent drafts, the checker scores both,
+          // the cleaner one goes through repair.
+          if (cand.id === "flash-x2") {
+            const [da, db] = await Promise.all([gen(), gen()]);
+            const ia = checkProgram(da.text, attached, structuralIssues(da.text));
+            const ib = checkProgram(db.text, attached, structuralIssues(db.text));
+            const aWins = ia.length <= ib.length;
+            console.log(
+              `[race] draft A: ${ia.length} issue(s), draft B: ${ib.length} issue(s) — winner ${aWins ? "A" : "B"}`,
+            );
+            text = aWins ? da.text : db.text;
+            issues = aWins ? ia : ib;
+          } else {
+            const first = await gen();
+            text = first.text;
+            issues = checkProgram(text, attached, structuralIssues(text));
+          }
+          usedId = cand.id;
+          usedProfile = cand.profile;
+          lastError = null;
+          break;
+        } catch (e) {
+          lastError = e;
+          console.log(
+            `[model] ${cand.id} failed before streaming, trying fallback: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
       }
+      if (lastError) throw lastError;
+      console.log(
+        `[model] generated with ${usedId} (${usedProfile}), ${issues.length} issue(s)`,
+      );
+
       const firstIssues = [...issues];
-      console.log("[check] first pass: " + issues.length + " issue(s)");
+      const repairModel = resolveLlm(usedId);
       for (let attempt = 1; attempt <= 2 && issues.length; attempt++) {
         console.log(`[check] ${issues.length} issue(s): ${issues.join(" | ")}`);
         const repaired = await generateText({
-          model: llm,
-          instructions,
+          model: repairModel.llm,
+          instructions: instructionsFor(usedId, editTurn),
           messages: [
             ...coreMessages,
             { role: "assistant", content: text },
@@ -209,6 +284,7 @@ export async function POST({ request }: { request: Request }) {
           ],
           tools,
           stopWhen: isStepCount(5),
+          ...sampling(usedId),
         });
         text = repaired.text;
         issues = checkProgram(text, attached, structuralIssues(text));
@@ -228,8 +304,15 @@ export async function POST({ request }: { request: Request }) {
         );
       }
       const provData =
-        prov && (prov.entries.length || corrections.length || insights.length || raceInfo || editInfo)
-          ? { rows: prov.rows, entries: prov.entries, corrections, insights, race: raceInfo, edit: editInfo }
+        prov && (prov.entries.length || corrections.length || insights.length || editInfo)
+          ? {
+              rows: prov.rows,
+              entries: prov.entries,
+              corrections,
+              insights,
+              edit: editInfo,
+              model: usedProfile,
+            }
           : null;
       if (provData) {
         console.log(
@@ -254,6 +337,7 @@ export async function POST({ request }: { request: Request }) {
         headers: {
           "Cache-Control": "no-cache, no-transform",
           "X-Accel-Buffering": "no",
+          "X-OUI-Model": usedId,
         },
       });
     } catch (e) {
@@ -264,18 +348,19 @@ export async function POST({ request }: { request: Request }) {
   }
 
   const result = streamText({
-    model: llm,
-    instructions: systemPrompt,
+    model: primary.llm,
+    instructions: instructionsFor(primary.id, false),
     messages: coreMessages,
     tools,
     stopWhen: isStepCount(5),
+    ...sampling(primary.id),
     experimental_transform: smoothStream({ chunking: "line" }),
   });
 
   const uiStream = toUIMessageStream({
     stream: result.stream,
     // Pass the real error (for example a rejected key) to the client instead of the SDK's generic text.
-    onError: (error) => (error instanceof Error ? error.message : String(error)),
+    onError: friendlyError,
   });
 
   return createUIMessageStreamResponse({
@@ -283,6 +368,7 @@ export async function POST({ request }: { request: Request }) {
     headers: {
       "Cache-Control": "no-cache, no-transform",
       "X-Accel-Buffering": "no",
+      "X-OUI-Model": primary.id,
     },
   });
 }

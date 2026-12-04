@@ -12,12 +12,12 @@
 
 <section class="flex flex-col gap-4">
 	{#if props.title}
-		<div>
-			<h2 class="text-lg font-semibold text-zinc-900 dark:text-zinc-50">{props.title}</h2>
-			{#if props.description}
-				<p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{props.description}</p>
-			{/if}
+		<div class="oui-section-title">
+			<h2 class="text-[15px] font-semibold tracking-tight text-zinc-50">{props.title}</h2>
 		</div>
+		{#if props.description}
+			<p class="-mt-2.5 text-[11.5px] text-zinc-500">{props.description}</p>
+		{/if}
 	{/if}
 	{#if props.rows}
 		{@render renderNode(props.rows)}

@@ -118,16 +118,16 @@
 
 <div
 	data-spot
-	class="oui-card flex h-full flex-col rounded-xl border border-zinc-200 bg-white/80 p-4 backdrop-blur dark:border-white/10 dark:bg-zinc-900/60"
+	class="oui-card oui-dash-card flex h-full flex-col p-4"
 >
-	<div class="text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+	<div class="text-[10px] font-medium tracking-[0.12em] text-zinc-500 uppercase">
 		{props.label ?? ""}
 	</div>
-	<div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+	<div class="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
 		{#if typeof props.value === "string" && props.tone}
 			<span class="h-2.5 w-2.5 shrink-0 translate-y-[-1px] rounded-full {dotTones[props.tone] ?? dotTones.neutral}"></span>
 		{/if}
-		<span class="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+		<span class="text-[1.7rem] font-semibold leading-none tracking-tight text-zinc-50">
 			{props.value === null || props.value === undefined
 				? "—"
 				: typeof props.value === "number"
@@ -136,18 +136,18 @@
 		</span>
 		{#if change !== null}
 			<span
-				class="text-xs font-medium {changeGood === null
-					? 'text-zinc-500 dark:text-zinc-400'
+				class="rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold {changeGood === null
+					? 'bg-white/5 text-zinc-400'
 					: changeGood
-						? 'text-emerald-600 dark:text-emerald-400'
-						: 'text-red-600 dark:text-red-400'}"
+						? 'bg-emerald-500/10 text-emerald-400'
+						: 'bg-rose-500/10 text-rose-400'}"
 			>
 				{change > 0 ? "▲" : change < 0 ? "▼" : ""}{Math.abs(change).toFixed(1)}%
 			</span>
 		{/if}
 	</div>
 	{#if props.hint}
-		<div class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{props.hint}</div>
+		<div class="mt-1 text-[11px] leading-snug text-zinc-500">{props.hint}</div>
 	{/if}
 
 	{#if props.trendValues?.length}

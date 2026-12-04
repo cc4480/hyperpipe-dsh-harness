@@ -28,17 +28,17 @@
 
 <div
 	data-spot
-	class="oui-card flex h-full min-w-0 flex-col rounded-xl border border-zinc-200 bg-white/80 p-4 backdrop-blur dark:border-white/10 dark:bg-zinc-900/60 {spans[
+	class="oui-card oui-dash-card flex h-full min-w-0 flex-col p-4 sm:p-5 {spans[
 		props.width ?? 'half'
 	] ?? spans.half}"
 >
 	<div class="mb-2 flex items-start justify-between gap-3">
 		<div class="min-w-0">
 			{#if props.title}
-				<h3 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">{props.title}</h3>
+				<h3 class="oui-dash-card-title">{props.title}</h3>
 			{/if}
 			{#if props.subtitle}
-				<div class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{props.subtitle}</div>
+				<div class="mt-0.5 text-[11px] text-zinc-500">{props.subtitle}</div>
 			{/if}
 		</div>
 		{#if props.controls}

@@ -197,13 +197,13 @@
 	}
 </script>
 
-<div class="overflow-auto max-h-[520px] rounded-xl border border-zinc-200 bg-white/80 backdrop-blur dark:border-white/10 dark:bg-zinc-900/60">
-	<table class="w-full text-sm">
+<div class="oui-table-wrap max-h-[520px] overflow-auto">
+	<table class="w-full text-[12.5px]">
 		<thead>
-			<tr class="bg-zinc-50 dark:bg-zinc-800/70">
+			<tr class="oui-table-head">
 				{#each cols as col, i}
 					<th
-						class="sticky top-0 z-10 cursor-pointer bg-zinc-50 px-3 py-2 text-left font-semibold break-words text-zinc-700 select-none dark:bg-zinc-800 dark:text-zinc-200"
+						class="sticky top-0 z-10 cursor-pointer bg-[#101014] px-3 py-2 text-left font-semibold break-words text-zinc-400 select-none hover:text-zinc-200"
 						onclick={() => toggleSort(i)}
 					>
 						{col.label}{sortCol === i ? (sortDir === 1 ? " ↑" : " ↓") : ""}
@@ -221,7 +221,7 @@
 					</tr>
 				{/if}
 				{#each group.rows as row}
-					<tr class="border-t border-zinc-100 transition-colors hover:bg-zinc-50/80 dark:border-zinc-800/60 dark:hover:bg-zinc-800/40">
+					<tr class="oui-table-row">
 						{#each cols as col, ci}
 							{@const cell = row[ci]}
 							<td class="px-3 py-1.5 break-words {col.kind === 'number' || col.kind === 'delta' || col.kind === 'bar' ? 'text-right' : ''}">

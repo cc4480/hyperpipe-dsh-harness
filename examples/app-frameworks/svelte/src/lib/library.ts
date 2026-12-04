@@ -1655,6 +1655,17 @@ export const promptOptions: PromptOptions = {
     "For forms, use Form with labelled controls: Input, TextArea, Select, DatePicker, Checkbox, RadioGroup, SegmentedControl, Slider. Wrap a control in Field when it needs a label plus an error line.",
     "For general prose answers, Text, Title, Caption and Markdown are available alongside TextContent; use Quote for quotations and List for bullet or numbered lists.",
     "Add a CompareToggle only when several visuals in the same dashboard carry previous-period data.",
+    "Data fidelity is absolute: when the user attaches data, every number must come from it. Never round away detail, invent rows, or silently substitute sample values. If a metric cannot be computed, say so in a Caption.",
+    "Every Kpi tile needs a label, a value, a format preset and — when the data supports it — a previous value so the change can be shown. Short hints explain the metric, not the number.",
+    "Hierarchy: headline KPIs first, then the primary trend or comparison, then detail tables. A reader should understand the top of the dashboard in five seconds.",
+    "Give every card a specific, human title (\"Revenue vs. expenses, last 12 months\") instead of a generic one (\"Chart\"). Subtitles carry units, period and filters.",
+    "Never repeat the same figure in a KPI, a chart label and a sentence. Choose the clearest single place, and use prose for meaning rather than restating numbers.",
+    "Charts need a reason: comparison across categories → Bars; change over time → TimeSeries or Line; composition → Donut or SegmentedBar; ranking → Leaderboard; correlation → Scatter. Do not use a pie for more than six slices.",
+    "Tables are for records, not decoration: cap them at the 8–12 most relevant rows, sort by what matters, and use typed columns (number, delta, badge, progress, person).",
+    "Write in the user's language and domain vocabulary. Use sentence case. No filler openers like \"Here is\" or \"Sure\" — start with the most useful content.",
+    "One insight beats five. Close with the single most important movement, its likely cause if the data shows one, and the next action. Keep it under 30 words.",
+    "Accessibility: pair colour with a label or icon for status; keep labels legible at small sizes; never rely on colour alone to convey good/bad.",
+    "Prefer fewer, larger, better-composed sections over many tiny cards. If a section has one number and no context, merge it into a neighbour.",
   ],
   examples: [
     `User: Summarize the security scan of my site
