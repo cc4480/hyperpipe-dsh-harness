@@ -5,3 +5,5 @@
 
 export { HASH_ALPHABET, HashlineError, formatHashline, joinLines, lineHash, parseAnchor, splitLines } from './hash.ts'
 export type { FormatHashlineOptions, HashlineErrorCode, SplitLines } from './hash.ts'
+export { planHashlineEdits } from './edit.ts'
+export type { HashlineEdit, HashlinePlan } from './edit.ts'
