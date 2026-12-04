@@ -13,13 +13,13 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc --noEmit",
-    "lint:check": "eslint ./src",
-    "lint:fix": "eslint ./src --fix",
-    "format:fix": "prettier --write ./src",
-    "format:check": "prettier --check ./src",
-    "ci": "pnpm run lint:check && pnpm run format:check && pnpm run test"
+    "test": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 vitest run --passWithNoTests",
+    "typecheck": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 tsc --noEmit",
+    "lint:check": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 eslint ./src",
+    "lint:fix": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 eslint ./src --fix",
+    "format:fix": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 prettier --write ./src",
+    "format:check": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 prettier --check ./src",
+    "ci": "OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 pnpm run lint:check && pnpm run format:check && pnpm run test"
   },
   "dependencies": {
     "typescript": "catalog:",

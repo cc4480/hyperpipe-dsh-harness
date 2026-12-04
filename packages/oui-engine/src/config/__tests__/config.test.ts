@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -62,5 +62,16 @@ describe("config", () => {
     const file = join(p.config, "config.json");
     await writeFile(file, JSON.stringify({ version: 2 }));
     await expect(loadConfig(p)).rejects.toThrow(file);
+  });
+
+  it("saveConfig forces mode 0o600 even when a stale looser config.json.tmp exists", async () => {
+    const p = paths();
+    await mkdir(p.config, { recursive: true });
+    const tmp = join(p.config, "config.json.tmp");
+    await writeFile(tmp, "stale", { mode: 0o644 });
+    await saveConfig(p, await loadConfig(p));
+    const st = await stat(join(p.config, "config.json"));
+    expect(st.mode & 0o777).toBe(0o600);
+    await expect(access(tmp)).rejects.toThrow();
   });
 });

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import type { OuiPaths } from "./paths";
@@ -71,5 +71,6 @@ export async function saveConfig(paths: OuiPaths, config: OuiConfig): Promise<vo
   await mkdir(paths.config, { recursive: true });
   const tmp = `${file}.tmp`;
   await writeFile(tmp, `${JSON.stringify(valid, null, 2)}\n`, { mode: 0o600 });
+  await chmod(tmp, 0o600);
   await rename(tmp, file);
 }
