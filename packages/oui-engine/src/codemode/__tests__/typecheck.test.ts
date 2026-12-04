@@ -1,8 +1,9 @@
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import type { ToolDescriptor } from "../../tools/types";
 import { declarationsFor } from "../declarations";
 import { stripTypes } from "../strip";
-import { TS_LIBS } from "../ts-libs.generated";
+import { TS_LIBS, TS_LIBS_VERSION } from "../ts-libs.generated";
 import { createChecker, NOT_A_FUNCTION_MESSAGE } from "../typecheck";
 
 const convert: ToolDescriptor = {
@@ -67,6 +68,17 @@ describe("createChecker", () => {
     expect(checker.check("async () => {\n  return 1;\n};\n", declarations)).toEqual([]);
   });
 
+  it.each(["async () => {};", "async () => {}; // done", "async () => 1;;"])(
+    "check and stripTypes both accept %j, and the stripped code wraps in parentheses",
+    async (code) => {
+      expect(checker.check(code, declarations)).toEqual([]);
+      const js = stripTypes(code);
+      const fn = (0, eval)(`(\n${js}\n)`) as () => Promise<unknown>;
+      expect(typeof fn).toBe("function");
+      await fn();
+    },
+  );
+
   it("non-function code is rejected", () => {
     expect(checker.check("1 + 1", declarations)).toEqual([
       { line: 1, column: 1, message: NOT_A_FUNCTION_MESSAGE },
@@ -99,11 +111,13 @@ describe("createChecker", () => {
     expect(checker.check(code, declarations)).toEqual([]);
   });
 
-  it("a duplicate console declaration surfaces as an error", () => {
+  it("a duplicate console declaration is thrown as an internal error", () => {
     const duplicated = `${declarations}\ndeclare const console: { log: (...args: unknown[]) => void };\n`;
-    const diagnostics = checker.check(`async () => { console.log("x"); }`, duplicated);
-    expect(diagnostics.length).toBeGreaterThan(0);
-    expect(diagnostics.some((d) => d.message.includes("console"))).toBe(true);
+    const run = () => checker.check(`async () => { console.log("x"); }`, duplicated);
+    expect(run).toThrow(/^tool declarations are invalid:/);
+    expect(run).toThrow(/console/);
+    // The checker still works with valid declarations afterwards.
+    expect(checker.check(`async () => { console.log("x"); }`, declarations)).toEqual([]);
   });
 
   it("the standard library is es2022 and has no DOM", () => {
@@ -128,6 +142,10 @@ describe("createChecker", () => {
 });
 
 describe("ts-libs.generated", () => {
+  it("matches the installed TypeScript version", () => {
+    expect(TS_LIBS_VERSION).toBe(ts.version);
+  });
+
   it("holds the whole lib.es2022 reference closure", () => {
     expect(Object.keys(TS_LIBS)).toContain("lib.es2022.d.ts");
     expect(Object.keys(TS_LIBS)).toContain("lib.es5.d.ts");

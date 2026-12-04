@@ -1,5 +1,6 @@
 import ts from "typescript";
 import type { Diagnostic } from "./diagnostic";
+import { normaliseCode } from "./strip";
 import { TS_LIBS } from "./ts-libs.generated";
 
 export type { Diagnostic } from "./diagnostic";
@@ -24,12 +25,17 @@ const OPTIONS: ts.CompilerOptions = {
   types: [],
   noLib: false,
   // The lib files are trusted and unchanged, so skip checking them. The declarations file is
-  // still checked, so a clash in it (for example a second `console`) surfaces as a diagnostic.
+  // still checked, so a clash in it (for example a second `console`) is caught and thrown.
   skipDefaultLibCheck: true,
   skipLibCheck: false,
 };
 
 export interface Checker {
+  /**
+   * Diagnostics in the model's code, at the model's own lines and columns.
+   * Throws an Error starting "tool declarations are invalid:" when the declarations
+   * themselves do not type-check: that is an engine fault, not the model's.
+   */
   check(code: string, declarations: string): Diagnostic[];
 }
 
@@ -50,11 +56,13 @@ function modelExpression(file: ts.SourceFile): ts.Expression | undefined {
   return init.expression;
 }
 
-/** Where a diagnostic outside the model's code came from, for example " (tool declarations, line 4)". */
-function origin(d: ts.Diagnostic): string {
-  if (!d.file || d.start === undefined) return "";
-  const name = d.file.fileName === DECLARATIONS_FILE ? "tool declarations" : d.file.fileName;
-  return ` (${name}, line ${d.file.getLineAndCharacterOfPosition(d.start).line + 1})`;
+/** One line describing a diagnostic outside the model's code, for the internal-error message. */
+function describeFault(d: ts.Diagnostic): string {
+  const message = ts.flattenDiagnosticMessageText(d.messageText, "\n");
+  if (!d.file || d.start === undefined) return message;
+  const pos = d.file.getLineAndCharacterOfPosition(d.start);
+  const name = d.file.fileName === DECLARATIONS_FILE ? "line" : `${d.file.fileName} line`;
+  return `${name} ${pos.line + 1}, column ${pos.character + 1}: ${message}`;
 }
 
 /**
@@ -105,13 +113,10 @@ export function createChecker(): Checker {
     getDirectories: () => [],
   };
 
-  function toModel(d: ts.Diagnostic, lineCount: number): Diagnostic {
+  /** Map a diagnostic in the run file to the model's own line and column. */
+  function toModel(d: ts.Diagnostic, file: ts.SourceFile, lineCount: number): Diagnostic {
     const message = ts.flattenDiagnosticMessageText(d.messageText, "\n");
-    if (d.file?.fileName !== RUN_FILE || d.start === undefined) {
-      // Not in the model's code: report it at the start, and say where it came from.
-      return { line: 1, column: 1, message: `${message}${origin(d)}` };
-    }
-    const pos = d.file.getLineAndCharacterOfPosition(d.start);
+    const pos = file.getLineAndCharacterOfPosition(d.start ?? 0);
     // Wrapped line L (0-based) is model line L (1-based), since the wrapper adds one line.
     const line = pos.line;
     if (line < 1) return { line: 1, column: 1, message };
@@ -128,9 +133,8 @@ export function createChecker(): Checker {
         true,
       );
     }
-    // A trailing `;` after the expression is harmless, so drop it rather than report it.
-    // Only trailing text goes, so every line and column the model wrote stays where it was.
-    const body = code.replace(/[\s;]+$/, "");
+    // The same normalisation as stripTypes: trailing `;`, empty statements and comments go.
+    const body = normaliseCode(code);
     runFile = ts.createSourceFile(
       RUN_FILE,
       `${WRAPPER_PREFIX}${body}${WRAPPER_SUFFIX}`,
@@ -149,18 +153,25 @@ export function createChecker(): Checker {
       host,
       oldProgram: program,
     });
-    const syntactic = program.getSyntacticDiagnostics(runFile);
-    if (syntactic.length > 0) return syntactic.map((d) => toModel(d, lineCount));
-    // Code that closes the wrapper early adds statements after it: reject that, too.
-    if (runFile.statements.length !== 1) return notAFunction;
-
-    const diagnostics = [
+    // The declarations come from the engine, not the model: an error in them (or in the
+    // program as a whole) is an internal fault, so it is thrown, never given to the model.
+    const faults = [
       ...program.getOptionsDiagnostics(),
       ...program.getGlobalDiagnostics(),
-      ...program.getSyntacticDiagnostics(),
-      ...program.getSemanticDiagnostics(),
+      ...program.getSyntacticDiagnostics(declarationsFile),
+      ...program.getSemanticDiagnostics(declarationsFile),
     ];
-    return diagnostics.map((d) => toModel(d, lineCount));
+    if (faults.length > 0) {
+      throw new Error(`tool declarations are invalid:\n${faults.map(describeFault).join("\n")}`);
+    }
+
+    const file = runFile;
+    const syntactic = program.getSyntacticDiagnostics(file);
+    if (syntactic.length > 0) return syntactic.map((d) => toModel(d, file, lineCount));
+    // Code that closes the wrapper early adds statements after it: reject that, too.
+    if (file.statements.length !== 1) return notAFunction;
+
+    return program.getSemanticDiagnostics(file).map((d) => toModel(d, file, lineCount));
   }
 
   return { check };
