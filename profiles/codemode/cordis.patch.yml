@@ -1,0 +1,98 @@
+# CodeMode-only profile for the hyperpipe-dsh harness.
+#
+# Sessions in this profile see exactly TWO tools: the Code Mode gateway's
+# `search` and `execute`, exposed by the gateway's MCP3 surface at
+# http://127.0.0.1:8091/mcp and mounted through dsh's MCP bridge gate
+# (@deepseek-ai/dsh-mcp-client / mcp-manager). Behind the gateway sits the
+# full tool catalog (5,333 native tools measured live 2026-12-04, plus the
+# AlterEgo upstream tools when the bridge is connected). No raw tool
+# schemas enter the model context — only the two gateway tools do.
+#
+# Every built-in tool provider from @deepseek-ai/dsh-base is disabled
+# below; what remains is the agent loop, the LLM route, and the gateway.
+#
+# The gateway requires a bearer token; the harness sends it from the
+# PARROT_MCP_TOKEN env var (on Parrot the token lives in
+# ~/.parrot-ai/run/gateway-token.txt — export it before launching, the
+# token itself never appears in this file).
+
+# The gateway, through the MCP bridge gate. `insert:` is required — a plain
+# `- id:` row only overrides an existing entry and is silently skipped.
+- insert:
+    - id: mcp-parrot
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: parrot
+        transport: streamable-http
+        url: http://127.0.0.1:8091/mcp
+        headers:
+          Authorization: Bearer ${PARROT_MCP_TOKEN}
+        toolCallTimeoutMs: 120000
+        startupTimeoutMs: 30000
+
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-official
+    model: deepseek-flash
+    reasoningEffort: low
+
+# Headless one-shot runs cannot answer approval prompts; the gateway's own
+# scope gate (target verification inside the gateway) is the control for
+# active tools, and it is NOT touched by this profile.
+- id: permission
+  name: '@deepseek-ai/dsh-permission-presets'
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+    defaultPreset: danger-full-access
+
+# Session instructions: the search-first discipline, carried in the persona
+# so every session in this profile starts with it.
+- id: system-prompt
+  config:
+    personaPrefix: 'You are an agent whose only tools are the Code Mode gateway tools mcp__parrot__search and mcp__parrot__execute. ALWAYS search first: call mcp__parrot__search with a plain-language query to find the right tool in the catalog, then call mcp__parrot__execute with a JavaScript program that calls what search returned (native tools via run("name", [args]) or tools["name"]([args])) and returns the result. Never claim a tool ran and never invent output: report only what execute actually returned. If a call errors or times out, say so plainly and include the error.'
+
+# --- Disable every built-in tool provider from @deepseek-ai/dsh-base ---
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-fs-search
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: tool-web
+  disabled: true
+- id: tool-todo
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: tool-plugin-manager
+  disabled: true
+- id: plan-mode
+  disabled: true
+- id: user-questions
+  disabled: true

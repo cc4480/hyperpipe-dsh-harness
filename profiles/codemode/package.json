@@ -1,0 +1,1 @@
+{"dependencies":{},"dsh":{"profile":{"bundles":["@deepseek-ai/dsh-base","@deepseek-ai/dsh-headless"]}},"name":"dsh-profile-codemode","private":true}
