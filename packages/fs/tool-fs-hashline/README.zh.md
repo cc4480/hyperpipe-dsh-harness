@@ -51,7 +51,7 @@ kind: "package-reference"
 
 - **`pc_read_file`** `{ path, offset?, limit? }` 返回 `{ path, totalLines, offset, lines: [{ line, anchor, text }], truncated }`。被截断的读取会给出继续读取的 offset。
 - **`pc_search_files`** `{ pattern, path?, include? }` 接受原生 `grep` 的参数，返回 `{ matches: [{ path, line, anchor, text }], truncated }`，路径相对于工作目录。锚点对完整行求哈希，因此即使 `text` 是截短的预览，它也与读取得到的锚点相同；非有效 UTF-8 的行 `anchor` 为 `null`。
-- **`pc_edit_hashline`** `{ path, edits: [{ op?, pos, end_pos?, lines? }] }` 执行 `replace`（默认）、`insert_after` 或 `delete`，返回 `{ path, changed, diagnostics, snapshotId, preview }`。所有编辑在应用前都先对照原始内容校验，并自底向上应用，使原始行号保持有效。CRLF 换行符与缺失的末尾换行都会保留。
+- **`pc_edit_hashline`** `{ path, edits: [{ op?, pos, end_pos?, lines? }] }` 执行 `replace`（默认）、`insert_after` 或 `delete`，返回 `{ path, changed, diagnostics, snapshotId, preview }`。所有编辑在应用前都先对照原始内容校验，并自底向上应用，使原始行号保持有效。每行保留自己的换行符，因此 CRLF、LF 与混合换行的文件都保持原样；新行沿用其替换或跟随的那一行的换行符，缺失的末尾换行仍保持缺失。超过 `maxOutputChars` 的行仍会由 `pc_read_file` 返回，其文本被截断并标记为 `(line truncated)`，而锚点仍对整行求哈希。
 
 路径可以是绝对路径，也可以相对于工作目录。
 
@@ -64,7 +64,7 @@ kind: "package-reference"
 - `[E_FILE_CHANGED]` — 文件在读取与写入之间发生变化，由带版本保护的写入检测；重新读取后重试。
 - `[E_NOOP_LOOP]` — 对同一文件连续 `maxNoopEdits` 次编辑均无变化；发生一次有变化的编辑后计数清零。
 
-编辑经过 `fs/edit-intent` 瀑布与所挂载的沙箱策略，因此观察守卫与沙箱拒绝的作用方式与原生编辑工具相同。`.py` 内容通过 `python3 -I` 做语法检查，`.json` 在进程内检查；诊断结果随同一次结果返回，无法运行的检查不报告任何内容，而不会使编辑失败。每次有变化的编辑都会在 `ctx.hashlineSnapshots` 中记录快照；`revert(snapshotId, signal)` 恢复编辑前的原文，若文件在编辑后又被修改则以 `[E_FILE_CHANGED]` 拒绝。
+编辑经过 `fs/edit-intent` 瀑布与所挂载的沙箱策略，因此观察守卫与沙箱拒绝的作用方式与原生编辑工具相同。`.py` 内容通过 `python3 -I` 做语法检查，`.json` 在进程内检查；诊断结果随同一次结果返回，无法运行的检查不报告任何内容，而不会使编辑失败。每次有变化的编辑都会在 `ctx.hashlineSnapshots` 中记录快照，该存储总共保留约 1600 万字符的编辑前文本，超出后淘汰最旧的快照；`revert(snapshotId, signal)` 恢复编辑前的原文，若文件在编辑后又被修改则以 `[E_FILE_CHANGED]` 拒绝。
 
 -----
 
@@ -149,7 +149,8 @@ kind: "package-reference"
 
 - **两字符锚点只有与行号结合才能定位一行** — 若读取时的行与之后同一行号上的另一行发生哈希碰撞，过期的编辑会被放行；带版本保护的写入仍会拒绝同一次调用中读取与写入之间发生的修改。
 - **语法检查只覆盖 Python 与 JSON** — 其他语言不报告诊断。
-- **快照只保存在内存中** — 不会在进程重启或 Session 回放后保留。
+- **快照只保存在内存中** — 不会在进程重启或 Session 回放后保留，且存储超出预算后会淘汰最旧的快照。
+- **先读后改策略** — 挂载 `dsh-fs-observation-policy` 时，直接依据 `pc_search_files` 结果的编辑会被拒绝，直到用 `pc_read_file` 读取该文件；拒绝信息会说明这一点。
 - **操作面向 UTF-8 文本** — 非 UTF-8 的行没有搜索锚点，无法被定位。
 
 <a id="dev-note"></a>

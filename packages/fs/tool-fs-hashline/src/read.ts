@@ -5,7 +5,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { ToolArgsError, defineTool } from '@deepseek-ai/dsh-tools'
-import { formatHashline, lineHash, splitLines } from './hash.ts'
+import { lineHash, splitLines } from './hash.ts'
 import { resolveToolPath, statRegularFile } from './paths.ts'
 
 /** Settings the read tool needs from the plugin config. */
@@ -30,16 +30,19 @@ export interface ReadResult {
   truncated: boolean
 }
 
-function renderRead(value: ReadResult, hashLen: number): string {
-  const rows = formatHashline(value.lines.map(line => line.text), {
-    hashLen,
-    firstLine: value.offset,
-    totalLines: value.totalLines,
-  })
+function renderRead(value: ReadResult): string {
+  // Rows come from the stored anchors, which hash each whole line even when its text was cut.
+  const width = Math.max(2, String(value.totalLines).length)
+  const rows = value.lines
+    .map(line => `${String(line.line).padStart(width)}#${line.anchor.slice(line.anchor.indexOf('#') + 1)}: ${line.text}`)
+    .join('\n')
   if (!value.truncated) return rows
   const next = value.offset + value.lines.length
   return `${rows}\n... truncated; continue with offset=${next}`
 }
+
+/** Marks a line whose text a read cut to fit the output budget; its anchor still hashes the whole line. */
+const LINE_CUT_MARK = ' … (line truncated)'
 
 /**
  * Register `pc_read_file`.
@@ -79,7 +82,7 @@ export function registerReadTool(ctx: Context, config: ReadToolConfig): void {
           truncated: { type: 'boolean', required: true },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: renderRead(value, config.hashLen) }],
+      render: (_args, value) => [{ type: 'text', text: renderRead(value) }],
     },
     async execute(args, exec) {
       const offset = args.offset ?? 1
@@ -102,9 +105,15 @@ export function registerReadTool(ctx: Context, config: ReadToolConfig): void {
         const line = offset + index
         const hash = lineHash(text, config.hashLen)
         const anchor = `${line}#${hash}`
-        used += `${String(line).padStart(width)}#${hash}: ${text}\n`.length
+        const prefix = `${String(line).padStart(width)}#${hash}: `
+        used += prefix.length + text.length + 1
         if (used > config.maxOutputChars) {
           truncated = true
+          // The first line always comes back, its text cut, so a line over budget can still be anchored and edited.
+          if (lines.length === 0) {
+            const room = Math.max(0, config.maxOutputChars - prefix.length - LINE_CUT_MARK.length - 1)
+            lines.push({ line, anchor, text: text.slice(0, room) + LINE_CUT_MARK })
+          }
           break
         }
         lines.push({ line, anchor, text })

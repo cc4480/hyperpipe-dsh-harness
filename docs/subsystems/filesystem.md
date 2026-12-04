@@ -665,9 +665,9 @@ Records the text a `pc_edit_hashline` call replaced and restores it on request.
  * @param before - the file text before the edit.
  * @param afterVersion - the version the edit produced; revert succeeds only while the file is still at it.
  * @param sandboxPolicy - the policy the edit ran under, reused for the revert.
- * @returns the snapshot id.
+ * @returns the snapshot id, or `null` when the text alone exceeds the budget and is not kept.
  */
-record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId
+record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId | null
 
 /**
  * Restore the exact pre-edit text.

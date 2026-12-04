@@ -21,7 +21,7 @@ describe('hash core (v0.3 golden vectors)', () => {
 
   it('round-trips CRLF and a missing trailing newline', () => {
     for (const text of ['a\r\nb\r\n', 'a\nb', '', 'x\n']) expect(joinLines(splitLines(text))).toBe(text)
-    expect(splitLines('a\r\nb\r\n')).toEqual({ lines: ['a', 'b'], eol: '\r\n', trailingNewline: true })
+    expect(splitLines('a\r\nb\r\n')).toEqual({ lines: ['a', 'b'], endings: ['\r\n', '\r\n'], eol: '\r\n', trailingNewline: true })
   })
 
   it('pads to the total line count when formatting a window', () => {

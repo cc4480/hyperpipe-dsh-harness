@@ -93,19 +93,29 @@ export function planHashlineEdits(content: string, edits: readonly HashlineEdit[
     }
   }
   const lines = [...parts.lines]
-  for (const edit of [...parsed].sort((left, right) => right.start - left.start)) {
+  const endings = [...parts.endings]
+  // Apply from the bottom by the position each edit occupies, so an insert after a range end lands after that line.
+  for (const edit of [...parsed].sort((left, right) => occupied(right)[0] - occupied(left)[0])) {
     switch (edit.op) {
-      case 'replace':
+      case 'replace': {
+        const replaced = endings.slice(edit.start - 1, edit.end)
+        const newEndings = edit.lines.map((_, index) => replaced[Math.min(index, replaced.length - 1)] as string)
         lines.splice(edit.start - 1, edit.end - edit.start + 1, ...edit.lines)
+        endings.splice(edit.start - 1, edit.end - edit.start + 1, ...newEndings)
         break
-      case 'insert_after':
+      }
+      case 'insert_after': {
+        const ending = endings[edit.end - 1] as string
         lines.splice(edit.end, 0, ...edit.lines)
+        endings.splice(edit.end, 0, ...edit.lines.map(() => ending))
         break
+      }
       case 'delete':
         lines.splice(edit.start - 1, edit.end - edit.start + 1)
+        endings.splice(edit.start - 1, edit.end - edit.start + 1)
         break
     }
   }
-  const next = joinLines({ ...parts, lines })
+  const next = joinLines({ ...parts, lines, endings })
   return { content: next, changed: next !== content }
 }

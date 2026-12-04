@@ -18,6 +18,7 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { afterEach } from 'vitest'
+import * as FsPolicy from '@deepseek-ai/dsh-fs-observation-policy'
 import * as ToolFsHashline from '@deepseek-ai/dsh-tool-fs-hashline'
 
 const contexts: Context[] = []
@@ -56,6 +57,8 @@ async function registerAgent(ctx: Context, cwd: string): Promise<Agent> {
 /** Options for {@link setup}. */
 export interface SetupOptions {
   sandboxMode?: 'read-only' | 'workspace-write'
+  /** Mount the read-before-edit observation policy. */
+  observationPolicy?: boolean
 }
 
 /** A context with a local or sandboxed filesystem, subprocesses, and the hashline tools over a temp root. */
@@ -77,6 +80,7 @@ export async function setup(config: ToolFsHashline.Config = {}, options: SetupOp
     await ctx.plugin(SandboxPolicy, { mode: options.sandboxMode, workspaceRoot: root })
     await ctx.plugin(SandboxedFileSystem, { cwd: root })
   }
+  if (options.observationPolicy === true) await ctx.plugin(FsPolicy)
   await ctx.plugin(ToolFsHashline, config)
   const owner = await registerAgent(ctx, root)
   function call(name: string, args: unknown, options: { withoutAgent?: boolean } = {}) {

@@ -51,7 +51,7 @@ A filesystem backend, a subprocess runtime for search and syntax checks, then th
 
 - **`pc_read_file`** `{ path, offset?, limit? }` returns `{ path, totalLines, offset, lines: [{ line, anchor, text }], truncated }`. A truncated read names the offset to continue from.
 - **`pc_search_files`** `{ pattern, path?, include? }` takes the native `grep` arguments and returns `{ matches: [{ path, line, anchor, text }], truncated }` with working-directory-relative paths. The anchor hashes the full line, so it equals the read anchor even when `text` is a shortened preview; a line that is not valid UTF-8 has `anchor: null`.
-- **`pc_edit_hashline`** `{ path, edits: [{ op?, pos, end_pos?, lines? }] }` applies `replace` (default), `insert_after` or `delete` and returns `{ path, changed, diagnostics, snapshotId, preview }`. All edits are checked against the original content before any applies, and they apply bottom-up so the original line numbers stay valid. CRLF line endings and a missing final newline are kept.
+- **`pc_edit_hashline`** `{ path, edits: [{ op?, pos, end_pos?, lines? }] }` applies `replace` (default), `insert_after` or `delete` and returns `{ path, changed, diagnostics, snapshotId, preview }`. All edits are checked against the original content before any applies, and they apply bottom-up so the original line numbers stay valid. Each line keeps its own line ending, so CRLF, LF and mixed files stay as they were; new lines take the ending of the line they replace or follow, and a missing final newline stays missing. A line longer than `maxOutputChars` is still returned by `pc_read_file`, its text cut and marked `(line truncated)` while its anchor hashes the whole line.
 
 Paths may be absolute or relative to the working directory.
 
@@ -64,7 +64,7 @@ Error messages start with a tag the model can act on:
 - `[E_FILE_CHANGED]` — the file changed between the read and the write, detected by the version-guarded write; re-read and retry.
 - `[E_NOOP_LOOP]` — `maxNoopEdits` consecutive edits to one file changed nothing; the count resets after a changing edit.
 
-Edits pass through the `fs/edit-intent` waterfall and the mounted sandbox policy, so observation guards and sandbox denials apply as they do for the native editing tools. `.py` content is syntax-checked with `python3 -I` and `.json` in process; diagnostics come back in the same result, and a check that cannot run reports nothing rather than failing the edit. Each changing edit records a snapshot in `ctx.hashlineSnapshots`; `revert(snapshotId, signal)` restores the exact pre-edit text and refuses with `[E_FILE_CHANGED]` when the file changed after the edit.
+Edits pass through the `fs/edit-intent` waterfall and the mounted sandbox policy, so observation guards and sandbox denials apply as they do for the native editing tools. `.py` content is syntax-checked with `python3 -I` and `.json` in process; diagnostics come back in the same result, and a check that cannot run reports nothing rather than failing the edit. Each changing edit records a snapshot in `ctx.hashlineSnapshots`, which keeps about 16 million characters of pre-edit text in all and evicts the oldest past that; `revert(snapshotId, signal)` restores the exact pre-edit text and refuses with `[E_FILE_CHANGED]` when the file changed after the edit.
 
 -----
 
@@ -149,7 +149,8 @@ These limits define when the hashline tools are a poor fit or need operational c
 
 - **Two-character anchors identify a line only together with its number** — a hash collision between the read line and a later different line at the same number would let a stale edit through; the version-guarded write still rejects changes made between the read and the write of one call.
 - **Syntax checks cover Python and JSON only** — other languages report no diagnostics.
-- **Snapshots live in memory** — they do not survive a process restart or Session replay.
+- **Snapshots live in memory** — they do not survive a process restart or Session replay, and the oldest are evicted once the store passes its budget.
+- **Read-before-edit policy** — with `dsh-fs-observation-policy` mounted, an edit straight from `pc_search_files` is refused until the file is read with `pc_read_file`; the refusal says so.
 - **Operations target UTF-8 text** — non-UTF-8 lines get no search anchor and cannot be addressed.
 
 <a id="dev-note"></a>

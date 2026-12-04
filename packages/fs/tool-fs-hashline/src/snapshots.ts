@@ -21,6 +21,9 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
+/** Pre-edit characters kept by default, about 32 MB of UTF-16, before the oldest snapshots are evicted. */
+export const DEFAULT_SNAPSHOT_BUDGET_CHARS = 16_000_000
+
 interface Snapshot {
   target: FsTarget
   before: string
@@ -32,8 +35,13 @@ interface Snapshot {
 export class HashlineSnapshots {
   private readonly snapshots = new Map<SnapshotId, Snapshot>()
   private next = 0
+  private heldChars = 0
 
-  constructor(private readonly ctx: Context) {}
+  /**
+   * @param ctx - the plugin context.
+   * @param budgetChars - pre-edit characters kept in all; the oldest snapshots are evicted past it.
+   */
+  constructor(private readonly ctx: Context, private readonly budgetChars = DEFAULT_SNAPSHOT_BUDGET_CHARS) {}
 
   /**
    * Record the text an edit replaced.
@@ -41,11 +49,19 @@ export class HashlineSnapshots {
    * @param before - the file text before the edit.
    * @param afterVersion - the version the edit produced; revert succeeds only while the file is still at it.
    * @param sandboxPolicy - the policy the edit ran under, reused for the revert.
-   * @returns the snapshot id.
+   * @returns the snapshot id, or `null` when the text alone exceeds the budget and is not kept.
    */
-  record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId {
+  record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId | null {
+    if (before.length > this.budgetChars) return null
     const id = brandString<SnapshotId>(`snap_${++this.next}`)
     this.snapshots.set(id, { target, before, afterVersion, sandboxPolicy })
+    this.heldChars += before.length
+    // Map iteration follows insertion order, so the first entries are the oldest.
+    for (const [oldId, old] of this.snapshots) {
+      if (this.heldChars <= this.budgetChars) break
+      this.snapshots.delete(oldId)
+      this.heldChars -= old.before.length
+    }
     return id
   }
 

@@ -31,7 +31,9 @@ export class HashlineError extends HarnessError {
 export interface SplitLines {
   /** Lines without their terminators. */
   lines: string[]
-  /** `\r\n` when the first line break is CRLF, otherwise `\n`. */
+  /** Each line's own terminator, `''` for a final line without one. */
+  endings: string[]
+  /** The file's dominant terminator, used for lines without one of their own; the first break's style breaks a tie. */
   eol: '\n' | '\r\n'
   /** Whether the content ends with a line terminator. */
   trailingNewline: boolean
@@ -67,13 +69,32 @@ export function lineHash(text: string, hashLen = 2): string {
  * @returns the lines and the ending style to rejoin them.
  */
 export function splitLines(content: string): SplitLines {
-  const firstBreak = content.indexOf('\n')
-  const eol = firstBreak > 0 && content[firstBreak - 1] === '\r' ? '\r\n' : '\n'
-  if (content.length === 0) return { lines: [], eol, trailingNewline: false }
+  if (content.length === 0) return { lines: [], endings: [], eol: '\n', trailingNewline: false }
   const trailingNewline = content.endsWith('\n')
   const body = trailingNewline ? content.slice(0, -1) : content
-  const lines = body.split('\n').map(line => (line.endsWith('\r') ? line.slice(0, -1) : line))
-  return { lines, eol, trailingNewline }
+  const segments = body.split('\n')
+  const lines: string[] = []
+  const endings: string[] = []
+  let crlf = 0
+  for (const [index, raw] of segments.entries()) {
+    if (index === segments.length - 1 && !trailingNewline) {
+      // The final segment has no terminator; a trailing `\r` there is content, as ripgrep reads it.
+      lines.push(raw)
+      endings.push('')
+    } else if (raw.endsWith('\r')) {
+      lines.push(raw.slice(0, -1))
+      endings.push('\r\n')
+      crlf++
+    } else {
+      lines.push(raw)
+      endings.push('\n')
+    }
+  }
+  const lf = endings.filter(ending => ending === '\n').length
+  const firstBreak = content.indexOf('\n')
+  const firstIsCrlf = firstBreak > 0 && content[firstBreak - 1] === '\r'
+  const eol = crlf > lf || (crlf === lf && firstIsCrlf) ? '\r\n' : '\n'
+  return { lines, endings, eol, trailingNewline }
 }
 
 /**
@@ -81,9 +102,16 @@ export function splitLines(content: string): SplitLines {
  * @param parts - the output of {@link splitLines}, possibly with edited lines.
  * @returns the file text.
  */
-export function joinLines(parts: Pick<SplitLines, 'lines' | 'eol' | 'trailingNewline'>): string {
-  if (parts.lines.length === 0) return ''
-  return parts.lines.join(parts.eol) + (parts.trailingNewline ? parts.eol : '')
+export function joinLines(parts: Pick<SplitLines, 'lines' | 'endings' | 'eol' | 'trailingNewline'>): string {
+  const last = parts.lines.length - 1
+  if (last < 0) return ''
+  let out = ''
+  for (const [index, line] of parts.lines.entries()) {
+    const own = parts.endings[index] as string
+    const ending = index < last || parts.trailingNewline ? (own === '' ? parts.eol : own) : ''
+    out += line + ending
+  }
+  return out
 }
 
 /** Options for {@link formatHashline}. */

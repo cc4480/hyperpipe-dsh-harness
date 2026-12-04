@@ -54,6 +54,21 @@ function mapWriteError(error: unknown, policy: SandboxExecutionPolicy | undefine
 }
 
 /**
+ * Give a read-before-edit refusal a remedy the model can act on: anchors from a search do not count as a read.
+ * @param error - what the `fs/edit-intent` waterfall threw.
+ * @param displayPath - the path as the model wrote it.
+ * @returns the error to throw.
+ */
+function mapIntentError(error: unknown, displayPath: string): unknown {
+  if (!(error instanceof FsError) || error.code !== 'FS_NOT_OBSERVED') return error
+  return new FsError(
+    `${error.message}. Call pc_read_file on "${displayPath}", then retry with its anchors; search results do not count as a read.`,
+    'FS_NOT_OBSERVED',
+    { cause: error },
+  )
+}
+
+/**
  * Register `pc_edit_hashline`.
  * @param ctx - the plugin context.
  * @param config - hash length, diagnostics budget, no-op limit and preview size.
@@ -107,7 +122,12 @@ export function registerEditTool(ctx: Context, config: EditToolConfig, snapshots
       if (args.edits.length === 0) throw new ToolArgsError(['edits must contain at least one edit'])
       const sandboxPolicy = resolvePolicy(exec)
       const target = await resolveToolPath(ctx, args.path, exec)
-      const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)
+      let intent
+      try {
+        intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)
+      } catch (error: unknown) {
+        throw mapIntentError(error, target.displayPath)
+      }
       const info = await statRegularFile(ctx, target, exec)
       const before = await ctx.fs.readText(target, exec.signal)
       const plan = planHashlineEdits(before, args.edits, config.hashLen)

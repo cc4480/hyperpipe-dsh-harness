@@ -2366,10 +2366,10 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Records the text a `pc_edit_hashline` call replaced and restores it on request.',
     methods: [
       {
-        signature: 'record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId',
+        signature: 'record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId | null',
         description: 'Record the text an edit replaced.',
         parameters: [{ name: 'target', description: 'the edited file.' }, { name: 'before', description: 'the file text before the edit.' }, { name: 'afterVersion', description: 'the version the edit produced; revert succeeds only while the file is still at it.' }, { name: 'sandboxPolicy', description: 'the policy the edit ran under, reused for the revert.' }],
-        returns: 'the snapshot id.',
+        returns: 'the snapshot id, or `null` when the text alone exceeds the budget and is not kept.',
       },
       {
         signature: 'async revert(id: SnapshotId, signal: AbortSignal): Promise<void>',
