@@ -1,6 +1,7 @@
 packages:
   - "packages/*"
   - "packages/libraries/*"
+  - "apps/*"
   - "docs/"
   - "!templates/**"
 
