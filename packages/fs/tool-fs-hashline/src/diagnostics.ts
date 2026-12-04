@@ -29,7 +29,7 @@ async function pythonDiagnostics(ctx: Context, content: string, options: Diagnos
   const signal = AbortSignal.any([options.signal, AbortSignal.timeout(options.timeoutMs)])
   let output: string
   try {
-    const handle = await ctx.subprocess.spawn({
+    const handle = ctx.subprocess.spawn({
       argv: ['python3', '-I', '-c', PYTHON_CHECK],
       cwd: options.cwd,
       stdio: { stdin: { data: content }, stdout: { maxBytes: 64 * 1024 }, stderr: { maxBytes: 16 * 1024 } },

@@ -33,8 +33,8 @@ function substituteChecker(ctx: Context, script: string, collectStdout = true): 
 
 describe('config and composition', () => {
   it('rejects invalid plugin config', () => {
-    expect(() => ToolFsHashline.apply(new Context(), { hashLen: 9 })).toThrow('hashLen must be an integer from 1 to 8')
-    expect(() => ToolFsHashline.apply(new Context(), { maxOutputChars: 0 })).toThrow('maxOutputChars must be a positive safe integer')
+    expect(() => { ToolFsHashline.apply(new Context(), { hashLen: 9 }) }).toThrow('hashLen must be an integer from 1 to 8')
+    expect(() => { ToolFsHashline.apply(new Context(), { maxOutputChars: 0 }) }).toThrow('maxOutputChars must be a positive safe integer')
   })
 
   it('refuses a confining filesystem without a sandbox policy', async () => {
@@ -147,7 +147,7 @@ describe('quickDiagnostics process edges', () => {
 
   it('reports nothing when the checker cannot start', async () => {
     const { ctx, root } = await setup()
-    vi.spyOn(ctx.subprocess, 'spawn').mockRejectedValueOnce(new Error('python3 not found'))
+    vi.spyOn(ctx.subprocess, 'spawn').mockImplementationOnce(() => { throw new Error('python3 not found') })
     expect(await quickDiagnostics(ctx, 'a.py', 'def f(:', options(root))).toEqual([])
   })
 

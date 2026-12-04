@@ -55,7 +55,7 @@ export function lineHash(text: string, hashLen = 2): string {
   let value = new DataView(digest.buffer, digest.byteOffset, 4).getUint32(0, false)
   let out = ''
   for (let index = 0; index < hashLen; index++) {
-    out += HASH_ALPHABET[value & 0xf]
+    out += HASH_ALPHABET.charAt(value & 0xf)
     value >>>= 4
   }
   return out
