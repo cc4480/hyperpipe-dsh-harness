@@ -1,3 +1,4 @@
+export type { Diagnostic } from "./codemode/diagnostic";
 export {
   loadConfig,
   saveConfig,
@@ -7,3 +8,12 @@ export {
 } from "./config/config";
 export { resolvePaths, type OuiPaths } from "./config/paths";
 export { OUI_NAME } from "./name";
+export { migrate } from "./store/migrations";
+export {
+  createRunStore,
+  type CallRecord,
+  type RunRecord,
+  type RunStatus,
+  type RunStore,
+} from "./store/runs";
+export { openNodeSqlite, type SqlDatabase, type SqlStatement, type SqlValue } from "./store/sql";
