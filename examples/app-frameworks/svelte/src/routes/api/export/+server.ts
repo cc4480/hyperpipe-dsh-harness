@@ -3,16 +3,26 @@ import { explainProgram, extractAttachedData, insightsFromData } from "$lib/serv
 // Standalone HTML data report for the current dashboard: every traced
 // figure with its derivation, the grounded insights, and the checker's
 // correction record — one self-contained file, no external assets.
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Everything below comes from the client's request body, so every value is
+// escaped, whatever type it claims to be.
+const esc = (s: unknown) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 export async function POST({ request }: { request: Request }) {
-  const { messages } = (await request.json()) as {
+  const body = (await request.json().catch(() => null)) as {
     messages?: {
       role?: string;
       parts?: { type?: string; text?: string; data?: Record<string, unknown> }[];
     }[];
-  };
+  } | null;
+  if (!body || (body.messages !== undefined && !Array.isArray(body.messages))) {
+    return new Response("Expected a JSON body with a messages array.", { status: 400 });
+  }
+  const { messages } = body;
   const data = extractAttachedData(messages ?? []);
   if (!data) {
     return new Response("No data found in this conversation.", { status: 400 });
@@ -29,8 +39,8 @@ export async function POST({ request }: { request: Request }) {
   const explained = program ? explainProgram(program, data) : null;
   const entries = explained?.entries ?? [];
   const insights = insightsFromData(data);
-  const corrections = (prov?.corrections as string[] | undefined) ?? [];
-  const race = prov?.race as { a: number; b: number; winner: string } | null | undefined;
+  const corrections: unknown[] = Array.isArray(prov?.corrections) ? prov.corrections : [];
+  const race = prov?.race as { a: unknown; b: unknown; winner: unknown } | null | undefined;
   const now = new Date();
   const fmt = (v: number) =>
     Math.abs(v) >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : String(Math.round(v * 100) / 100);
@@ -38,7 +48,7 @@ export async function POST({ request }: { request: Request }) {
   const rowsHtml = entries
     .map(
       (e) =>
-        `<tr><td>${esc(e.label)}</td><td class="num">${fmt(e.computed)}</td><td class="dim">${esc(e.derivation)}</td></tr>`,
+        `<tr><td>${esc(e.label)}</td><td class="num">${esc(fmt(Number(e.computed)))}</td><td class="dim">${esc(e.derivation)}</td></tr>`,
     )
     .join("\n");
   const insightsHtml = insights.map((s) => `<li>${esc(s)}</li>`).join("\n");
@@ -46,7 +56,7 @@ export async function POST({ request }: { request: Request }) {
     ? `<p>The generator's first draft contained ${corrections.length} figure error${corrections.length === 1 ? "" : "s"} that the checker caught and corrected before delivery:</p><ul>${corrections.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`
     : `<p>Every figure in the delivered dashboard matched the source data on the first pass — no corrections were needed.</p>`;
   const raceHtml = race
-    ? `<p>Delivered draft ${esc(race.winner)} of 2 generated — the checker scored the drafts ${race.a} vs ${race.b} issues and kept the cleaner one.</p>`
+    ? `<p>Delivered draft ${esc(race.winner)} of 2 generated — the checker scored the drafts ${esc(race.a)} vs ${esc(race.b)} issues and kept the cleaner one.</p>`
     : "";
 
   const html = `<!DOCTYPE html>
@@ -77,7 +87,7 @@ export async function POST({ request }: { request: Request }) {
 <main>
   <div class="badge">Verified against source data</div>
   <h1>Dashboard data report</h1>
-  <div class="sub">Generated ${esc(now.toLocaleString("en-US"))} · ${explained?.rows ?? 0} data rows · ${entries.length} figures traced</div>
+  <div class="sub">Generated ${esc(now.toLocaleString("en-US"))} · ${esc(explained?.rows ?? 0)} data rows · ${entries.length} figures traced</div>
 
   <h2>Key figures</h2>
   <div class="card">

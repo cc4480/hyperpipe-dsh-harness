@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export async function GET({ params }: { params: { id: string } }) {
-	if (!/^[a-z0-9]{6,16}$/i.test(params.id)) {
+	// New ids are 24 hex characters; older ones were 6–16 base-36 characters
+	if (!/^[a-z0-9]{6,24}$/i.test(params.id)) {
 		return json({ error: "bad id" }, { status: 400 });
 	}
 	try {
