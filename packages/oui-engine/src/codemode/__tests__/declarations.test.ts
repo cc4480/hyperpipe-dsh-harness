@@ -148,9 +148,17 @@ describe("declarationsFor", () => {
     expect(out).toContain("declare namespace git");
     expect(out).toContain("function probe(");
     expect(out).toContain("function convert(");
-    expect(out).toMatch(/declare function search\(/);
-    expect(out).toMatch(/declare function describe\(/);
-    expect(out).toMatch(/declare const console:/);
+    const flat = squash(out);
+    expect(flat).toContain(
+      "interface SearchHit { path: string; description: string; score: number; }",
+    );
+    expect(flat).toContain("declare function search(query: string, limit?: number): SearchHit[];");
+    expect(flat).toContain(
+      "declare function describe(path: string): { path: string; description: string; declaration: string } | undefined;",
+    );
+    expect(flat).toContain(
+      "declare const console: { log: (...args: unknown[]) => void; info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void; error: (...args: unknown[]) => void; };",
+    );
   });
   it("still declares the globals with no tools", () => {
     const out = declarationsFor([]);

@@ -136,15 +136,20 @@ export function declarationFor(tool: ToolDescriptor): string {
   return `declare namespace ${tool.source} {\n  ${functionDeclaration(tool)}\n}`;
 }
 
-const GLOBALS = `/** Search the available tools by keyword. */
-declare function search(query: string, options?: { limit?: number }): Promise<unknown>;
+const GLOBALS = `interface SearchHit {
+  path: string;
+  description: string;
+  score: number;
+}
+/** Search the available tools by keyword. */
+declare function search(query: string, limit?: number): SearchHit[];
 /** Describe a tool by its path, for example "ffmpeg.convert". */
-declare function describe(path: string): Promise<unknown>;
+declare function describe(path: string): { path: string; description: string; declaration: string } | undefined;
 declare const console: {
-  log(...args: unknown[]): void;
-  info(...args: unknown[]): void;
-  warn(...args: unknown[]): void;
-  error(...args: unknown[]): void;
+  log: (...args: unknown[]) => void;
+  info: (...args: unknown[]) => void;
+  warn: (...args: unknown[]) => void;
+  error: (...args: unknown[]) => void;
 };`;
 
 /** Declarations for every tool, grouped into one namespace per source, plus the sandbox globals. */
