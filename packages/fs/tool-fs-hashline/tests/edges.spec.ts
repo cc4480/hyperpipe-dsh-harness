@@ -7,7 +7,7 @@ import { FsError } from '@deepseek-ai/dsh-fs'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import type { SubprocessHandle } from '@deepseek-ai/dsh-subprocess'
+import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
@@ -21,11 +21,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function fakeHandle(exitCode: number, stdout: string | undefined): SubprocessHandle {
-  return {
-    done: Promise.resolve({ exitCode, signal: null }),
-    collected: stdout === undefined ? {} : { stdout: { readFrom: () => ({ text: stdout, nextOffset: stdout.length, lossy: false }) } },
-  } as SubprocessHandle
+/** Run the checker's spawn with a substituted shell script, optionally leaving stdout uncollected. */
+function substituteChecker(ctx: Context, script: string, collectStdout = true): void {
+  const spawn = ctx.subprocess.spawn.bind(ctx.subprocess)
+  vi.spyOn(ctx.subprocess, 'spawn').mockImplementationOnce((spec: SubprocessSpawnSpec) => spawn({
+    ...spec,
+    argv: ['sh', '-c', script],
+    stdio: collectStdout ? spec.stdio : { ...spec.stdio, stdout: 'pipe' },
+  }))
 }
 
 describe('config and composition', () => {
@@ -150,15 +153,15 @@ describe('quickDiagnostics process edges', () => {
 
   it('reports nothing when the checker exits non-zero or yields no output stream', async () => {
     const { ctx, root } = await setup()
-    vi.spyOn(ctx.subprocess, 'spawn').mockResolvedValueOnce(fakeHandle(1, '1\tbad'))
+    substituteChecker(ctx, 'printf "1\\tbad"; exit 1')
     expect(await quickDiagnostics(ctx, 'a.py', 'x', options(root))).toEqual([])
-    vi.spyOn(ctx.subprocess, 'spawn').mockResolvedValueOnce(fakeHandle(0, undefined))
+    substituteChecker(ctx, 'printf "1\\tbad"', false)
     expect(await quickDiagnostics(ctx, 'a.py', 'x', options(root))).toEqual([])
   })
 
   it('keeps a line number without a message', async () => {
     const { ctx, root } = await setup()
-    vi.spyOn(ctx.subprocess, 'spawn').mockResolvedValueOnce(fakeHandle(0, '3'))
+    substituteChecker(ctx, 'printf 3')
     expect(await quickDiagnostics(ctx, 'a.py', 'x', options(root))).toEqual(['SyntaxError line 3: '])
   })
 })

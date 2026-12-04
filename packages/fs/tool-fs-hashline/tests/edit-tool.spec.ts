@@ -7,7 +7,7 @@ import { lineHash } from '@deepseek-ai/dsh-tool-fs-hashline'
 import type { SnapshotId } from '@deepseek-ai/dsh-tool-fs-hashline'
 import { setup, text } from './fixture.ts'
 
-interface EditValue { path: string; changed: boolean; diagnostics: string[]; snapshotId: string | null; preview: string }
+type EditValue = { path: string; changed: boolean; diagnostics: string[]; snapshotId: string | null; preview: string }
 
 function hasPython(): boolean {
   try {
@@ -59,7 +59,7 @@ describe('pc_edit_hashline', { timeout: 30_000 }, () => {
     const { ctx, root, call } = await setup()
     const file = join(root, 'a.py')
     await writeFile(file, 'x = 1\n')
-    ctx.on('fs/edit-intent', () => ({ version: FsVersion('observed-before-a-later-change') }))
+    ctx.on('fs/edit-intent', async () => ({ version: FsVersion('observed-before-a-later-change') }))
     const result = await call('pc_edit_hashline', { path: file, edits: [{ pos: anchor(1, 'x = 1\n'), lines: ['x = 2'] }] })
     expect(text(result)).toMatch(/\[E_FILE_CHANGED\]/)
     expect(result.error).toMatchObject({ info: { code: 'HASHLINE_FILE_CHANGED' } })

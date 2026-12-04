@@ -5,9 +5,9 @@ import { GREP_MAX_LINE_BYTES, GREP_MAX_MATCHES } from '@deepseek-ai/dsh-tool-fs-
 import { lineHash } from '@deepseek-ai/dsh-tool-fs-hashline'
 import { setup, text } from './fixture.ts'
 
-interface Match { path: string; line: number; anchor: string | null; text: string }
-interface SearchValue { matches: Match[]; truncated: boolean }
-interface ReadValue { lines: { line: number; anchor: string }[] }
+type Match = { path: string; line: number; anchor: string | null; text: string }
+type SearchValue = { matches: Match[]; truncated: boolean }
+type ReadValue = { lines: { line: number; anchor: string }[] }
 
 async function search(call: Awaited<ReturnType<typeof setup>>['call'], args: object): Promise<SearchValue> {
   const result = await call('pc_search_files', args)
