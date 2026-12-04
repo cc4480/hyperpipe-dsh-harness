@@ -115,6 +115,13 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Owns QR invitations, approved pairing requests, Remote browser credentials and the anonymous login document; its Client provides approval controls and an independent Token-link shortcut.',
   },
   {
+    key: 'hashlineSnapshots',
+    pkg: 'tool-fs-hashline',
+    title: 'Hashline rollback snapshots',
+    mode: 'service',
+    note: 'Holds the exact pre-edit text of each changing pc_edit_hashline edit and restores it only while the file still has the post-edit version.',
+  },
+  {
     key: 'actionCards',
     pkg: 'action-cards',
     title: 'Optional action cards',

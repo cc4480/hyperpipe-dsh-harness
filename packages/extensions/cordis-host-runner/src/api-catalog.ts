@@ -2361,6 +2361,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'hashlineSnapshots',
+    summary: 'Records the text a `pc_edit_hashline` call replaced and restores it on request.',
+    description: 'Records the text a `pc_edit_hashline` call replaced and restores it on request.',
+    methods: [
+      {
+        signature: 'record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId',
+        description: 'Record the text an edit replaced.',
+        parameters: [{ name: 'target', description: 'the edited file.' }, { name: 'before', description: 'the file text before the edit.' }, { name: 'afterVersion', description: 'the version the edit produced; revert succeeds only while the file is still at it.' }, { name: 'sandboxPolicy', description: 'the policy the edit ran under, reused for the revert.' }],
+        returns: 'the snapshot id.',
+      },
+      {
+        signature: 'async revert(id: SnapshotId, signal: AbortSignal): Promise<void>',
+        description: 'Restore the exact pre-edit text.',
+        parameters: [{ name: 'id', description: 'a snapshot id from {@link record}.' }, { name: 'signal', description: 'aborts before the write publishes.' }],
+        throws: ['HashlineError `HASHLINE_INVALID_PATCH` for an unknown id, `HASHLINE_FILE_CHANGED` when the file changed after the edit.'],
+      },
+    ],
+  },
+  {
     key: 'headlessStartup',
     summary: 'What the runner row reads from HEADLESS_STARTUP_SERVICE.',
     description: 'What the runner row reads from HEADLESS_STARTUP_SERVICE.',
@@ -11671,6 +11690,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SkillViewOptions',
     declaration: 'export interface SkillViewOptions extends SkillLookupOptions {\n    readonly scope?: ScopeKey | undefined;\n}',
+  },
+  {
+    name: 'SnapshotId',
+    declaration: 'export type SnapshotId = Branded<\'HashlineSnapshotId\'>;',
   },
   {
     name: 'SpeechAutomaticChoice',

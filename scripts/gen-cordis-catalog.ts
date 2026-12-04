@@ -110,6 +110,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   fileUploads: 'attachment.md',
   fileReferences: 'session-reference.md',
   fs: 'filesystem.md',
+  hashlineSnapshots: 'filesystem.md',
   goals: 'goal.md',
   schedule: 'schedule.md',
   im: 'im.md',
@@ -1200,6 +1201,7 @@ export const FOUNDATION_TYPE_NAMES: ReadonlySet<string> = new Set([
 
 /** Project types deliberately documented outside the subsystems catalog. */
 export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
+  SnapshotId: 'hashline rollback snapshot id is owned by packages/fs/tool-fs-hashline/README.md',
   AnyConnectorAccountView: 'generic connector account view is owned by packages/client/ui-connector-account/README.md',
   ConnectorAccountRegistration: 'Plugins page account registration is owned by packages/client/ui-connector-account/README.md',
   ConnectorAccountsView: 'registered account stream item is owned by packages/client/ui-connector-account/README.md',

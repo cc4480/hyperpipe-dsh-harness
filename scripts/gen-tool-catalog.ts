@@ -58,6 +58,7 @@ import * as ToolCordis from '@deepseek-ai/dsh-tool-cordis'
 import * as ToolPresent from '@deepseek-ai/dsh-tool-present'
 import * as ToolDocument from '@deepseek-ai/dsh-tool-document'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
+import * as ToolFsHashline from '@deepseek-ai/dsh-tool-fs-hashline'
 import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
 import * as ToolStrReplaceEditor from '@deepseek-ai/dsh-tool-str-replace-editor'
 import TerminalSessionService from '@deepseek-ai/dsh-terminal'
@@ -470,6 +471,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'The read-before-write/edit policy is added by `@deepseek-ai/dsh-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); the shipped compositions leave its row disabled, so mutations are unconditional unless a deployment enables it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. `apply_patch` registers when `applyPatch` resolves to true; unset, it follows `edit`, so every shipped composition that keeps `edit` offers it, including the Web `standard`, `ptc`, and `cordis` presets.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-fs-hashline',
+    dir: 'tool-fs-hashline',
+    source: 'packages/fs/tool-fs-hashline/src/index.ts',
+    requires: ['ctx.workingDirectory', 'ctx.tools', 'ctx.fs', 'ctx.subprocess'],
+    writes: ['tool/call', 'fs/edit-intent for edits', 'fs/observed after read presence/absence or successful edit', 'tool/result'],
+    async mount(ctx) {
+      // Search and the edit syntax check spawn through ctx.subprocess; registration never spawns.
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ToolFsHashline)
+    },
+    note:
+      'HyperPipe LINE#HASH tools: anchored read, ripgrep search with anchors, and anchored edit with stale-anchor rejection, inline syntax diagnostics and rollback snapshots.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-fs-search',

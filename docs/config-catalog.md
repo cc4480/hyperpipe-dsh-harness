@@ -5325,6 +5325,31 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-fs -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-fs-hashline -->
+<a id="deepseek-aidsh-tool-fs-hashline"></a>
+
+## `@deepseek-ai/dsh-tool-fs-hashline`
+
+- `inject`: `tools` · `fs` · `subprocess` · `workingDirectory`
+- `source`: [`packages/fs/tool-fs-hashline/src/index.ts:30`](../packages/fs/tool-fs-hashline/src/index.ts)
+
+```ts config-catalog
+/** Configuration for the hashline tools. */
+export interface Config {
+  /** Anchor hash characters, 1 to 8 (default 2, matching v0.3). */
+  hashLen?: number
+  /** Maximum rendered characters `pc_read_file` returns before truncating by whole lines (default 16000). */
+  maxOutputChars?: number
+  /** Budget for the inline syntax check after an edit, in ms (default 2000). */
+  diagnosticsTimeoutMs?: number
+  /** Consecutive identical no-op edits to one file that fail with `[E_NOOP_LOOP]` (default 3). */
+  maxNoopEdits?: number
+  /** Characters of the anchored preview returned after an edit (default 1500). */
+  previewChars?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-fs-hashline -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-fs-search -->
 <a id="deepseek-aidsh-tool-fs-search"></a>
 

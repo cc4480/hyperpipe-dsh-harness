@@ -652,6 +652,36 @@ Types: [SandboxExecutionPolicy](sandbox.zh.md)
 
 Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 
+<a id="ctxhashlinesnapshots--hashlinesnapshots"></a>
+
+### `ctx.hashlineSnapshots` — `HashlineSnapshots`
+
+Records the text a `pc_edit_hashline` call replaced and restores it on request.
+
+```ts cordis-catalog
+/**
+ * Record the text an edit replaced.
+ * @param target - the edited file.
+ * @param before - the file text before the edit.
+ * @param afterVersion - the version the edit produced; revert succeeds only while the file is still at it.
+ * @param sandboxPolicy - the policy the edit ran under, reused for the revert.
+ * @returns the snapshot id.
+ */
+record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId
+
+/**
+ * Restore the exact pre-edit text.
+ * @param id - a snapshot id from {@link record}.
+ * @param signal - aborts before the write publishes.
+ * @throws HashlineError `HASHLINE_INVALID_PATCH` for an unknown id, `HASHLINE_FILE_CHANGED` when the file changed after the edit.
+ */
+async revert(id: SnapshotId, signal: AbortSignal): Promise<void>
+```
+
+Types: [SandboxExecutionPolicy](sandbox.zh.md)
+
+Source: [`packages/fs/tool-fs-hashline/src/snapshots.ts`](../../packages/fs/tool-fs-hashline/src/snapshots.ts)
+
 <a id="fs-events"></a>
 
 ### `fs/*` events

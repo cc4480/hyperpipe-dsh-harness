@@ -1,0 +1,76 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/fs/tool-fs-hashline/README.md
+/:
+  en: 3c627524378298ee
+  zh: 11caef3204b74cb6
+/deepseek-ai-dsh-tool-fs-hashline:
+  en: fd3203f8519f3bc3
+  zh: 9ab842f7578cc9e5
+/deepseek-ai-dsh-tool-fs-hashline/summary:
+  en: 86efeb88e9363c1c
+  zh: 75af210429fb2b76
+/deepseek-ai-dsh-tool-fs-hashline/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-tool-fs-hashline/use-this-package:
+  en: 24c71834295bb8a6
+  zh: d891e0ef6905ce2c
+/deepseek-ai-dsh-tool-fs-hashline/use-this-package/minimal-composition:
+  en: 4e7a8cff372a6ffa
+  zh: fbbe46be02b51567
+/deepseek-ai-dsh-tool-fs-hashline/use-this-package/configuration:
+  en: fb8b07ef608c74ae
+  zh: 47153b21e050715f
+/deepseek-ai-dsh-tool-fs-hashline/use-this-package/the-tools:
+  en: d3d3bcea04a12f11
+  zh: 4e784ed09a076ef6
+/deepseek-ai-dsh-tool-fs-hashline/use-this-package/failures-and-recovery:
+  en: 9a1b8fa5ed852ad5
+  zh: d06c18415ed33314
+/deepseek-ai-dsh-tool-fs-hashline/understand-the-implementation:
+  en: 32a36a3fe388e2c1
+  zh: 8155bc21ed129594
+/deepseek-ai-dsh-tool-fs-hashline/understand-the-implementation/design-concept:
+  en: 2b8a1c5e54ca5635
+  zh: e5ec38939c7a9e54
+/deepseek-ai-dsh-tool-fs-hashline/understand-the-implementation/source-map:
+  en: e6a292490feae0a6
+  zh: 066489efaf71726d
+/deepseek-ai-dsh-tool-fs-hashline/further-exploration:
+  en: 4c3f09e8cd7f3cff
+  zh: 19f2a01827fbf551
+/deepseek-ai-dsh-tool-fs-hashline/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-tool-fs-hashline/model-experience/tool-schema:
+  en: e4c7376d4f29dbd5
+  zh: 6b7a9eaf69c9ea53
+/deepseek-ai-dsh-tool-fs-hashline/model-experience/tool-schema/what-the-model-sees:
+  en: 8c8ac1bac2edbdc6
+  zh: 64ada3e1496ded03
+/deepseek-ai-dsh-tool-fs-hashline/model-experience/tool-schema/token-effect:
+  en: 533c3052c196e4c1
+  zh: 7018900029b88485
+/deepseek-ai-dsh-tool-fs-hashline/model-experience/tool-schema/kv-cache-effect:
+  en: cfd3104eeb21d282
+  zh: 68bf24defa23d96e
+/deepseek-ai-dsh-tool-fs-hashline/model-experience/tool-results:
+  en: beaabb79f229692a
+  zh: 8573891441963be4
+/deepseek-ai-dsh-tool-fs-hashline/model-experience/tool-results/what-the-model-sees:
+  en: 7263dd225abe83a2
+  zh: 53ae9057ed0457f0
+/deepseek-ai-dsh-tool-fs-hashline/model-experience/tool-results/token-effect:
+  en: 238301444f38b883
+  zh: 3691edaa9ff462c2
+/deepseek-ai-dsh-tool-fs-hashline/model-experience/tool-results/kv-cache-effect:
+  en: ba6a48888c3361e5
+  zh: b36eb65ffc5e1094
+/deepseek-ai-dsh-tool-fs-hashline/known-limitations-and-deferred-work:
+  en: 07bfdb85ece5b48d
+  zh: fbcb1659ded1897d
+/deepseek-ai-dsh-tool-fs-hashline/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 6c5f9788c6536776
