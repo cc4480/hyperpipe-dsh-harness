@@ -8,6 +8,17 @@ export {
 } from "./config/config";
 export { resolvePaths, type OuiPaths } from "./config/paths";
 export { OUI_NAME } from "./name";
+export {
+  importEngagements,
+  type Engagement,
+  type ScopeCall,
+  type ScopeDecision,
+  type ScopeGate,
+  type ScopeKind,
+} from "./scope/engagements";
+export { createScopeGate } from "./scope/gate";
+export { matchTarget } from "./scope/match";
+export { NETWORK_BINARIES, READ_DEFAULTS, TARGETED_DEFAULTS } from "./scope/targeted-defaults";
 export { migrate } from "./store/migrations";
 export {
   createRunStore,
