@@ -85,4 +85,21 @@ describe("ulid", () => {
     expect(ulid(1000)).toHaveLength(26);
     expect(ulid(1000) < ulid(2000)).toBe(true);
   });
+
+  it("sorts after earlier ids when the clock goes backwards", () => {
+    const a = ulid(5000);
+    const b = ulid(4000);
+    expect(b > a).toBe(true);
+  });
+
+  it("is strictly increasing for repeated calls with the same now", () => {
+    const ids = [ulid(7000), ulid(7000), ulid(7000)];
+    expect(ids[1]! > ids[0]!).toBe(true);
+    expect(ids[2]! > ids[1]!).toBe(true);
+  });
+
+  it("stays strictly increasing after a backwards step then a same-ms call", () => {
+    const ids = [ulid(9000), ulid(8000), ulid(8000), ulid(9000)];
+    for (let i = 1; i < ids.length; i++) expect(ids[i]! > ids[i - 1]!).toBe(true);
+  });
 });

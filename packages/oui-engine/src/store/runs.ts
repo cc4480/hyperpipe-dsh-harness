@@ -32,6 +32,7 @@ export interface RunStore {
   addCall(call: CallRecord): void;
   finish(id: string, outcome: Omit<RunRecord, "id" | "startedAt" | "code">): void;
   get(id: string): (RunRecord & { calls: CallRecord[] }) | undefined;
+  /** Newest first. `before` is an exclusive id cursor: only runs whose id sorts below it are returned; pass the last id of the previous page. */
   list(limit: number, before?: string): RunRecord[];
 }
 

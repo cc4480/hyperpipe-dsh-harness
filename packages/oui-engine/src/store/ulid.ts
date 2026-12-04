@@ -21,17 +21,18 @@ function increment(digits: number[]): number[] {
   return freshRandom();
 }
 
-/** 26-character time-sortable id: 10 chars of ms timestamp, 16 of randomness. Monotonic within a ms. */
+/** 26-character time-sortable id: 10 chars of ms timestamp, 16 of randomness. Monotonic: never sorts before an id already issued, even if `now` goes backwards. */
 export function ulid(now: number = Date.now()): string {
+  const stamp = Math.max(now, lastTime);
   let random: number[];
-  if (now === lastTime) {
+  if (stamp === lastTime) {
     random = increment(lastRandom);
   } else {
     random = freshRandom();
   }
-  lastTime = now;
+  lastTime = stamp;
   lastRandom = random;
-  let t = now;
+  let t = stamp;
   let time = "";
   for (let i = 0; i < 10; i++) {
     time = ALPHABET[t % 32]! + time;
