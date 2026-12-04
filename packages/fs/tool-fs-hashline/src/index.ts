@@ -6,6 +6,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { registerReadTool } from './read.ts'
+import { registerSearchTool } from './search.ts'
 
 export { HASH_ALPHABET, HashlineError, formatHashline, joinLines, lineHash, parseAnchor, splitLines } from './hash.ts'
 export type { FormatHashlineOptions, HashlineErrorCode, SplitLines } from './hash.ts'
@@ -14,6 +15,8 @@ export type { HashlineEdit, HashlinePlan } from './edit.ts'
 export { resolveToolPath, statRegularFile } from './paths.ts'
 export { registerReadTool } from './read.ts'
 export type { AnchoredLine, ReadResult, ReadToolConfig } from './read.ts'
+export { registerSearchTool } from './search.ts'
+export type { SearchMatch, SearchResult } from './search.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-fs-hashline'
@@ -74,4 +77,5 @@ function resolveConfig(config: Config): ResolvedConfig {
 export function apply(ctx: Context, config: Config): void {
   const resolved = resolveConfig(config)
   registerReadTool(ctx, resolved)
+  registerSearchTool(ctx, resolved)
 }
