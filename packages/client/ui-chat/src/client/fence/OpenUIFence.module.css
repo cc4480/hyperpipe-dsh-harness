@@ -1,0 +1,65 @@
+/*
+ * Dark theme for the embedded OpenUI renderer. The bundle ships light-theme
+ * custom properties; these overrides align the dashboard with the harness
+ * surface without touching any harness token.
+ */
+.openuiFence {
+	--openui-background: #0b0b0f;
+	--openui-foreground: #131318;
+	--openui-popover-background: #16161c;
+	--openui-inverted-background: #f4f4f5;
+	--openui-sunk-light: rgb(255 255 255 / 0.02);
+	--openui-sunk: rgb(255 255 255 / 0.04);
+	--openui-sunk-deep: rgb(255 255 255 / 0.07);
+	--openui-elevated-light: rgb(255 255 255 / 0.035);
+	--openui-elevated: rgb(255 255 255 / 0.05);
+	--openui-elevated-strong: rgb(255 255 255 / 0.09);
+	--openui-elevated-intense: rgb(255 255 255 / 0.16);
+	--openui-highlight-subtle: rgb(255 255 255 / 0.02);
+	--openui-highlight: rgb(255 255 255 / 0.04);
+	--openui-highlight-strong: rgb(255 255 255 / 0.07);
+	--openui-highlight-intense: rgb(255 255 255 / 0.14);
+	--openui-overlay: rgb(0 0 0 / 0.55);
+
+	--openui-text-neutral-primary: #f4f4f5;
+	--openui-text-neutral-secondary: rgb(244 244 245 / 0.66);
+	--openui-text-neutral-tertiary: rgb(244 244 245 / 0.4);
+	--openui-text-neutral-link: #c4b5fd;
+	--openui-text-brand: #a78bfa;
+	--openui-text-success-primary: #34d399;
+	--openui-text-alert-primary: #fbbf24;
+	--openui-text-danger-primary: #fb7185;
+	--openui-text-danger-secondary: #fda4af;
+	--openui-text-danger-tertiary: #fecdd3;
+	--openui-text-info-primary: #7dd3fc;
+	--openui-text-pink-primary: #f9a8d4;
+	--openui-text-purple-primary: #d8b4fe;
+
+	--openui-border-default: rgb(255 255 255 / 0.08);
+	--openui-border-interactive: rgb(255 255 255 / 0.14);
+	--openui-border-interactive-emphasis: rgb(255 255 255 / 0.26);
+	--openui-border-interactive-selected: #e4e4e7;
+	--openui-border-accent: rgb(139 92 246 / 0.32);
+	--openui-border-accent-emphasis: rgb(139 92 246 / 0.6);
+	--openui-border-success: rgb(52 211 153 / 0.28);
+	--openui-border-alert: rgb(251 191 36 / 0.28);
+	--openui-border-danger: rgb(251 113 133 / 0.28);
+
+	--openui-interactive-accent-default: #8b5cf6;
+	--openui-interactive-accent-hover: #7c3aed;
+	--openui-interactive-accent-pressed: #6d28d9;
+	--openui-interactive-accent-disabled: rgb(139 92 246 / 0.4);
+
+	--openui-chat-user-response-bg: rgb(255 255 255 / 0.06);
+	--openui-chat-user-response-text: #f4f4f5;
+
+	/* The dashboard fills the chat column and keeps its own radius. */
+	display: block;
+	width: 100%;
+	min-width: 0;
+	border-radius: var(--openui-radius-2xl, 14px);
+	background: var(--openui-background);
+	color: var(--openui-text-neutral-primary);
+	overflow: hidden;
+	color-scheme: dark;
+}
