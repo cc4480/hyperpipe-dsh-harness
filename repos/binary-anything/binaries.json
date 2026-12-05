@@ -1,27 +1,331 @@
 {
   "note": "Whitelist for binary-anything. Edit, then restart the upstream. command[0] may be ${NODE}.",
   "binaries": [
-    {"name": "jq", "command": ["/usr/bin/jq"], "description": "JSON query and transform", "tags": ["json", "transform"], "help": ["--help"]},
-    {"name": "zstd", "command": ["/usr/bin/zstd"], "description": "Zstandard compression and decompression", "tags": ["compression"], "help": ["--help"]},
-    {"name": "jadx", "command": ["/usr/bin/jadx"], "description": "Decompile Android APK/DEX/JAR to Java sources", "tags": ["android", "decompile"], "help": ["--help"]},
-    {"name": "ffprobe", "command": ["/usr/bin/ffprobe"], "description": "Inspect media streams, codecs, duration as JSON", "tags": ["media", "inspect"], "help": ["-h"]},
-    {"name": "ffmpeg", "command": ["/usr/bin/ffmpeg"], "description": "Convert/transcode audio and video", "tags": ["media", "convert"], "help": ["-h"]},
-    {"name": "yt-dlp", "command": ["/usr/bin/yt-dlp"], "description": "Download video/audio from supported sites", "tags": ["media", "download"], "help": ["--help"]},
-    {"name": "soffice", "command": ["/usr/bin/soffice"], "description": "LibreOffice headless document conversion", "tags": ["documents", "convert"], "help": ["--help"]},
-    {"name": "convert", "command": ["/usr/bin/convert"], "description": "ImageMagick image convert/resize", "tags": ["image", "convert"], "help": ["-help"]},
-    {"name": "nmap", "command": ["/usr/bin/nmap"], "description": "Network port and service scanner (lab targets only)", "tags": ["network", "scan"], "help": ["--help"]},
-    {"name": "nuclei", "command": ["/home/celos/tools/nuclei"], "description": "Template-based vulnerability scanner", "tags": ["network", "scan"], "help": ["-h"]},
-    {"name": "sqlmap", "command": ["/usr/bin/sqlmap"], "description": "SQL injection probe (lab targets only)", "tags": ["network", "scan"], "help": ["-h"]},
-    {"name": "nikto", "command": ["/usr/bin/nikto"], "description": "Web server misconfiguration scanner (lab targets only)", "tags": ["web", "scan"], "help": ["-Help"]},
-    {"name": "gobuster", "command": ["/usr/bin/gobuster"], "description": "Directory/DNS enumeration", "tags": ["web", "enum"], "help": ["--help"]},
-    {"name": "ffuf", "command": ["/usr/bin/ffuf"], "description": "Fast web fuzzer", "tags": ["web", "fuzz"], "help": ["-h"]},
-    {"name": "whatweb", "command": ["/usr/bin/whatweb"], "description": "Web technology fingerprinting", "tags": ["web", "fingerprint"], "help": ["--help"]},
-    {"name": "gh", "command": ["/home/celos/parrot-ai/tools/gh-2.104.0/bin/gh"], "description": "GitHub CLI", "tags": ["git", "github"], "help": ["--help"]},
-    {"name": "skarn", "command": ["/home/celos/super-anything/.dsh-standalone/home/capabilities/skarn/skarn"], "description": "Sandboxed shell + token compression", "tags": ["shell", "sandbox"], "help": ["--help"]},
-    {"name": "craft-anything", "command": ["/home/celos/super-anything/.dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli"], "description": "Clean-room analysis and rebuild engine (CLI)", "tags": ["analysis", "rebuild", "reverse"], "help": ["--help"]},
-    {"name": "rust-anything", "command": ["/home/celos/super-anything/.dsh-standalone/home/capabilities/rust-anything/rust-anything"], "description": "Port codebases to Rust, replay-verified", "tags": ["rust", "migration"], "help": ["--help"]},
-    {"name": "parse-anything", "command": ["/home/celos/tools/parse-venv/bin/parse-anything"], "description": "Deterministic document extraction (PDF/DOCX/PPTX/HTML/images)", "tags": ["documents", "extract"], "help": ["--help"]},
-    {"name": "rea", "command": ["${NODE}", "/home/celos/super-anything/.dsh-standalone/home/capabilities/rea/scripts/rea.mjs"], "description": "Reverse-engineering CLI/MCP (binaries, apps, firmware)", "tags": ["reverse", "binary"], "help": ["--help"]},
-    {"name": "rea-android", "command": ["${NODE}", "/home/celos/super-anything/.dsh-standalone/home/capabilities/rea-android/scripts/rea.mjs"], "description": "Android reverse-engineering CLI (APK, ADB, Frida)", "tags": ["android", "reverse"], "help": ["--help"]}
+    {
+      "name": "jq",
+      "command": [
+        "/usr/bin/jq"
+      ],
+      "description": "JSON query and transform",
+      "tags": [
+        "json",
+        "transform"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "zstd",
+      "command": [
+        "/usr/bin/zstd"
+      ],
+      "description": "Zstandard compression and decompression",
+      "tags": [
+        "compression"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "jadx",
+      "command": [
+        "/usr/bin/jadx"
+      ],
+      "description": "Decompile Android APK/DEX/JAR to Java sources",
+      "tags": [
+        "android",
+        "decompile"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "ffprobe",
+      "command": [
+        "/usr/bin/ffprobe"
+      ],
+      "description": "Inspect media streams, codecs, duration as JSON",
+      "tags": [
+        "media",
+        "inspect"
+      ],
+      "help": [
+        "-h"
+      ]
+    },
+    {
+      "name": "ffmpeg",
+      "command": [
+        "/usr/bin/ffmpeg"
+      ],
+      "description": "Convert/transcode audio and video",
+      "tags": [
+        "media",
+        "convert"
+      ],
+      "help": [
+        "-h"
+      ]
+    },
+    {
+      "name": "yt-dlp",
+      "command": [
+        "/usr/bin/yt-dlp"
+      ],
+      "description": "Download video/audio from supported sites",
+      "tags": [
+        "media",
+        "download"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "soffice",
+      "command": [
+        "/usr/bin/soffice"
+      ],
+      "description": "LibreOffice headless document conversion",
+      "tags": [
+        "documents",
+        "convert"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "convert",
+      "command": [
+        "/usr/bin/convert"
+      ],
+      "description": "ImageMagick image convert/resize",
+      "tags": [
+        "image",
+        "convert"
+      ],
+      "help": [
+        "-help"
+      ]
+    },
+    {
+      "name": "nmap",
+      "command": [
+        "/usr/bin/nmap"
+      ],
+      "description": "Network port and service scanner (lab targets only)",
+      "tags": [
+        "network",
+        "scan"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "nuclei",
+      "command": [
+        "/home/celos/tools/nuclei"
+      ],
+      "description": "Template-based vulnerability scanner",
+      "tags": [
+        "network",
+        "scan"
+      ],
+      "help": [
+        "-h"
+      ]
+    },
+    {
+      "name": "sqlmap",
+      "command": [
+        "/usr/bin/sqlmap"
+      ],
+      "description": "SQL injection probe (lab targets only)",
+      "tags": [
+        "network",
+        "scan"
+      ],
+      "help": [
+        "-h"
+      ]
+    },
+    {
+      "name": "nikto",
+      "command": [
+        "/usr/bin/nikto"
+      ],
+      "description": "Web server misconfiguration scanner (lab targets only)",
+      "tags": [
+        "web",
+        "scan"
+      ],
+      "help": [
+        "-Help"
+      ]
+    },
+    {
+      "name": "gobuster",
+      "command": [
+        "/usr/bin/gobuster"
+      ],
+      "description": "Directory/DNS enumeration",
+      "tags": [
+        "web",
+        "enum"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "ffuf",
+      "command": [
+        "/usr/bin/ffuf"
+      ],
+      "description": "Fast web fuzzer",
+      "tags": [
+        "web",
+        "fuzz"
+      ],
+      "help": [
+        "-h"
+      ]
+    },
+    {
+      "name": "whatweb",
+      "command": [
+        "/usr/bin/whatweb"
+      ],
+      "description": "Web technology fingerprinting",
+      "tags": [
+        "web",
+        "fingerprint"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "gh",
+      "command": [
+        "/home/celos/parrot-ai/tools/gh-2.104.0/bin/gh"
+      ],
+      "description": "GitHub CLI",
+      "tags": [
+        "git",
+        "github"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "skarn",
+      "command": [
+        "/home/celos/super-anything/.dsh-standalone/home/capabilities/skarn/skarn"
+      ],
+      "description": "Sandboxed shell + token compression",
+      "tags": [
+        "shell",
+        "sandbox"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "craft-anything",
+      "command": [
+        "/home/celos/super-anything/.dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli"
+      ],
+      "description": "Clean-room analysis and rebuild engine (CLI)",
+      "tags": [
+        "analysis",
+        "rebuild",
+        "reverse"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "rust-anything",
+      "command": [
+        "/home/celos/super-anything/.dsh-standalone/home/capabilities/rust-anything/rust-anything"
+      ],
+      "description": "Port codebases to Rust, replay-verified",
+      "tags": [
+        "rust",
+        "migration"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "parse-anything",
+      "command": [
+        "/home/celos/tools/parse-venv/bin/parse-anything"
+      ],
+      "description": "Deterministic document extraction (PDF/DOCX/PPTX/HTML/images)",
+      "tags": [
+        "documents",
+        "extract"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "rea",
+      "command": [
+        "${NODE}",
+        "/home/celos/super-anything/.dsh-standalone/home/capabilities/rea/scripts/rea.mjs"
+      ],
+      "description": "Reverse-engineering CLI/MCP (binaries, apps, firmware)",
+      "tags": [
+        "reverse",
+        "binary"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "rea-android",
+      "command": [
+        "${NODE}",
+        "/home/celos/super-anything/.dsh-standalone/home/capabilities/rea-android/scripts/rea.mjs"
+      ],
+      "description": "Android reverse-engineering CLI (APK, ADB, Frida)",
+      "tags": [
+        "android",
+        "reverse"
+      ],
+      "help": [
+        "--help"
+      ]
+    },
+    {
+      "name": "anthropic-api",
+      "command": [
+        "${NODE}",
+        "/home/celos/tools/anthropic-api.mjs"
+      ],
+      "description": "Call Anthropic Messages API (reads ANTHROPIC_API_KEY from env)",
+      "tags": [
+        "api",
+        "anthropic",
+        "llm"
+      ],
+      "help": [
+        "--help"
+      ]
+    }
   ]
 }

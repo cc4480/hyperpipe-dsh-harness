@@ -60,6 +60,10 @@ from browser_cdp import _DEEP
 CDP_HOST = "127.0.0.1"
 DEFAULT_DEBUG_PORT = 9333
 
+# Platform shim hook: launch flags a provider must add (e.g. --headless=new
+# when the bridge has no DISPLAY). Empty by default so Windows is unchanged.
+EXTRA_FLAGS = ()
+
 
 class CDPError(Exception):
     pass
@@ -550,6 +554,7 @@ def launch(profile_dir="", debug_port=0, start_url="", timeout_s=20):
          "--remote-allow-origins=*",
          "--no-first-run", "--no-default-browser-check",
          "--hide-crash-restore-bubble",
+         *EXTRA_FLAGS,
          start_url or "about:blank"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     deadline = time.time() + timeout_s

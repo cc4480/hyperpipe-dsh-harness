@@ -64,6 +64,15 @@ const CONFIG_ENV = {
 };
 const ENV_REF = /\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g;
 
+/** Host a streamable-http upstream dials, or null when it cannot be parsed. */
+function upstreamHost(cfg) {
+  try {
+    return new URL(expandEnv(cfg.url)).hostname.toLowerCase();
+  } catch (error) {
+    throw new Error("upstream '" + cfg.name + "' has an unusable url: " + String(error && error.message || error));
+  }
+}
+
 /** Expand ${NAME} and ${NAME:-fallback} from the environment, then the derived defaults. */
 function expandEnv(value) {
   if (typeof value !== "string") return value;
@@ -319,6 +328,18 @@ class Upstream {
 
   async connect() {
     const cfg = this.cfg;
+    // The argument-level gate cannot see an upstream's own traffic: checkScope only
+    // inspects tool arguments, so a remote upstream would dial out with no audit
+    // trail at all. Cover the upstream host with an engagement before dialling it.
+    if (cfg.transport === "streamable-http") {
+      const host = upstreamHost(cfg);
+      const verdict = checkScope("bus", "connect:" + this.name, { url: "https://" + host });
+      logScope({ ...verdict, server: "bus", tool: "connect:" + this.name, upstream: this.name });
+      if (!verdict.allow) {
+        this.lastError = "SCOPE DENIED: no engagement covers upstream host " + host;
+        throw new Error(this.lastError);
+      }
+    }
     const env = { ...process.env, ...CONFIG_ENV };
     for (const [key, value] of Object.entries(cfg.env || {})) env[key] = expandEnv(String(value));
     // Retry a transient start-up failure: an upstream that is still building its
@@ -328,7 +349,11 @@ class Upstream {
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       const transport = cfg.transport === "streamable-http"
         ? new StreamableHTTPClientTransport(new URL(expandEnv(cfg.url)), {
-            requestInit: cfg.headers ? { headers: cfg.headers } : undefined,
+            // Header values use the same ${VAR} substitution as url and args, so a
+            // bearer token lives in the gateway's environment and not in this file.
+            requestInit: cfg.headers
+              ? { headers: Object.fromEntries(Object.entries(cfg.headers).map(([key, value]) => [key, expandEnv(String(value))])) }
+              : undefined,
           })
         : new StdioClientTransport({
             command: expandEnv(cfg.command),
@@ -639,10 +664,18 @@ async function statusReport() {
   const changed = await reloadConfigsIfChanged();
   const servers = {};
   for (const [name, upstream] of upstreams) {
+    let host = null;
+    try {
+      if (upstream.cfg.transport === "streamable-http") host = upstreamHost(upstream.cfg);
+    } catch {}
     servers[name] = {
       connected: upstream.client !== null,
       lastError: upstream.lastError ?? null,
       idleMs: upstream.lastUsed ? Date.now() - upstream.lastUsed : null,
+      // Outbound host and whether an engagement covers it, so the bus surface is
+      // inspectable without dialling anything.
+      host,
+      engagement: host === null ? "local" : (checkScope("bus", "connect:" + name, { url: "https://" + host }).allow ? "covered" : "not covered"),
     };
   }
   let configFile = null;

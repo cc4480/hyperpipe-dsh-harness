@@ -25,9 +25,9 @@ const TARGETED = {
   webcrawl: {
     web_read: ['url'], web_map: ['url'], web_crawl: ['url'], web_extract: ['url'], web_parse: ['url'],
   },
-  'api-anything': {
-    call_operation: ['url', 'target', 'site'], call_batch: ['url', 'target', 'site'],
-  },
+  // api-anything's call_operation/call_batch are reads whose target is a catalog KEY
+  // (a site name such as "blender"), not a host. classify() resolves the key to the
+  // host its spec really calls, so an engagement still decides, per host.
 }
 
 /** server -> tool -> query argument names (search/fetch without a specific target). */
@@ -37,6 +37,33 @@ const READ = {
   'api-anything': { find_sites: ['query'], list_sites: [] },
   alterego: { browser_navigate: ['url'], browser_snapshot: ['url_contains'] },
 }
+
+/** Where installed api-anything site specs live: the caller's home, then the bundled capability. */
+const SITE_DIRS = [
+  process.env.API_ANYTHING_HOME ? join(process.env.API_ANYTHING_HOME, 'sites') : null,
+  '/home/celos/super-anything/.api-anything/sites',
+  '/home/celos/super-anything/.dsh-standalone/home/capabilities/api-anything/sites',
+].filter(Boolean)
+
+/** A site name is a catalog key; its spec's own URL gives the host the call really reaches. */
+function resolveSiteHost(site) {
+  const name = String(site || '').trim()
+  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(name)) return null
+  for (const dir of SITE_DIRS) {
+    const file = join(dir, name + '.json')
+    if (!existsSync(file)) continue
+    try {
+      const spec = JSON.parse(readFileSync(file, 'utf8'))
+      const op = spec?.operations?.[0]
+      const url = spec?.baseUrl || op?.request?.url || op?.trigger?.url
+      const host = url ? hostOf(url) : null
+      if (host) return host
+    } catch {}
+  }
+  return null
+}
+
+const SITE_READ_TOOLS = new Set(['call_operation', 'call_batch'])
 
 const LOCAL_HOSTS = /^(localhost|127(?:\.\d{1,3}){3}|\[?::1\]?|0\.0\.0\.0)$/i
 const URL_RE = /https?:\/\/([^/\s"']+)/gi
@@ -91,6 +118,12 @@ function targetsFromStrings(values) {
 }
 
 export function classify(server, tool, args = {}) {
+  if (server === 'api-anything' && SITE_READ_TOOLS.has(tool)) {
+    const host = resolveSiteHost(args?.site)
+    if (host) return { kind: 'read', targets: [host], note: 'api-anything site ' + String(args.site) }
+    // An unresolvable key fails closed, exactly as a targeted tool with no host does.
+    return { kind: 'targeted', targets: [], note: 'api-anything site not resolvable: ' + String(args?.site) }
+  }
   const targeted = TARGETED[server]?.[tool]
   if (targeted) return { kind: 'targeted', targets: targetsFromArgs(args, targeted) }
 

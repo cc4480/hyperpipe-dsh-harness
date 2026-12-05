@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-01T05:56:33.134Z",
+  "generatedAt": "2026-12-05T00:06:47.973Z",
   "totals": {
-    "entries": 650,
-    "unique": 531,
+    "entries": 656,
+    "unique": 534,
     "apps": 16
   },
   "apps": {
@@ -1492,7 +1492,7 @@
         "read_tool_docs",
         "execute"
       ],
-      "unique_count": 3
+      "unique_count": 1
     },
     "superagent": {
       "upstream": "superagent",
