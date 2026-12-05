@@ -98,3 +98,19 @@
   disabled: true
 - id: user-questions
   disabled: true
+
+# --- 2026-12-05: close the SDK-session surface to search + execute ---
+# SDK sessions (via dsh-sdk-app) also offer tools from providers this list
+# never disabled: schedule_* (tool-schedule), cordis_inspect (tool-cordis),
+# present (tool-present). None is needed by the OpenUI lane, so they are
+# disabled here. tool-fs-hashline is DELIBERATELY left enabled: its
+# pc_read_file is how sessions read the OpenUI schema file
+# (openui-library.json); pc_search_files rides along, and pc_edit_hashline
+# is constrained by instruction (the lane's addendum: read-only file use,
+# no edits, no schedules) rather than by provider disable.
+- id: tool-schedule
+  disabled: true
+- id: tool-cordis
+  disabled: true
+- id: tool-present
+  disabled: true
