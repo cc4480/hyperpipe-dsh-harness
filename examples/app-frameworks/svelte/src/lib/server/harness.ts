@@ -110,9 +110,11 @@ interface DeepSeekHarnessLike {
  * generated prompt (see ensureOpenUiWorkspace).
  */
 export const HARNESS_ADDENDUM = [
-  "TOOL USE (CodeMode): you have exactly two tools.",
+  "SCHEMA: the complete component schema is in openui-library.json in this workspace — READ it with pc_read_file BEFORE writing any program. AGENTS.md itself carries only the short rules, not the schema.",
+  "TOOL USE (CodeMode): your catalog tools are exactly two.",
   "- `mcp__parrot__search`: find tools in the 5,333-tool catalog. ALWAYS search first when a task needs a tool — never call a tool from memory, never guess a tool name.",
   "- `mcp__parrot__execute`: run a JavaScript program; inside it call `run(\"<tool>\", argv)` to invoke a catalog tool from the search result. Use it to check live state (listening ports, files, command output) and to gather the real numbers for the dashboard.",
+  "- You may also read files in this workspace (pc_read_file, pc_search_files) — use them for the schema file above and for any workspace file the task needs.",
   "- Never claim a tool ran or invent its output. If a call errors or times out, say so plainly and include the error.",
   "- Your final answer is ONLY the OpenUI Lang program for the dashboard — no prose before or after it. Build the dashboard from the tools' real output; every number in a KPI or table must come from tool output, the user's data, or the user's own message.",
 ].join("\n");
@@ -196,17 +198,49 @@ let writtenPrompt: string | undefined;
  * Write the OpenUI workspace's AGENTS.md (the OpenLang hand-off) when its
  * content changed. Called before a turn so the harness session that starts
  * in this cwd picks up the current library prompt.
+ *
+ * The generated prompt carries the whole component schema as one ~122KB
+ * JSON line, but dsh truncates workspace instructions at 65,536 bytes —
+ * the model then works from a cut-off spec and its programs fail
+ * validation. So the schema line is split out into openui-library.json
+ * (same workspace, read on demand with pc_read_file) and AGENTS.md keeps
+ * a short pointer to it; the result stays well under the budget.
  */
 export async function ensureOpenUiWorkspace(openUiPrompt: string): Promise<void> {
   if (writtenPrompt === openUiPrompt) return;
   const dir = harnessWorkspaceDir();
   await mkdir(dir, { recursive: true });
+  const lines = openUiPrompt.split("\n");
+  const configIdx = lines.findIndex((l) => l.startsWith('{"chatLibrary":'));
+  let agentsMd = openUiPrompt;
+  if (configIdx >= 0) {
+    const configLine = lines[configIdx];
+    const specTarget = join(dir, "openui-library.json");
+    await writeFile(specTarget, configLine, "utf8");
+    let root = "Stack";
+    try {
+      root = JSON.parse(configLine).chatLibrary?.root ?? root;
+    } catch {
+      /* keep the default root */
+    }
+    lines[configIdx] = JSON.stringify({
+      chatLibrary: {
+        root,
+        schemaFile: "openui-library.json",
+        note: "Read openui-library.json in this workspace before writing any program; it is the complete component schema.",
+      },
+    });
+    agentsMd = lines.join("\n");
+    console.log(
+      `[harness] wrote ${specTarget} (${Buffer.byteLength(configLine, "utf8")} bytes)`,
+    );
+  }
   const target = join(dir, "AGENTS.md");
   const existing = await readFile(target, "utf8").catch(() => "");
-  if (existing !== openUiPrompt) {
-    await writeFile(target, openUiPrompt, "utf8");
+  if (existing !== agentsMd) {
+    await writeFile(target, agentsMd, "utf8");
     console.log(
-      `[harness] wrote ${target} (${Buffer.byteLength(openUiPrompt, "utf8")} bytes)`,
+      `[harness] wrote ${target} (${Buffer.byteLength(agentsMd, "utf8")} bytes)`,
     );
   }
   writtenPrompt = openUiPrompt;
