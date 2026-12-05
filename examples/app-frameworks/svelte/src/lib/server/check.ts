@@ -182,14 +182,26 @@ function findCalls(text: string, name: string): Lit[][] {
 	return out;
 }
 
+// Models often write JS-style declarations (const kpis = ...), but the
+// OpenLang parser and the checker's assignment scans only recognize bare
+// assignments (kpis = ...). A `const` declaration is otherwise dropped
+// silently, which reads as "no root" even when the program is complete.
+export function normalizeProgramText(text: string): string {
+	return text.replace(
+		/^(\s*)(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*\s*=)/gm,
+		"$1$2",
+	);
+}
+
 // The model's reply mixes prose with the program. The program region is the
 // largest fenced block when one exists, else everything from the first
 // top-level assignment onward.
 function programRegion(text: string): string {
-	const fences = [...text.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1]);
+	const normalized = normalizeProgramText(text);
+	const fences = [...normalized.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((m) => m[1]);
 	if (fences.length) return fences.sort((a, b) => b.length - a.length)[0];
-	const firstAssign = /^[A-Za-z_$][A-Za-z0-9_$]*\s*=/m.exec(text);
-	return firstAssign ? text.slice(firstAssign.index) : text;
+	const firstAssign = /^[A-Za-z_$][A-Za-z0-9_$]*\s*=/m.exec(normalized);
+	return firstAssign ? normalized.slice(firstAssign.index) : normalized;
 }
 
 // Blank out string contents so prose inside labels is never mistaken for

@@ -21,7 +21,7 @@ import {
   streamText,
   toUIMessageStream,
 } from "ai";
-import { checkProgram, explainProgram, insightsFromData, extractAttachedData, componentDiff } from "$lib/server/check";
+import { checkProgram, explainProgram, insightsFromData, extractAttachedData, componentDiff, normalizeProgramText } from "$lib/server/check";
 import { autofixGeneration, autofixTransform, type AutofixResult } from "$lib/server/autofix";
 import {
   HARNESS_ADDENDUM,
@@ -67,7 +67,7 @@ const parser = createParser(library.toJSONSchema());
 // root element, or one it flags as truncated, goes back for repair.
 function structuralIssues(text: string): string[] {
   try {
-    const result = parser.parse(text);
+    const result = parser.parse(normalizeProgramText(text));
     if (!result.root) {
       return [
         "The program could not be parsed into a valid dashboard \u2014 no root element was produced. Re-emit it as well-formed OpenUI Lang.",
@@ -268,6 +268,10 @@ async function harnessTurn({
     if (!text.trim()) {
       throw new Error("The harness session returned no program text.");
     }
+    // Models write JS-style `const x = ...` declarations; the OpenLang
+    // parser only recognizes bare assignments, so normalize before any
+    // check, repair, autofix, or render step sees the program.
+    text = normalizeProgramText(text);
 
     let issues: string[] = [];
     let firstIssues: string[] = [];
@@ -288,7 +292,7 @@ async function harnessTurn({
           },
         });
         if (repaired.trim()) {
-          text = repaired;
+          text = normalizeProgramText(repaired);
           issues = checkProgram(text, attached, structuralIssues(text));
           console.log(`[harness] after repair: ${issues.length} issue(s) remain`);
         }
