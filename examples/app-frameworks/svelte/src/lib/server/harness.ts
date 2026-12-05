@@ -24,7 +24,18 @@
  * schemas enter the model context. The profile MUST bundle
  * `@deepseek-ai/dsh-sdk-app` (the stdio JSON-RPC server) — without it the
  * SDK child boots but never answers `initialize` and the client times out
- * (measured: >180s; with the bundle present the same profile starts).
+ * (measured: >180s; with the bundle present the same profile starts in
+ * ~1–4s). And it must NOT bundle `@deepseek-ai/dsh-headless`: the
+ * headless bundle's agent runtime cannot resolve the DeepSeek key from the
+ * credentials store, so every turn fails MISSING_CREDENTIAL for provider
+ * route deepseek-official (measured three times, including after the
+ * bundle was repointed from the parrot-ai tree's alpha.2 to the hyperpipe
+ * tree's alpha.3 — same failure). With headless removed from the bundles,
+ * SDK sessions run the agent loop from dsh-base/dsh-sdk-app and the key
+ * resolves from the store (proven: search + execute turns completing).
+ * The profile also must NOT set agent-default-model: it was removed during
+ * that diagnosis (it is not the cause — headless was — but the SDK default
+ * model applies and the bridge carries reasoningEffort low instead).
  *
  * NODE VERSION: the SDK child runs under `process.execPath`, i.e. the same
  * Node as this server. dsh requires Node 24. The :5173 server currently
@@ -52,6 +63,14 @@
  *                               (default ~/hyperpipe-dsh/openui-workspace)
  *   OPENUI_DSH_MODEL            optional model override for SDK sessions
  *                               (default: the profile's own default model)
+ *   OPENUI_DSH_REASONING_EFFORT reasoning effort for SDK sessions
+ *                               (default "low" — the codemode profile used
+ *                               to set this via an agent-default-model patch
+ *                               entry, but that entry broke credential
+ *                               lookup for SDK sessions (MISSING_CREDENTIAL)
+ *                               and was removed 2026-12-04; the bridge
+ *                               carries the setting instead. The profile must
+ *                               NOT set agent-default-model.)
  *   OPENUI_DSH_INIT_TIMEOUT_MS  bound on the initial profile handshake
  *                               (default 120000 — the SDK default of 10000
  *                               is too short for a cold profile boot;
@@ -155,6 +174,7 @@ async function getHarness(): Promise<DeepSeekHarnessLike> {
       initializeTimeoutMs: Number(
         process.env.OPENUI_DSH_INIT_TIMEOUT_MS ?? 120000,
       ),
+      reasoningEffort: process.env.OPENUI_DSH_REASONING_EFFORT ?? "low",
       ...(process.env.OPENUI_DSH_MODEL
         ? { model: process.env.OPENUI_DSH_MODEL }
         : {}),
