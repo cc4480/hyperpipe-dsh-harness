@@ -115,7 +115,7 @@ export const HARNESS_ADDENDUM = [
   "TOOL USE (CodeMode): your catalog tools are exactly two.",
   "- `mcp__parrot__search`: find tools in the 5,333-tool catalog. ALWAYS search first when a task needs a tool — never call a tool from memory, never guess a tool name.",
   "- `mcp__parrot__execute`: run a JavaScript program; inside it call `run(\"<tool>\", argv)` to invoke a catalog tool from the search result. Use it to check live state (listening ports, files, command output) and to gather the real numbers for the dashboard. If no dedicated tool exists for the data you need, gather it with execute anyway (for example, read /proc/net/tcp and /proc/net/tcp6 for listening ports) — never answer that there is no data without trying.",
-  "- You may also read files in this workspace (pc_read_file, pc_search_files) — use them for the schema file above and for any workspace file the task needs.",
+  "- You may also read files in this workspace (pc_read_file, pc_search_files) — use them for the schema file above and for any workspace file the task needs. File use is READ-ONLY: never edit, create, or delete a file, and never create a schedule.",
   "- Never claim a tool ran or invent its output. If a call errors or times out, say so plainly and include the error.",
   "- Your final answer is ONLY the OpenUI Lang program for the dashboard — no prose before or after it. Build the dashboard from the tools' real output; every number in a KPI or table must come from tool output, the user's data, or the user's own message.",
 ].join("\n");
