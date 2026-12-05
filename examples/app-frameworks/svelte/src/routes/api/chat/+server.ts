@@ -22,6 +22,7 @@ import {
   toUIMessageStream,
 } from "ai";
 import { checkProgram, explainProgram, insightsFromData, extractAttachedData, componentDiff } from "$lib/server/check";
+import { autofixGeneration, autofixTransform, type AutofixResult } from "$lib/server/autofix";
 
 const openai = createOpenAI({
   apiKey: env.THESYS_API_KEY ?? "",
@@ -162,6 +163,24 @@ function instructionsFor(id: string, editMode: boolean): string {
   return text;
 }
 
+// Autofix refused the generation: render nothing and let the client's
+// existing "model could not finish" fallback take over with the diagnostics.
+function autofixFallback(result: AutofixResult) {
+  const detail = result.unfixed.length ? ": " + result.unfixed.join("; ") : "";
+  const stream = createUIMessageStream({
+    execute: ({ writer }) => {
+      writer.write({
+        type: "error",
+        errorText: "Autofix could not repair this OpenUI Lang generation" + detail,
+      });
+    },
+  });
+  return createUIMessageStreamResponse({
+    stream,
+    headers: { "Cache-Control": "no-cache, no-transform", "X-OUI-Autofix": "fix_failed" },
+  });
+}
+
 function friendlyError(e: unknown): string {
   const raw = e instanceof Error ? e.message : String(e);
   if (/free-model requests|quota|rate.?limit|429/i.test(raw)) {
@@ -292,6 +311,23 @@ export async function POST({ request }: { request: Request }) {
           `[check] after repair ${attempt}: ${issues.length} issue(s) remain`,
         );
       }
+      // Last gate before render: repair the program against the same library
+      // the renderer uses. If Autofix refuses it, show the existing fallback.
+      let autofixed: AutofixResult | null = null;
+      try {
+        autofixed = await autofixGeneration({
+          generation: text,
+          messages: coreMessages,
+          signal: request.signal,
+        });
+      } catch (e) {
+        console.log(
+          `[autofix] request failed \u2014 rendering unfixed: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+      if (autofixed?.status === "fix_failed") return autofixFallback(autofixed);
+      if (autofixed?.content) text = autofixed.content;
+
       // Glass box: what the checker fixed on the way, and the derivation of
       // every headline figure in the delivered program.
       const corrections = firstIssues.filter((i) => !issues.includes(i));
@@ -338,6 +374,7 @@ export async function POST({ request }: { request: Request }) {
           "Cache-Control": "no-cache, no-transform",
           "X-Accel-Buffering": "no",
           "X-OUI-Model": usedId,
+          "X-OUI-Autofix": autofixed?.status ?? "skipped",
         },
       });
     } catch (e) {
@@ -363,8 +400,12 @@ export async function POST({ request }: { request: Request }) {
     onError: friendlyError,
   });
 
+  // Autofix cannot stream, so the program is held back until the model is done,
+  // repaired once, and only then rendered. Tool chips still arrive live.
   return createUIMessageStreamResponse({
-    stream: uiStream,
+    stream: uiStream.pipeThrough(
+      autofixTransform({ messages: coreMessages, signal: request.signal }),
+    ),
     headers: {
       "Cache-Control": "no-cache, no-transform",
       "X-Accel-Buffering": "no",
