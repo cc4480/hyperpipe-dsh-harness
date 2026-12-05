@@ -33,13 +33,7 @@
         toolCallTimeoutMs: 120000
         startupTimeoutMs: 30000
 
-- id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
-  config:
-    provider: deepseek-official
-    model: deepseek-flash
-    reasoningEffort: low
-
+# agent-default-model REMOVED 2026-12-04 (slice 7): the explicit deepseek-official/deepseek-flash default broke credential lookup for SDK sessions (MISSING_CREDENTIAL); profiles without it resolve the key from the store. The lane bridge sets reasoningEffort low via DeepSeekHarnessOptions instead.
 # Headless one-shot runs cannot answer approval prompts; the gateway's own
 # scope gate (target verification inside the gateway) is the control for
 # active tools, and it is NOT touched by this profile.
