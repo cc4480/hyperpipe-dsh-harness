@@ -110,14 +110,34 @@ interface DeepSeekHarnessLike {
  * generated prompt (see ensureOpenUiWorkspace).
  */
 export const HARNESS_ADDENDUM = [
-  "SCHEMA: the complete component schema is in openui-library.json in this workspace — READ it with pc_read_file BEFORE writing any program. AGENTS.md itself carries only the short rules, not the schema.",
+  "SCHEMA: the inline schema below covers the core dashboard components. For any other component, read openui-library.json in this workspace with pc_read_file — it is the complete schema.",
+  "ORDER OF WORK: 1) search the catalog for the tool that gets the data. 2) execute it to gather LIVE data. 3) read the schema file only if you need a component outside the inline schema. 4) write the program from the live data.",
   "TOOL USE (CodeMode): your catalog tools are exactly two.",
   "- `mcp__parrot__search`: find tools in the 5,333-tool catalog. ALWAYS search first when a task needs a tool — never call a tool from memory, never guess a tool name.",
-  "- `mcp__parrot__execute`: run a JavaScript program; inside it call `run(\"<tool>\", argv)` to invoke a catalog tool from the search result. Use it to check live state (listening ports, files, command output) and to gather the real numbers for the dashboard.",
+  "- `mcp__parrot__execute`: run a JavaScript program; inside it call `run(\"<tool>\", argv)` to invoke a catalog tool from the search result. Use it to check live state (listening ports, files, command output) and to gather the real numbers for the dashboard. If no dedicated tool exists for the data you need, gather it with execute anyway (for example, read /proc/net/tcp and /proc/net/tcp6 for listening ports) — never answer that there is no data without trying.",
   "- You may also read files in this workspace (pc_read_file, pc_search_files) — use them for the schema file above and for any workspace file the task needs.",
   "- Never claim a tool ran or invent its output. If a call errors or times out, say so plainly and include the error.",
   "- Your final answer is ONLY the OpenUI Lang program for the dashboard — no prose before or after it. Build the dashboard from the tools' real output; every number in a KPI or table must come from tool output, the user's data, or the user's own message.",
 ].join("\n");
+
+/**
+ * Dashboard-core components whose full definitions ride inline in
+ * AGENTS.md. Everything else stays in openui-library.json (see
+ * ensureOpenUiWorkspace). Keep this list to the components a dashboard
+ * normally needs; the route's checker still validates against the full
+ * library, so a turn may use any component it reads from the file.
+ */
+const INLINE_SCHEMA_COMPONENTS = new Set([
+  "Stack", "Col", "Row", "Grid", "FlexRow", "Box", "Section",
+  "Card", "DashboardCard", "Dashboard",
+  "Title", "Text", "TextContent", "Caption", "Divider", "Spacer",
+  "Stat", "MetricStat", "Kpi", "Kpis", "KeyValue", "KeyValues",
+  "Trend", "Progress", "ProgressBar", "Badge", "Alert",
+  "DataTable", "SimpleTable", "Table",
+  "Chart", "DataChart", "Donut", "Bars",
+  "List", "ListItem", "Icon", "Link", "Markdown", "Code", "CodeBlock",
+  "Button", "Image",
+]);
 
 export function harnessWorkspaceDir(): string {
   return (
@@ -217,23 +237,81 @@ export async function ensureOpenUiWorkspace(openUiPrompt: string): Promise<void>
     const configLine = lines[configIdx];
     const specTarget = join(dir, "openui-library.json");
     await writeFile(specTarget, configLine, "utf8");
-    let root = "Stack";
-    try {
-      root = JSON.parse(configLine).chatLibrary?.root ?? root;
-    } catch {
-      /* keep the default root */
-    }
-    lines[configIdx] = JSON.stringify({
-      chatLibrary: {
-        root,
-        schemaFile: "openui-library.json",
-        note: "Read openui-library.json in this workspace before writing any program; it is the complete component schema.",
-      },
-    });
-    agentsMd = lines.join("\n");
     console.log(
       `[harness] wrote ${specTarget} (${Buffer.byteLength(configLine, "utf8")} bytes)`,
     );
+    // Inline a compact schema (core components only) so the model has
+    // the shapes it needs without a 122KB file read eating the turn.
+    // Falls back to the pointer-only line if the compact form is
+    // still too big for the 65,536-byte instruction budget.
+    let inlineLine: string | null = null;
+    try {
+      const cfg = JSON.parse(configLine) as {
+        chatLibrary?: {
+          root?: string;
+          schema?: {
+            $schema?: string;
+            type?: string;
+            properties?: Record<string, unknown>;
+            required?: string[];
+            additionalProperties?: boolean;
+            $defs?: Record<string, unknown>;
+          };
+        };
+        systemPromptOptions?: unknown;
+      };
+      const schema = cfg.chatLibrary?.schema;
+      if (schema && schema.$defs && schema.properties) {
+        const defs: Record<string, unknown> = {};
+        const props: Record<string, unknown> = {};
+        for (const name of Object.keys(schema.$defs)) {
+          if (INLINE_SCHEMA_COMPONENTS.has(name)) defs[name] = schema.$defs[name];
+        }
+        for (const name of Object.keys(schema.properties)) {
+          if (INLINE_SCHEMA_COMPONENTS.has(name)) props[name] = schema.properties[name];
+        }
+        const required = (schema.required ?? []).filter((n) =>
+          INLINE_SCHEMA_COMPONENTS.has(n),
+        );
+        inlineLine = JSON.stringify({
+          chatLibrary: {
+            root: cfg.chatLibrary?.root ?? "Stack",
+            schema: {
+              $schema: schema.$schema,
+              type: schema.type,
+              properties: props,
+              required,
+              additionalProperties: schema.additionalProperties,
+              $defs: defs,
+            },
+          },
+          systemPromptOptions: cfg.systemPromptOptions,
+          schemaNote:
+            "Inline schema covers the core dashboard components above. For any other component, read openui-library.json in this workspace.",
+        });
+      }
+    } catch {
+      /* fall through to the pointer line */
+    }
+    const compactBudget = 60000;
+    if (inlineLine && Buffer.byteLength(inlineLine, "utf8") <= compactBudget) {
+      lines[configIdx] = inlineLine;
+    } else {
+      let root = "Stack";
+      try {
+        root = JSON.parse(configLine).chatLibrary?.root ?? root;
+      } catch {
+        /* keep the default root */
+      }
+      lines[configIdx] = JSON.stringify({
+        chatLibrary: {
+          root,
+          schemaFile: "openui-library.json",
+          note: "Read openui-library.json in this workspace before writing any program; it is the complete component schema.",
+        },
+      });
+    }
+    agentsMd = lines.join("\n");
   }
   const target = join(dir, "AGENTS.md");
   const existing = await readFile(target, "utf8").catch(() => "");
