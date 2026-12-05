@@ -236,6 +236,20 @@ export const MODELS: ModelInfo[] = [
     quality: 1,
     speed: 3,
   },
+  {
+    id: "harness",
+    label: "Harness · DeepSeek + tools",
+    short: "Harness",
+    group: "Private",
+    description: "DeepSeek harness session — searches the 5,333-tool catalog and runs real tools",
+    strength: "Live tool use: searches the catalog, runs commands, builds from real output.",
+    profile: "rich",
+    temperature: 0.35,
+    maxOutputTokens: 8000,
+    fallback: ["zen-deepseek", "flash"],
+    quality: 3,
+    speed: 1,
+  },
 ];
 
 export const DEFAULT_MODEL = "flash";
@@ -308,9 +322,10 @@ export function modelBadge(id: string): string {
 }
 
 /** Which backend lane serves this model — used for the health dot. */
-export function laneForModel(id: string): "thesys" | "zen" | "muse" | "ember" | "local" {
+export function laneForModel(id: string): "thesys" | "zen" | "muse" | "ember" | "local" | "harness" {
   const info = modelInfo(id);
   if (info.group === "OpenCode free") return "zen";
+  if (info.id === "harness") return "harness";
   if (info.id === "muse-me") return "muse";
   if (info.id === "ember") return "ember";
   if (info.id === "local") return "local";

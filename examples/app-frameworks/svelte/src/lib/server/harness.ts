@@ -1,0 +1,237 @@
+/**
+ * Server-side bridge from the OpenUI standalone Svelte app to the HyperPipe
+ * DeepSeek harness (/home/celos/hyperpipe-dsh, dsh v0.2.3-alpha.3).
+ *
+ * How it works: the bridge owns ONE long-lived `DeepSeekHarness` SDK client
+ * (`@deepseek-ai/dsh-sdk-client`, loaded by absolute path from the harness
+ * checkout — see getHarness). It is deliberately NOT a package.json
+ * dependency of this app: a file:/symlink install makes the production
+ * bundler crawl the whole harness monorepo through the link (observed in
+ * the Studio integration: `next build` wedged at ~0 CPU for 11 minutes).
+ * Loaded from its real location, the client's own resolution of the dsh
+ * executable and the SDK protocol package works exactly as it does inside
+ * the monorepo. The SDK spawns the harness runtime as a child process of
+ * this server and speaks newline JSON-RPC over its stdio: no HTTP, no web
+ * token, no cookie. The only credential in play is the DeepSeek API key
+ * inside the harness's own credential store under DSH_HOME — entered in
+ * the dsh app by the user, never read by this code and never sent to the
+ * browser.
+ *
+ * Sessions use the harness's `codemode` profile, whose agents see exactly
+ * TWO model-facing tools — `mcp__parrot__search` and `mcp__parrot__execute`
+ * — mounted through dsh's own MCP bridge gate to the CodeMode gateway on
+ * Parrot :8091, behind which sits the 5,333-tool catalog. No raw tool
+ * schemas enter the model context. The profile MUST bundle
+ * `@deepseek-ai/dsh-sdk-app` (the stdio JSON-RPC server) — without it the
+ * SDK child boots but never answers `initialize` and the client times out
+ * (measured: >180s; with the bundle present the same profile starts).
+ *
+ * NODE VERSION: the SDK child runs under `process.execPath`, i.e. the same
+ * Node as this server. dsh requires Node 24. The :5173 server currently
+ * runs Node 20 — under it the child dies instantly (TransportClosedError,
+ * exit 0, ~100ms). getHarness() fails fast with a plain-language error
+ * when the server is not on Node 24; relaunch :5173 under Node 24 (see
+ * harness-lane-DEPLOY.md) before using this lane.
+ *
+ * One OpenUI conversation maps to one harness Session: the session id is a
+ * hash of the conversation's first user message, so follow-up turns in the
+ * same thread continue the same Session inside the shared runtime process.
+ *
+ * The OpenLang hand-off: the harness session's working directory is a
+ * dedicated OpenUI workspace whose AGENTS.md carries this app's generated
+ * OpenUI system prompt (the same `generateSystemPrompt` output the
+ * /api/chat route uses) plus HARNESS_ADDENDUM. dsh's agent-instructions
+ * plugin loads AGENTS.md from the session cwd, so the harness agent is
+ * instructed with this app's library spec and answers in OpenLang the
+ * app's renderer renders.
+ *
+ * Configuration (server env only):
+ *   OPENUI_DSH_PROFILE          dsh profile for SDK sessions (default "codemode")
+ *   DSH_HOME                    harness home (default ~/.dsh)
+ *   OPENUI_DSH_WORKSPACE        session cwd / AGENTS.md home
+ *                               (default ~/hyperpipe-dsh/openui-workspace)
+ *   OPENUI_DSH_MODEL            optional model override for SDK sessions
+ *                               (default: the profile's own default model)
+ *   OPENUI_DSH_INIT_TIMEOUT_MS  bound on the initial profile handshake
+ *                               (default 120000 — the SDK default of 10000
+ *                               is too short for a cold profile boot;
+ *                               measured: codemode initialize alone can
+ *                               take over 60s on first boot)
+ *   OPENUI_DSH_SDK_PATH         built SDK client entry to load
+ *                               (default /home/celos/hyperpipe-dsh/deepseek-harness/packages/sdk/client/lib/index.js)
+ */
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+/** Minimal structural view of the SDK session handle this bridge uses. */
+interface HarnessSessionLike {
+  run(
+    input: string,
+    options?: {
+      onNotification?: (notification: {
+        method: string;
+        params: Record<string, unknown>;
+      }) => void;
+    },
+  ): Promise<{ finalResponse: string; finishReason: string | null }>;
+}
+
+/** Minimal structural view of `@deepseek-ai/dsh-sdk-client`'s DeepSeekHarness. */
+interface DeepSeekHarnessLike {
+  start(): Promise<void>;
+  session(id: string): HarnessSessionLike;
+  close(): Promise<void>;
+}
+
+/**
+ * What the harness agent needs to know on top of the OpenLang system
+ * prompt. Written into the session workspace's AGENTS.md together with the
+ * generated prompt (see ensureOpenUiWorkspace).
+ */
+export const HARNESS_ADDENDUM = [
+  "TOOL USE (CodeMode): you have exactly two tools.",
+  "- `mcp__parrot__search`: find tools in the 5,333-tool catalog. ALWAYS search first when a task needs a tool — never call a tool from memory, never guess a tool name.",
+  "- `mcp__parrot__execute`: run a JavaScript program; inside it call `run(\"<tool>\", argv)` to invoke a catalog tool from the search result. Use it to check live state (listening ports, files, command output) and to gather the real numbers for the dashboard.",
+  "- Never claim a tool ran or invent its output. If a call errors or times out, say so plainly and include the error.",
+  "- Your final answer is ONLY the OpenUI Lang program for the dashboard — no prose before or after it. Build the dashboard from the tools' real output; every number in a KPI or table must come from tool output, the user's data, or the user's own message.",
+].join("\n");
+
+export function harnessWorkspaceDir(): string {
+  return (
+    process.env.OPENUI_DSH_WORKSPACE ??
+    join(homedir(), "hyperpipe-dsh", "openui-workspace")
+  );
+}
+
+export function harnessDshHome(): string {
+  return process.env.DSH_HOME ?? join(homedir(), ".dsh");
+}
+
+export function harnessProfile(): string {
+  return process.env.OPENUI_DSH_PROFILE ?? "codemode";
+}
+
+/** Stable harness Session id for one OpenUI thread (hash of its first user message). */
+export function harnessSessionId(firstUserText: string): string {
+  return (
+    "harness-" +
+    createHash("sha256").update(firstUserText).digest("hex").slice(0, 32)
+  );
+}
+
+let harnessPromise: Promise<DeepSeekHarnessLike> | undefined;
+
+async function getHarness(): Promise<DeepSeekHarnessLike> {
+  harnessPromise ??= (async () => {
+    // Fail fast with a usable message when the server is on the wrong Node:
+    // the SDK child inherits process.execPath, and dsh needs Node 24.
+    const major = Number(process.version.slice(1).split(".")[0]);
+    if (Number.isFinite(major) && major < 24) {
+      throw new Error(
+        `Harness lane needs Node 24 — this server runs ${process.version}. ` +
+          `Relaunch :5173 under Node 24 (see harness-lane-DEPLOY.md).`,
+      );
+    }
+    // Absolute-path file URL on purpose: the SDK client is loaded at
+    // runtime from the harness checkout, never bundled and never linked
+    // into this app's node_modules (see the header note).
+    const sdkPath =
+      process.env.OPENUI_DSH_SDK_PATH ??
+      "/home/celos/hyperpipe-dsh/deepseek-harness/packages/sdk/client/lib/index.js";
+    const mod = (await import(
+      /* webpackIgnore: true */ pathToFileURL(sdkPath).href
+    )) as {
+      DeepSeekHarness: new (options: Record<string, unknown>) => DeepSeekHarnessLike;
+    };
+    const workspace = harnessWorkspaceDir();
+    const harness = new mod.DeepSeekHarness({
+      profile: harnessProfile(),
+      dshHome: harnessDshHome(),
+      cwd: workspace,
+      processCwd: workspace,
+      initializeTimeoutMs: Number(
+        process.env.OPENUI_DSH_INIT_TIMEOUT_MS ?? 120000,
+      ),
+      ...(process.env.OPENUI_DSH_MODEL
+        ? { model: process.env.OPENUI_DSH_MODEL }
+        : {}),
+    });
+    await harness.start();
+    return harness;
+  })();
+  return harnessPromise;
+}
+
+// The workspace prompt is generated once per server process (the route's
+// module-level systemPrompt), so remembering what was written is enough to
+// skip redundant rewrites; a changed prompt is still written.
+let writtenPrompt: string | undefined;
+
+/**
+ * Write the OpenUI workspace's AGENTS.md (the OpenLang hand-off) when its
+ * content changed. Called before a turn so the harness session that starts
+ * in this cwd picks up the current library prompt.
+ */
+export async function ensureOpenUiWorkspace(openUiPrompt: string): Promise<void> {
+  if (writtenPrompt === openUiPrompt) return;
+  const dir = harnessWorkspaceDir();
+  await mkdir(dir, { recursive: true });
+  const target = join(dir, "AGENTS.md");
+  const existing = await readFile(target, "utf8").catch(() => "");
+  if (existing !== openUiPrompt) {
+    await writeFile(target, openUiPrompt, "utf8");
+    console.log(
+      `[harness] wrote ${target} (${Buffer.byteLength(openUiPrompt, "utf8")} bytes)`,
+    );
+  }
+  writtenPrompt = openUiPrompt;
+}
+
+/** Extract the assistant text of one `assistant/message` session event. */
+function assistantTextOf(event: unknown): string {
+  const e = event as {
+    type?: string;
+    data?: { message?: { content?: { type?: string; text?: string }[] } };
+  };
+  if (e?.type !== "assistant/message") return "";
+  return (e.data?.message?.content ?? [])
+    .filter((b) => b?.type === "text" && typeof b.text === "string")
+    .map((b) => b.text as string)
+    .join("");
+}
+
+/**
+ * Run one user turn on a harness Session, forwarding each completed
+ * assistant message's text to `onAssistantText` as it is recorded. Falls
+ * back to the run's finalResponse when no message event streamed (e.g. a
+ * native command turn). Throws on transport/protocol failure — the caller
+ * turns that into the UI-stream error frame. Note: the SDK has no token
+ * deltas, so the text arrives per completed assistant message, not per
+ * token; and aborting the HTTP request does not cancel the harness turn
+ * server-side (v1 limitation).
+ */
+export async function runHarnessTurn(args: {
+  sessionId: string;
+  text: string;
+  onAssistantText: (text: string) => void;
+}): Promise<{ finalResponse: string; finishReason: string | null }> {
+  const harness = await getHarness();
+  let streamed = false;
+  const result = await harness.session(args.sessionId).run(args.text, {
+    onNotification: (notification) => {
+      if (notification.method !== "session.event") return;
+      const text = assistantTextOf(notification.params?.event);
+      if (text) {
+        streamed = true;
+        args.onAssistantText(text);
+      }
+    },
+  });
+  if (!streamed && result.finalResponse) {
+    args.onAssistantText(result.finalResponse);
+  }
+  return result;
+}

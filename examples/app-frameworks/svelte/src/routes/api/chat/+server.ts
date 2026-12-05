@@ -23,6 +23,12 @@ import {
 } from "ai";
 import { checkProgram, explainProgram, insightsFromData, extractAttachedData, componentDiff } from "$lib/server/check";
 import { autofixGeneration, autofixTransform, type AutofixResult } from "$lib/server/autofix";
+import {
+  HARNESS_ADDENDUM,
+  ensureOpenUiWorkspace,
+  harnessSessionId,
+  runHarnessTurn,
+} from "$lib/server/harness";
 
 const openai = createOpenAI({
   apiKey: env.THESYS_API_KEY ?? "",
@@ -192,9 +198,190 @@ function friendlyError(e: unknown): string {
   return raw;
 }
 
+// ---- Harness lane (model "harness") -------------------------------------
+// One hyperpipe-dsh SDK session per conversation thread (session id = hash
+// of the first user message, same scheme as the Studio bridge). The turn
+// input is only the latest user text — the session already holds the
+// thread's history. The program is buffered, checked/repaired exactly like
+// the AI-SDK data-chat path, then streamed in the same UI-message shape
+// (text-start / text-delta / text-end + data-provenance) so the renderer,
+// checker, diff and export paths see a normal assistant message. The
+// checker/repair/autofix gates run after the turn because the harness has
+// no token deltas to stream progressively — the LoadingIndicator shows
+// while the (possibly minutes-long) tool turn runs.
+function userTextOf(m: { parts?: { type?: string; text?: string }[] }): string {
+  return (m.parts ?? [])
+    .filter((p) => p.type === "text")
+    .map((p) => p.text ?? "")
+    .join("\n");
+}
+
+async function harnessTurn({
+  request,
+  messages,
+  verify,
+}: {
+  request: Request;
+  messages: { role: string; parts?: { type?: string; text?: string }[] }[];
+  verify: unknown;
+}) {
+  const firstUser = messages.find((m) => m.role === "user");
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const firstUserText = firstUser ? userTextOf(firstUser) : "openui";
+  const lastUserText = lastUser ? userTextOf(lastUser) : "";
+  const sessionId = harnessSessionId(firstUserText);
+  const attached = extractAttachedData(messages);
+
+  let prevProgram = "";
+  for (const m of messages) {
+    if (m.role !== "assistant") continue;
+    const t = userTextOf(m);
+    if (t.includes("root")) prevProgram = t;
+  }
+  const editTurn =
+    prevProgram !== "" &&
+    !lastUserText.includes("```") &&
+    !lastUserText.includes("[Attached data:");
+  if (editTurn) console.log("[harness] surgical edit turn detected");
+
+  const workspacePrompt =
+    systemPrompt +
+    "\n\n" +
+    profileGuidance("rich") +
+    (editTurn
+      ? "\n\nEDIT MODE: The user is asking for a change to the dashboard you just built (it is in the conversation above). Re-emit the COMPLETE program with ONLY the requested change applied. Every other component, value, label, and ordering must stay exactly as it was — do not redesign, do not recompute figures that were already correct, do not add or remove anything the user did not ask about."
+      : "") +
+    "\n\n" +
+    HARNESS_ADDENDUM;
+
+  try {
+    await ensureOpenUiWorkspace(workspacePrompt);
+    console.log(`[harness] session ${sessionId} (${editTurn ? "edit" : "new"})`);
+    let text = "";
+    await runHarnessTurn({
+      sessionId,
+      text: lastUserText,
+      onAssistantText: (t) => {
+        text += t;
+      },
+    });
+    if (!text.trim()) {
+      throw new Error("The harness session returned no program text.");
+    }
+
+    let issues: string[] = [];
+    let firstIssues: string[] = [];
+    if (attached !== null && verify !== false) {
+      issues = checkProgram(text, attached, structuralIssues(text));
+      firstIssues = [...issues];
+      console.log(`[harness] check: ${issues.length} issue(s)`);
+      if (issues.length) {
+        console.log(`[harness] ${issues.length} issue(s): ${issues.join(" | ")}`);
+        let repaired = "";
+        await runHarnessTurn({
+          sessionId,
+          text:
+            "The program you just produced has errors. Fix ONLY these, keep everything else exactly as it is, and output the complete corrected program:\n" +
+            issues.map((i) => `- ${i}`).join("\n"),
+          onAssistantText: (t) => {
+            repaired += t;
+          },
+        });
+        if (repaired.trim()) {
+          text = repaired;
+          issues = checkProgram(text, attached, structuralIssues(text));
+          console.log(`[harness] after repair: ${issues.length} issue(s) remain`);
+        }
+      }
+    }
+
+    // Last gate before render: the same Autofix repair the other lanes get.
+    let autofixed: AutofixResult | null = null;
+    try {
+      const coreMessages = await convertToModelMessages(messages);
+      autofixed = await autofixGeneration({
+        generation: text,
+        messages: coreMessages,
+        signal: request.signal,
+      });
+    } catch (e) {
+      console.log(
+        `[harness] autofix request failed — rendering unfixed: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+    if (autofixed?.status === "fix_failed") return autofixFallback(autofixed);
+    if (autofixed?.content) text = autofixed.content;
+
+    const corrections = firstIssues.filter((i) => !issues.includes(i));
+    const prov = attached !== null ? explainProgram(text, attached) : null;
+    const insights = attached !== null ? insightsFromData(attached) : [];
+    const editInfo = editTurn ? componentDiff(prevProgram, text) : null;
+    const provData =
+      prov && (prov.entries.length || corrections.length || insights.length || editInfo)
+        ? {
+            rows: prov.rows,
+            entries: prov.entries,
+            corrections,
+            insights,
+            edit: editInfo,
+            model: "rich",
+          }
+        : null;
+    if (provData) {
+      console.log(
+        `[harness] ${provData.entries.length} figure(s) traced, ${corrections.length} correction(s)`,
+      );
+    }
+
+    const stream = createUIMessageStream({
+      execute: async ({ writer }) => {
+        const id = "harness-0";
+        writer.write({ type: "text-start", id });
+        for (const line of text.split(/(?<=\n)/)) {
+          if (line) writer.write({ type: "text-delta", id, delta: line });
+        }
+        writer.write({ type: "text-end", id });
+        if (provData) {
+          writer.write({ type: "data-provenance", data: provData } as never);
+        }
+      },
+    });
+    return createUIMessageStreamResponse({
+      stream,
+      headers: {
+        "Cache-Control": "no-cache, no-transform",
+        "X-Accel-Buffering": "no",
+        "X-OUI-Model": "harness",
+        "X-OUI-Autofix": autofixed?.status ?? "skipped",
+      },
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.log(`[harness] turn failed: ${msg}`);
+    const stream = createUIMessageStream({
+      execute: ({ writer }) => {
+        writer.write({
+          type: "error",
+          errorText: "Harness lane failed: " + msg,
+        });
+      },
+    });
+    return createUIMessageStreamResponse({
+      stream,
+      headers: { "Cache-Control": "no-cache, no-transform", "X-OUI-Model": "harness" },
+    });
+  }
+}
+
 export async function POST({ request }: { request: Request }) {
   const { messages, model, verify } = await request.json();
   const requested = typeof model === "string" && model ? model : DEFAULT_MODEL;
+  // Harness lane: real hyperpipe-dsh SDK sessions (profile "codemode") —
+  // the agent sees only the gateway's search + execute. Bypasses the
+  // AI-SDK model resolution entirely.
+  if (requested === "harness") {
+    return harnessTurn({ request, messages, verify });
+  }
   const primary = resolveLlm(requested);
   const chain = modelChain(requested);
 
