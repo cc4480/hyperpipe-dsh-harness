@@ -83,7 +83,6 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 /** Minimal structural view of the SDK session handle this bridge uses. */
 interface HarnessSessionLike {
@@ -154,15 +153,18 @@ async function getHarness(): Promise<DeepSeekHarnessLike> {
           `Relaunch :5173 under Node 24 (see harness-lane-DEPLOY.md).`,
       );
     }
-    // Absolute-path file URL on purpose: the SDK client is loaded at
-    // runtime from the harness checkout, never bundled and never linked
-    // into this app's node_modules (see the header note).
+    // Absolute path on purpose: the SDK client is loaded at runtime
+    // from the harness checkout, never bundled and never linked into
+    // this app's node_modules (see the header note). Loaded via
+    // require(esm) — NOT dynamic import(): Vite's SSR module runner
+    // rejects the SDK's import.meta.resolve, while Node's native ESM
+    // loader (which require(esm) uses) supports it.
     const sdkPath =
       process.env.OPENUI_DSH_SDK_PATH ??
       "/home/celos/hyperpipe-dsh/deepseek-harness/packages/sdk/client/lib/index.js";
-    const mod = (await import(
-      /* webpackIgnore: true */ pathToFileURL(sdkPath).href
-    )) as {
+    const { createRequire } = await import("node:module");
+    const require = createRequire(import.meta.url);
+    const mod = require(sdkPath) as {
       DeepSeekHarness: new (options: Record<string, unknown>) => DeepSeekHarnessLike;
     };
     const workspace = harnessWorkspaceDir();
