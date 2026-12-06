@@ -610,6 +610,8 @@
     { "path": "./packages/fs/tool-fs-hashline" },
     { "path": "./packages/fs/tool-fs-search" },
     { "path": "./packages/hyperpipe/tool-binaries" },
+    { "path": "./packages/hyperpipe/codemode" },
+    { "path": "./packages/hyperpipe/sandbox" },
     { "path": "./packages/fs/tool-str-replace-editor" },
     { "path": "./packages/compaction/compaction" },
     { "path": "./packages/compaction/compaction-basic" },
