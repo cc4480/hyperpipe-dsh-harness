@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Expose the loopback Anything UI on every address other devices can use.
+
+dsh binds 127.0.0.1 only (binding every interface is refused by design, and the
+desktop needs the loopback address). This forwards the LAN address, and the
+Tailscale address when the tailnet is up, to 127.0.0.1 on the same port, leaving
+Host and Origin untouched so the app's trusted-host fence judges the real
+authority.
+"""
+import asyncio
+import os
+import socket
+import re
+import subprocess
+import sys
+
+PORT = 7777
+TARGET = ('127.0.0.1', PORT)
+
+
+def run(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        return ''
+
+
+def addresses():
+    found = []
+    route = re.search(r'\bsrc (\d+\.\d+\.\d+\.\d+)', run('ip', '-4', 'route', 'get', '1.1.1.1'))
+    if route:
+        found.append(route.group(1))
+    for line in run('ip', '-4', '-o', 'addr', 'show', 'scope', 'global').splitlines():
+        match = re.search(r'inet (\d+\.\d+\.\d+\.\d+)/', line)
+        if match and match.group(1) not in found and 'tailscale' not in line:
+            found.append(match.group(1))
+            break
+    for line in run('ip', '-4', '-o', 'addr', 'show', 'tailscale0').splitlines():
+        match = re.search(r'inet (\d+\.\d+\.\d+\.\d+)/', line)
+        if match and match.group(1) not in found:
+            found.append(match.group(1))
+    return found
+
+
+async def pipe(reader, writer):
+    try:
+        while True:
+            chunk = await reader.read(65536)
+            if not chunk:
+                break
+            writer.write(chunk)
+            await writer.drain()
+    except Exception:
+        pass
+
+
+def tune(writer):
+    """Let the kernel drop sockets whose peer vanished while the phone slept."""
+    sock = writer.get_extra_info('socket')
+    if sock is None:
+        return
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 60)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 20)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
+    except OSError:
+        pass
+
+
+async def handle(client_reader, client_writer):
+    try:
+        upstream_reader, upstream_writer = await asyncio.open_connection(*TARGET)
+    except Exception:
+        client_writer.close()
+        return
+    tune(client_writer)
+    tune(upstream_writer)
+    tasks = [asyncio.ensure_future(pipe(client_reader, upstream_writer)),
+             asyncio.ensure_future(pipe(upstream_reader, client_writer))]
+    await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    for task in tasks:
+        task.cancel()
+    for writer in (client_writer, upstream_writer):
+        try:
+            writer.close()
+        except Exception:
+            pass
+
+
+async def watch(bound):
+    """Rebind when this machine's addresses change (DHCP lease, Tailscale up/down).
+
+    The UI's advertised address is fixed at its start, so a change also means
+    restarting it; systemd then restarts this bridge on the new set.
+    """
+    while True:
+        await asyncio.sleep(30)
+        current = sorted(addresses())
+        if current and current != sorted(bound):
+            await asyncio.sleep(3)
+            if sorted(addresses()) != current:
+                continue
+            print('dsh-lan-bridge: addresses moved %s -> %s' % (sorted(bound), current), flush=True)
+            try:
+                subprocess.run(['systemctl', '--user', 'restart', '--no-block', 'dsh-web'], timeout=15)
+            except Exception:
+                pass
+            os._exit(0)
+
+
+async def main():
+    bound = addresses()
+    if not bound:
+        print('dsh-lan-bridge: no reachable address yet; retrying shortly', flush=True)
+        return 1
+    servers = []
+    for address in bound:
+        servers.append(await asyncio.start_server(handle, address, PORT))
+        print('dsh-lan-bridge: %s:%d -> %s:%d' % (address, PORT, TARGET[0], TARGET[1]), flush=True)
+    asyncio.ensure_future(watch(bound))
+    await asyncio.gather(*[server.serve_forever() for server in servers])
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(asyncio.run(main()))
+    except KeyboardInterrupt:
+        sys.exit(0)

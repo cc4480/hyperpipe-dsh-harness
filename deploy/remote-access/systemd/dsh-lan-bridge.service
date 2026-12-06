@@ -1,0 +1,14 @@
+[Unit]
+Description=LAN bridge for the Anything web UI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/celos/.local/bin/dsh-lan-bridge
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

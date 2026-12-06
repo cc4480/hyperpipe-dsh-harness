@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Anything stack
+Comment=Start the DeepAI Code model transport and the Anything web UI at login
+Exec=/usr/bin/env ANYTHING_NO_OPEN=1 /home/celos/super-anything/start-anything-ui.sh
+X-MATE-Autostart-enabled=true
+X-GNOME-Autostart-enabled=true
+NoDisplay=false
+Terminal=false
