@@ -317,6 +317,10 @@
       config:
         sampleOverCapGlobResults: false
 
+    # LINE#HASH read, search and edit tools (pc_read_file, pc_search_files, pc_edit_hashline).
+    - id: tool-fs-hashline
+      name: '@deepseek-ai/dsh-tool-fs-hashline'
+
     - id: agent-instructions
       name: '@deepseek-ai/dsh-agent-instructions'
       config:

@@ -1,0 +1,22 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../../vendor/schemastery" },
+    { "path": "../../util/output-retention" },
+    { "path": "../../llm/llm" },
+    { "path": "../../util/brand" },
+    { "path": "../../core/tools" },
+    { "path": "../fs" },
+    { "path": "../tool-fs-search" },
+    { "path": "../../subprocess/subprocess" },
+    { "path": "../../session/working-directory" },
+    { "path": "../../sandbox/sandbox" },
+    { "path": "../../sandbox/sandbox-policy" }
+  ]
+}
