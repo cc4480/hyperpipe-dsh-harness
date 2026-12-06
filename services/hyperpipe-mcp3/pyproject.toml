@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hyperpipe-mcp3"
+version = "0.3.0"
+description = "HyperPipe-MCP3 v0.3 sidecar: Code Mode router, hashline editing, sPTC/PASTE speculation, durable replay, and the pre-warmed OS-confined NDJSON worker pool."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "HyperPipe" }]
+keywords = ["mcp", "code-mode", "sandbox", "bwrap", "agent"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: POSIX :: Linux",
+  "Typing :: Typed",
+]
+# The sidecar is genuinely zero-dependency (stdlib only). Keep this empty: the
+# host treats an install with third-party requirements as a boundary violation.
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/deepseek-ai/deepseek-harness/tree/main/services/hyperpipe-mcp3"
+
+[tool.setuptools]
+# `hyperpipe_mcp3/` is the vendored upstream package, byte-for-byte
+# (provenance.json + scripts/verify_vendored.py enforce it).
+# `hyperpipe_worker.py` is the NDJSON worker entry point, extracted verbatim
+# from `hyperpipe_mcp3/sandbox_os.py::_WORKER_CODE`; the TypeScript host in
+# packages/hyperpipe/sandbox spawns this same program.
+py-modules = ["hyperpipe_worker"]
+packages = ["hyperpipe_mcp3"]
+
+[tool.setuptools.package-dir]
+hyperpipe_mcp3 = "hyperpipe_mcp3"

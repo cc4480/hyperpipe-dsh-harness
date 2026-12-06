@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for hyperpipe-failure-taxonomy.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/hyperpipe-failure-taxonomy.md
+/hyperpipe-failure-taxonomy:
+  en: 7c2619971b3a543c
+  zh: 20ef93961d4bb468
+/hyperpipe-failure-taxonomy/wire-contract:
+  en: c6322560d357d643
+  zh: 747b5334dc41e601
+/hyperpipe-failure-taxonomy/classes-and-recovery:
+  en: a033c866e50b36d4
+  zh: e9c10c00f73b0558
+/hyperpipe-failure-taxonomy/codes:
+  en: 547b35fc90ab0119
+  zh: 51d13718944da282
+/hyperpipe-failure-taxonomy/retry-budget:
+  en: 60fba183fc7dc70e
+  zh: 2360b2adedc9fc07
+/hyperpipe-failure-taxonomy/where-the-codes-are-checked:
+  en: dd41420ebb3172e4
+  zh: c475fae9ea4ceba4

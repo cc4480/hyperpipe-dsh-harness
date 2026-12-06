@@ -1,0 +1,61 @@
+{
+  "service": "hyperpipe-mcp3",
+  "version": "0.3.0",
+  "kind": "vendored-sidecar",
+  "upstream": {
+    "archive": "hyperpipe-mcp3-v0.3.zip",
+    "source": "/home/celos/hyperpipe-dsh/hyperpipe-mcp3-v0.3/hyperpipe_mcp3",
+    "note": "Copied verbatim. Do not edit these files; fix upstream and re-vendor."
+  },
+  "vendored": {
+    "hyperpipe_mcp3/__init__.py": {
+      "sha256": "b56fb586b902c7b91d6e2d74ba55c00be4c9488789628c3eb592d332e5593df7",
+      "bytes": 1683
+    },
+    "hyperpipe_mcp3/bridge.py": {
+      "sha256": "3e6a440f6e71c566ec8aa4f33b6aa3df2bc89f104e6dbfd3d679e35c24e56dc4",
+      "bytes": 6965
+    },
+    "hyperpipe_mcp3/context_mgr.py": {
+      "sha256": "cd39c761d47ae85ba0d016f32fa924686558a187ed8a8ab5c68af72a78e0722b",
+      "bytes": 5092
+    },
+    "hyperpipe_mcp3/dag_executor.py": {
+      "sha256": "681a30a6a03fcf5c20f8d38ad5c2dcd7e6dba5f292c73da93c929448002b50e8",
+      "bytes": 4877
+    },
+    "hyperpipe_mcp3/harness.py": {
+      "sha256": "ad4270ff54b34390b02d2592c6f653f402fcc7cd0d878f541dffddf62842f47a",
+      "bytes": 6908
+    },
+    "hyperpipe_mcp3/hashline.py": {
+      "sha256": "436ccc19f256f77b39ce33eed6990e67e15f1e32863a758bd424704cafee8f47",
+      "bytes": 7119
+    },
+    "hyperpipe_mcp3/llm_client.py": {
+      "sha256": "1ccbd27a8776dcdb0a6b47ddf76d303bf2602cf7f5222008fbf1cf35929b4fe2",
+      "bytes": 5946
+    },
+    "hyperpipe_mcp3/replay.py": {
+      "sha256": "d3daf804d1f4f89555e8bc283c7b10092a1a1a49d0f19917f9451e3e1923e614",
+      "bytes": 4634
+    },
+    "hyperpipe_mcp3/router.py": {
+      "sha256": "912d4acac03487d714702218f8f4d61727c0a352ff84f92ac3917d473390c0f8",
+      "bytes": 2758
+    },
+    "hyperpipe_mcp3/sandbox_os.py": {
+      "sha256": "764e4baf4fb578f0a2cd306ce4fd926770b271f91c9d66352f8cd15ec16df6d7",
+      "bytes": 9379
+    },
+    "hyperpipe_mcp3/speculator.py": {
+      "sha256": "d47afa1de503f890dd733cb9cdde3636258e77e6d0ca2cab50b0f1136c05e305",
+      "bytes": 6657
+    }
+  },
+  "worker": {
+    "path": "hyperpipe_worker.py",
+    "origin": "hyperpipe_mcp3/sandbox_os.py::_WORKER_CODE (leading newline stripped)",
+    "sha256": "e790318536c6612abf5f63dde2dde5e5422987deeb9bdcee1e5196ed4c556ed4"
+  }
+}

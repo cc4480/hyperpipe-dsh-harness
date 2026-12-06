@@ -1,0 +1,17 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "noEmit": true,
+    "rootDir": "../../..",
+    "types": ["node"],
+    "paths": {
+      "@deepseek-ai/cordis": ["../../../vendor/cordis/lib/types/index.d.ts"],
+      "@deepseek-ai/schemastery": ["../../../vendor/schemastery/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-subprocess": ["../../subprocess/subprocess/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-subprocess-local": ["../../subprocess/subprocess-local/lib/types/index.d.ts"]
+    }
+  },
+  "include": ["src", "tests", "tsdown.config.ts"]
+}
