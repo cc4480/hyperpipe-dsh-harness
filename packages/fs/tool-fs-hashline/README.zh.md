@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-tool-fs-hashline` 基于 `ctx.fs` 提供三个面向模型的工具：`pc_read_file` 返回以 `LINE#HASH: ` 为前缀的文件行，`pc_search_files` 运行随包分发的 ripgrep 并为每个匹配返回同样的锚点，`pc_edit_hashline` 按这些锚点定位并编辑行。哈希取 4 字节 BLAKE2b 摘要的两个字符，与 HyperPipe-MCP3 v0.3 逐字节兼容。锚点与文件不再匹配的编辑会被拒绝，因此模型只编辑它已看到的行，并且无需另行读取即可直接编辑搜索结果。
+`dsh-tool-fs-hashline` 基于 `ctx.fs` 提供四个面向模型的工具：`pc_read_file` 返回以 `LINE#HASH: ` 为前缀的文件行，`pc_search_files` 运行随包分发的 ripgrep 并为每个匹配返回同样的锚点，`pc_edit_hashline` 按这些锚点定位并编辑行。哈希取 4 字节 BLAKE2b 摘要的两个字符，与 HyperPipe-MCP3 v0.3 逐字节兼容。锚点与文件不再匹配的编辑会被拒绝，因此模型只编辑它已看到的行，并且无需另行读取即可直接编辑搜索结果。每次有变化的编辑都会返回 `revertId`，`pc_revert_hashline` 从最新一次编辑开始恢复精确的编辑前字节。
 
 ## 目录
 
@@ -46,12 +46,15 @@ kind: "package-reference"
 | `diagnosticsTimeoutMs` | `2000` | 编辑后语法检查的时间预算；超时的检查不报告任何内容 |
 | `maxNoopEdits` | `3` | 对同一文件连续多少次相同的无变化编辑会以 `[E_NOOP_LOOP]` 失败 |
 | `previewChars` | `1500` | 编辑后返回的带锚点预览字符数 |
+| `snapshotBudgetBytes` | `16777216` | 总共保留的编辑前字节数；超出后淘汰最旧的快照 |
+| `maxSnapshots` | `128` | 保留的编辑快照数；超出后淘汰最旧的快照 |
 
 ### 工具
 
 - **`pc_read_file`** `{ path, offset?, limit? }` 返回 `{ path, totalLines, offset, lines: [{ line, anchor, text }], truncated }`。被截断的读取会给出继续读取的 offset。
 - **`pc_search_files`** `{ pattern, path?, include? }` 接受原生 `grep` 的参数，返回 `{ matches: [{ path, line, anchor, text }], truncated }`，路径相对于工作目录。锚点对完整行求哈希，因此即使 `text` 是截短的预览，它也与读取得到的锚点相同；非有效 UTF-8 的行 `anchor` 为 `null`。
-- **`pc_edit_hashline`** `{ path, edits: [{ op?, pos, end_pos?, lines? }] }` 执行 `replace`（默认）、`insert_after` 或 `delete`，返回 `{ path, changed, diagnostics, snapshotId, preview }`。所有编辑在应用前都先对照原始内容校验，并自底向上应用，使原始行号保持有效。每行保留自己的换行符，因此 CRLF、LF 与混合换行的文件都保持原样；新行沿用其替换或跟随的那一行的换行符，缺失的末尾换行仍保持缺失。超过 `maxOutputChars` 的行仍会由 `pc_read_file` 返回，其文本被截断并标记为 `(line truncated)`，而锚点仍对整行求哈希。
+- **`pc_edit_hashline`** `{ path, edits: [{ op?, pos, end_pos?, lines? }] }` 执行 `replace`（默认）、`insert_after` 或 `delete`，返回 `{ path, changed, diagnostics, revertId, snapshotId, preview }`。`revertId`（与 `snapshotId` 相同）是交给 `pc_revert_hashline` 的句柄；无变化编辑或快照本身超过 `snapshotBudgetBytes` 时为 `null`。所有编辑在应用前都先对照原始内容校验，并自底向上应用，使原始行号保持有效。每行保留自己的换行符，因此 CRLF、LF 与混合换行的文件都保持原样；新行沿用其替换或跟随的那一行的换行符，缺失的末尾换行仍保持缺失。超过 `maxOutputChars` 的行仍会由 `pc_read_file` 返回，其文本被截断并标记为 `(line truncated)`，而锚点仍对整行求哈希。
+- **`pc_revert_hashline`** `{ edit_ids: [...] }` 按编辑应用的顺序接收 `revertId`，返回 `{ restored, unchanged, paths }`。它从最新一次编辑开始回退，以原子方式恢复每个文件精确的编辑前字节；字节已就位的 id 会出现在 `unchanged` 中且不被改写，因此可以安全重试。未知 id 会在写入任何内容前被拒绝。
 
 路径可以是绝对路径，也可以相对于工作目录。
 
@@ -64,7 +67,7 @@ kind: "package-reference"
 - `[E_FILE_CHANGED]` — 文件在读取与写入之间发生变化，由带版本保护的写入检测；重新读取后重试。
 - `[E_NOOP_LOOP]` — 对同一文件连续 `maxNoopEdits` 次编辑均无变化；发生一次有变化的编辑后计数清零。
 
-编辑经过 `fs/edit-intent` 瀑布与所挂载的沙箱策略，因此观察守卫与沙箱拒绝的作用方式与原生编辑工具相同。`.py` 内容通过 `python3 -I` 做语法检查，`.json` 在进程内检查；诊断结果随同一次结果返回，无法运行的检查不报告任何内容，而不会使编辑失败。每次有变化的编辑都会在 `ctx.hashlineSnapshots` 中记录快照，该存储总共保留约 1600 万字符的编辑前文本，超出后淘汰最旧的快照；`revert(snapshotId, signal)` 恢复编辑前的原文，若文件在编辑后又被修改则以 `[E_FILE_CHANGED]` 拒绝。
+编辑经过 `fs/edit-intent` 瀑布与所挂载的沙箱策略，因此观察守卫与沙箱拒绝的作用方式与原生编辑工具相同。`.py` 内容通过 `python3 -I` 做语法检查，`.json` 在进程内检查；诊断结果随同一次结果返回，无法运行的检查不报告任何内容，而不会使编辑失败。每次有变化的编辑都会在受保护写入之前把编辑前字节捕获到 `ctx.hashlineSnapshots`；写入失败会丢弃该捕获，因此失败的编辑不会留下可回退的快照。该存储最多保留 `snapshotBudgetBytes` 字节与 `maxSnapshots` 条快照，超出任一上限即淘汰最旧的快照。`revert(revertId, signal)` 恢复精确的编辑前字节，若文件在编辑后又被修改则以 `[E_FILE_CHANGED]` 拒绝；`rollbackMany(editIds, signal)` 从最新一次编辑开始回退一串编辑。
 
 -----
 
@@ -90,9 +93,10 @@ kind: "package-reference"
 | [`src/paths.ts`](src/paths.ts) | 路径解析与普通文件检查 |
 | [`src/read.ts`](src/read.ts) | `pc_read_file` |
 | [`src/search.ts`](src/search.ts) | `pc_search_files` |
-| [`src/edit-tool.ts`](src/edit-tool.ts) | `pc_edit_hashline`：受保护写入、无变化守卫、快照、诊断 |
+| [`src/edit-tool.ts`](src/edit-tool.ts) | `pc_edit_hashline`：受保护写入、无变化守卫、编辑前快照、诊断 |
+| [`src/revert-tool.ts`](src/revert-tool.ts) | `pc_revert_hashline` |
 | [`src/diagnostics.ts`](src/diagnostics.ts) | 按后缀的语法检查 |
-| [`src/snapshots.ts`](src/snapshots.ts) | `ctx.hashlineSnapshots` |
+| [`src/snapshots.ts`](src/snapshots.ts) | `ctx.hashlineSnapshots`：字节快照、幂等 `revert`、逆序 `rollbackMany` |
 
 </details>
 

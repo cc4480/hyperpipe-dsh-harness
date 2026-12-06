@@ -138,7 +138,7 @@ describe('snapshot edges', { timeout: 30_000 }, () => {
     await writeFile(join(root, 'a.txt'), 'x\n')
     const result = await call('pc_edit_hashline', { path: 'a.txt', edits: [{ pos: `1#${lineHash('x')}`, lines: ['y'] }] })
     const id = (result.value as { snapshotId: SnapshotId }).snapshotId
-    vi.spyOn(ctx.fs, 'writeText').mockRejectedValueOnce(new Error('disk on fire'))
+    vi.spyOn(ctx.fs, 'writeBytes').mockRejectedValueOnce(new Error('disk on fire'))
     await expect(ctx.hashlineSnapshots.revert(id, new AbortController().signal)).rejects.toThrow('disk on fire')
   })
 })

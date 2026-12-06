@@ -30,6 +30,8 @@ export interface EditResult {
   path: string
   changed: boolean
   diagnostics: string[]
+  /** The snapshot the edit replaced, usable with `pc_revert_hashline`; `null` for a no-op or an over-budget snapshot. */
+  revertId: string | null
   snapshotId: string | null
   preview: string
 }
@@ -105,6 +107,7 @@ export function registerEditTool(ctx: Context, config: EditToolConfig, snapshots
           path: { type: 'string', required: true },
           changed: { type: 'boolean', required: true },
           diagnostics: { type: 'array', required: true, items: { type: 'string' } },
+          revertId: { oneOf: [{ type: 'string' }, { type: 'null' }], required: true },
           snapshotId: { oneOf: [{ type: 'string' }, { type: 'null' }], required: true },
           preview: { type: 'string', required: true },
         },
@@ -138,9 +141,11 @@ export function registerEditTool(ctx: Context, config: EditToolConfig, snapshots
         if (count >= config.maxNoopEdits) {
           throw new HashlineError(`[E_NOOP_LOOP] ${count} consecutive identical no-op edits blocked.`, 'HASHLINE_NOOP_LOOP')
         }
-        return { path: target.displayPath, changed: false, diagnostics: [], snapshotId: null, preview: '' }
+        return { path: target.displayPath, changed: false, diagnostics: [], revertId: null, snapshotId: null, preview: '' }
       }
       noopCounts.delete(key)
+      // Capture the bytes this edit replaces BEFORE the write; a failed write must not leave a revertable snapshot.
+      const revertId = snapshots.capture(target, before, sandboxPolicy)
       let outcome
       try {
         outcome = await ctx.fs.writeText(
@@ -151,10 +156,11 @@ export function registerEditTool(ctx: Context, config: EditToolConfig, snapshots
           sandboxPolicy,
         )
       } catch (error: unknown) {
+        snapshots.discard(revertId)
         throw mapWriteError(error, sandboxPolicy)
       }
+      snapshots.seal(revertId, outcome.version)
       ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
-      const snapshotId = snapshots.record(target, before, outcome.version, sandboxPolicy)
       const cwd = exec.agent === undefined ? process.cwd() : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const diagnostics = await quickDiagnostics(ctx, target.displayPath, plan.content, {
         signal: exec.signal,
@@ -162,7 +168,7 @@ export function registerEditTool(ctx: Context, config: EditToolConfig, snapshots
         timeoutMs: config.diagnosticsTimeoutMs,
       })
       const preview = formatHashline(splitLines(plan.content).lines, { hashLen: config.hashLen }).slice(0, config.previewChars)
-      return { path: target.displayPath, changed: true, diagnostics, snapshotId, preview }
+      return { path: target.displayPath, changed: true, diagnostics, revertId, snapshotId: revertId, preview }
     },
     presentCall: args => ({ card: 'generic', title: `edit ${args.path}`, kind: 'edit', locations: [{ path: args.path }] }),
   }))

@@ -8,6 +8,7 @@ import z from '@deepseek-ai/schemastery'
 import { registerReadTool } from './read.ts'
 import { registerSearchTool } from './search.ts'
 import { registerEditTool } from './edit-tool.ts'
+import { registerRevertTool } from './revert-tool.ts'
 import { HashlineSnapshots } from './snapshots.ts'
 
 // The plugin entry exports the Loader four and the error type callers catch.
@@ -17,8 +18,9 @@ export type { HashlineErrorCode } from './hash.ts'
 export type { HashlineEdit } from './edit.ts'
 export type { AnchoredLine, ReadResult } from './read.ts'
 export type { SearchMatch, SearchResult } from './search.ts'
-export type { HashlineSnapshots, SnapshotId } from './snapshots.ts'
+export type { HashlineSnapshots, RevertOutcome, RollbackEntry, RollbackResult, SnapshotId } from './snapshots.ts'
 export type { EditResult } from './edit-tool.ts'
+export type { RevertResult } from './revert-tool.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-fs-hashline'
@@ -38,6 +40,10 @@ export interface Config {
   maxNoopEdits?: number
   /** Characters of the anchored preview returned after an edit (default 1500). */
   previewChars?: number
+  /** Pre-edit bytes retained for revert in all; the oldest snapshots are evicted past it (default 16777216, about 16 MiB). */
+  snapshotBudgetBytes?: number
+  /** Retained edit snapshots; the oldest are evicted past it (default 128). */
+  maxSnapshots?: number
 }
 
 /** Runtime configuration schema for the hashline tools. */
@@ -47,6 +53,8 @@ export const Config: z<Config> = z.object({
   diagnosticsTimeoutMs: z.natural().min(1).default(2_000),
   maxNoopEdits: z.natural().min(1).default(3),
   previewChars: z.natural().min(1).default(1_500),
+  snapshotBudgetBytes: z.natural().min(1).default(16 * 1024 * 1024),
+  maxSnapshots: z.natural().min(1).default(128),
 })
 
 /** Fully defaulted configuration. */
@@ -59,11 +67,13 @@ function resolveConfig(config: Config): ResolvedConfig {
     diagnosticsTimeoutMs: config.diagnosticsTimeoutMs ?? 2_000,
     maxNoopEdits: config.maxNoopEdits ?? 3,
     previewChars: config.previewChars ?? 1_500,
+    snapshotBudgetBytes: config.snapshotBudgetBytes ?? 16 * 1024 * 1024,
+    maxSnapshots: config.maxSnapshots ?? 128,
   }
   if (!Number.isInteger(resolved.hashLen) || resolved.hashLen < 1 || resolved.hashLen > 8) {
     throw new Error('tool-fs-hashline: hashLen must be an integer from 1 to 8')
   }
-  for (const key of ['maxOutputChars', 'diagnosticsTimeoutMs', 'maxNoopEdits', 'previewChars'] as const) {
+  for (const key of ['maxOutputChars', 'diagnosticsTimeoutMs', 'maxNoopEdits', 'previewChars', 'snapshotBudgetBytes', 'maxSnapshots'] as const) {
     if (!Number.isSafeInteger(resolved[key]) || resolved[key] <= 0) {
       throw new Error(`tool-fs-hashline: ${key} must be a positive safe integer`)
     }
@@ -80,7 +90,8 @@ export function apply(ctx: Context, config: Config): void {
   const resolved = resolveConfig(config)
   registerReadTool(ctx, resolved)
   registerSearchTool(ctx, resolved)
-  const snapshots = new HashlineSnapshots(ctx)
+  const snapshots = new HashlineSnapshots(ctx, resolved.snapshotBudgetBytes, resolved.maxSnapshots)
   ctx.provide('hashlineSnapshots', snapshots)
   registerEditTool(ctx, resolved, snapshots)
+  registerRevertTool(ctx, snapshots)
 }
