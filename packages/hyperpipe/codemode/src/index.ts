@@ -7,6 +7,7 @@
  * @module @deepseek-ai/dsh-hyperpipe-codemode
  */
 
+import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { ToolArgsError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
