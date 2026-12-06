@@ -1,0 +1,6 @@
+# dsh profile root — an empty entry list. The tree is composed from the
+# bundles in package.json's dsh.profile.bundles (dsh-base + dsh-sdk-app +
+# the HyperPipe gateway bundle), then cordis.patch.yml. Studio needs no
+# patch rows of its own: the SDK runtime gets its tool surface from the
+# gateway bundle's patch, exactly like the web profile does.
+[]

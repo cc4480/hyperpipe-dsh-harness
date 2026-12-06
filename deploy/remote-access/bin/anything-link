@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Print the currently valid signed-in URL for the running Anything UI.
+# The token is minted once per dsh-web start, so take it from the current
+# process only; a stale one would land the browser on a 401 page.
+set -uo pipefail
+pid=$(systemctl --user show -p MainPID --value dsh-web)
+url=''
+for _ in $(seq 1 20); do
+  url=$(journalctl --user -u dsh-web --no-pager -n 3000 2>/dev/null \
+    | grep -e "dsh-web-serve\[$pid\]" -e "node\[$pid\]" \
+    | grep -o 'http://[^ ]*token=[A-Za-z0-9_-]*' | tail -1)
+  [ -n "$url" ] && break
+  sleep 1
+done
+if [ -z "$url" ]; then
+  echo "no signed-in URL yet: dsh-web (pid $pid) has not logged one" >&2
+  exit 1
+fi
+if [ "${1:-}" = "--qr" ] && command -v qrencode >/dev/null 2>&1; then
+  qrencode -t ANSIUTF8 "$url"
+  echo
+fi
+printf '%s\n' "$url"

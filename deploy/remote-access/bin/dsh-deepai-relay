@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Loopback relay in front of the DeepAI model transport.
+
+The desktop app serves its model transport on a random loopback port and only
+accepts the in-process capability token it generated for this launch. Both
+change every time the app starts. This relay keeps one stable address
+(127.0.0.1:39949) and rewrites the request to the live port and token recorded
+in .deepai-transport.json, so dsh never has to be reconfigured or restarted.
+"""
+import asyncio, json, os, sys
+
+STATE = '/home/celos/super-anything/.dsh-standalone/home/.deepai-transport.json'
+LISTEN = ('127.0.0.1', 39949)
+HEAD_LIMIT = 128 * 1024
+
+
+def upstream():
+    try:
+        with open(STATE) as handle:
+            data = json.load(handle)
+        port = int(data.get('port') or 0)
+        token = str(data.get('token') or '')
+        if 0 < port < 65536 and len(token) >= 16:
+            return port, token
+    except Exception:
+        return None
+    return None
+
+
+def reply(writer, status, message):
+    body = json.dumps({'error': {'message': message, 'type': 'deepai_connection_error'}}).encode()
+    writer.write(b'HTTP/1.1 %d %s\r\ncontent-type: application/json\r\ncontent-length: %d\r\nconnection: close\r\n\r\n'
+                 % (status, b'Error' if status >= 400 else b'OK', len(body)) + body)
+
+
+async def pipe(reader, writer):
+    try:
+        while True:
+            chunk = await reader.read(65536)
+            if not chunk:
+                break
+            writer.write(chunk)
+            await writer.drain()
+    except Exception:
+        pass
+
+
+async def handle(reader, writer):
+    upstream_writer = None
+    try:
+        head = b''
+        while b'\r\n\r\n' not in head and len(head) < HEAD_LIMIT:
+            chunk = await reader.read(4096)
+            if not chunk:
+                return
+            head += chunk
+        if b'\r\n\r\n' not in head:
+            return
+        header, rest = head.split(b'\r\n\r\n', 1)
+        lines = header.split(b'\r\n')
+        try:
+            method, target, version = lines[0].decode('latin-1').split(' ')
+        except Exception:
+            reply(writer, 400, 'Malformed request.')
+            await writer.drain()
+            return
+        if '://' in target:
+            target = '/' + target.split('://', 1)[1].split('/', 1)[-1]
+        state = upstream()
+        if state is None:
+            reply(writer, 503, 'DeepAI Code is not connected to the model transport yet.')
+            await writer.drain()
+            return
+        port, token = state
+        rebuilt = ['%s %s HTTP/1.1' % (method, target)]
+        for line in lines[1:]:
+            name = line.split(b':', 1)[0].strip().lower()
+            if name in (b'authorization', b'host', b'connection', b'accept-encoding', b'content-length', b'transfer-encoding'):
+                continue
+            rebuilt.append(line.decode('latin-1'))
+        rebuilt.append('authorization: Bearer ' + token)
+        rebuilt.append('host: 127.0.0.1:%d' % port)
+        rebuilt.append('connection: close')
+        for line in lines[1:]:
+            name = line.split(b':', 1)[0].strip().lower()
+            if name in (b'content-length', b'transfer-encoding'):
+                rebuilt.append(line.decode('latin-1'))
+        payload = ('\r\n'.join(rebuilt) + '\r\n\r\n').encode('latin-1') + rest
+        upstream_reader, upstream_writer = await asyncio.open_connection('127.0.0.1', port)
+        upstream_writer.write(payload)
+        await upstream_writer.drain()
+        to_client = asyncio.ensure_future(pipe(upstream_reader, writer))
+        to_upstream = asyncio.ensure_future(pipe(reader, upstream_writer))
+        done, pending = await asyncio.wait({to_client, to_upstream}, return_when=asyncio.FIRST_COMPLETED)
+        for task in pending:
+            task.cancel()
+    except Exception:
+        pass
+    finally:
+        try:
+            if upstream_writer is not None:
+                upstream_writer.close()
+        except Exception:
+            pass
+        try:
+            writer.close()
+        except Exception:
+            pass
+
+
+async def main():
+    server = await asyncio.start_server(handle, LISTEN[0], LISTEN[1])
+    print('deepai-relay: listening on %s:%d' % LISTEN, flush=True)
+    async with server:
+        await server.serve_forever()
+
+
+if __name__ == '__main__':
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        sys.exit(0)

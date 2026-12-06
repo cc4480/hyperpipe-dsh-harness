@@ -1,0 +1,6 @@
+[Unit]
+Description=Refresh the DeepAI model token used by dsh web
+
+[Service]
+Type=oneshot
+ExecStart=/home/celos/.local/bin/dsh-deepai-token-refresh

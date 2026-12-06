@@ -1,0 +1,13 @@
+[Unit]
+Description=DeepAI model transport relay on 127.0.0.1:39949
+After=network.target
+
+[Service]
+Type=simple
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/celos/.local/bin/dsh-deepai-relay
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

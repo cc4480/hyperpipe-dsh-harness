@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Anything
+GenericName=dsh Anything UI
+Comment=Start DeepAI Code, dsh web (7777) and open the Anything UI
+Exec=/home/celos/super-anything/start-anything-ui.sh
+Icon=applications-internet
+Terminal=false
+Categories=Development;Utility;
+Keywords=anything;dsh;deepseek;superagent;models;
+Actions=status;stop;logs;
+
+[Desktop Action status]
+Name=Show status
+Exec=/home/celos/super-anything/anything-status.sh
+
+[Desktop Action stop]
+Name=Stop the UI
+Exec=/home/celos/super-anything/anything-stop.sh
+
+[Desktop Action logs]
+Name=Show start log
+Exec=xdg-open /home/celos/.local/state/anything/start.log

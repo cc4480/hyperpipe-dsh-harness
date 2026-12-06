@@ -1,0 +1,18 @@
+[Unit]
+Description=DeepSeek Harness web (dsh-standalone, profile web)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/celos
+Environment=HOME=/home/celos/super-anything/.dsh-standalone/.home
+Environment=DSH_HOME=/home/celos/super-anything/.dsh-standalone/home
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/celos/.nvm/versions/node/v22.23.5/bin/node /home/celos/super-anything/.dsh-standalone/node_modules/@deepseek-ai/dsh/lib/bin.js --profile web --port 7777 --no-open
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+KillMode=mixed
+
+[Install]
+WantedBy=default.target
