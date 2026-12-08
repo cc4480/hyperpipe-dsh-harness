@@ -12,11 +12,17 @@ export interface ModelPreset {
 }
 
 /**
- * OpenAI-compatible inference endpoint for OpenCode's hosted models.
- * Discovered from the local opencode binary (provider "opencode"); Set
- * OPENCODE_BASE_URL to point at a different OpenCode-compatible endpoint.
+ * OpenAI-compatible endpoint for the OpenCode free models: the local
+ * OpenAI->Anthropic shim (~/claude-opencode-bridge/bridge-openai.js,
+ * 127.0.0.1:3460) in front of the Dec 7 bridge on 3459. Direct calls to
+ * the hosted Zen endpoint are refused (prefixed ids -> 400 "Model is
+ * unavailable"; plain calls -> 429 FreeUsageLimitError, T1/T2 receipts
+ * 2026-12-08), so the presets route through the local bridge transport.
+ * Set OPENCODE_BASE_URL to point at a different OpenCode-compatible
+ * endpoint. NOTE: this constant reads process env only — an
+ * OPENCODE_BASE_URL line in ui/.env.local has no effect.
  */
-const OPENCODE_BASE_URL_FALLBACK = "https://opencode.ai/inference/openai/v1";
+const OPENCODE_BASE_URL_FALLBACK = "http://127.0.0.1:3460/v1";
 const OPENCODE_BASE_URL =
   process.env.OPENCODE_BASE_URL?.trim() || OPENCODE_BASE_URL_FALLBACK;
 
@@ -281,16 +287,24 @@ function readEnvFile(): Record<string, string> {
   return out;
 }
 
-/** Reads DEEPSEEK_API_KEY from .dsh-standalone/home/.credentials.yaml if present. */
-function readDshDeepseekKey(): string {
+/** Reads a named credential from .dsh-standalone/home/.credentials.yaml if present. */
+function readDshCredential(name: string): string {
   if (!existsSync(DSH_CREDENTIALS_PATH)) return "";
   try {
     const raw = readFileSync(DSH_CREDENTIALS_PATH, "utf8");
-    const m = raw.match(/^\s*DEEPSEEK_API_KEY\s*:\s*([^\s#]+)/m);
+    const m = raw.match(new RegExp(`^\\s*${name}\\s*:\\s*([^\\s#]+)`, "m"));
     return m ? m[1].replace(/^["']|["']$/g, "").trim() : "";
   } catch {
     return "";
   }
+}
+
+function readDshDeepseekKey(): string {
+  return readDshCredential("DEEPSEEK_API_KEY");
+}
+
+function readDshOpencodeKey(): string {
+  return readDshCredential("OPENCODE_API_KEY");
 }
 
 export function getLlmConfig(): LlmConfig {
@@ -384,6 +398,27 @@ export function getLlmConfig(): LlmConfig {
     process.env.OPENAI_MODEL ??
     fileEnv.OPENAI_MODEL ??
     defaultModel;
+
+  // Provider-aware key selection for OpenCode picks: the generic chain
+  // above resolves whichever key happens to be configured globally (on
+  // this box that is the Qwen key, and for a local shim URL the DeepSeek
+  // fallback is skipped entirely, leaving no key at all — which also
+  // locks the OpenCode presets in the picker via hasApiKey). When the
+  // merged config names an OpenCode model/endpoint, the credential for
+  // the turn is the OpenCode entry from the dsh credentials store.
+  const wantsOpencode =
+    model.startsWith("opencode/") ||
+    baseUrl.includes("opencode.ai") ||
+    baseUrl.includes("127.0.0.1:3460");
+  if (wantsOpencode && !usingOpenCodeKey) {
+    const ocKey = readDshOpencodeKey();
+    if (ocKey) {
+      apiKey = ocKey;
+      keySource = "dsh-credentials";
+      usingOpenCodeKey = true;
+      usingQwenKey = false;
+    }
+  }
 
   const isLocal = baseUrl.includes("127.0.0.1") || baseUrl.includes("localhost");
   if (!apiKey && isLocal) {

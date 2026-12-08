@@ -299,7 +299,7 @@
         apiKeyEnv: OPENCODE_API_KEY
         displayName: OpenCode Free
         api: openai-completions
-        baseURL: https://opencode.ai/inference/openai/v1
+        baseURL: http://127.0.0.1:3460/v1
         models:
           - id: subq-savant-1.4-free
             name: SubQ Savant 1.4 Free

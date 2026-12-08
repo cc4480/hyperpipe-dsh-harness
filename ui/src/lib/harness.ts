@@ -241,9 +241,27 @@ async function getHarness(): Promise<DeepSeekHarnessLike> {
       const cfg = getLlmConfig();
       if (
         cfg.apiKey &&
+        !cfg.model.startsWith("opencode/") &&
+        !cfg.baseUrl.includes("127.0.0.1:3460") &&
         (cfg.keySource === "dsh-credentials" || /deepseek/i.test(cfg.baseUrl))
       ) {
         process.env.DEEPSEEK_API_KEY = cfg.apiKey;
+      }
+    }
+    // Mirror for OpenCode: the profile provider declares
+    // apiKeyEnv: "OPENCODE_API_KEY"; hand the SDK child the resolved
+    // OpenCode credential (getLlmConfig resolves it from the dsh
+    // credentials store for OpenCode selections) unless one is already
+    // set. In-process only — never logged, never written to a file.
+    if (!process.env.OPENCODE_API_KEY) {
+      const cfg = getLlmConfig();
+      if (
+        cfg.apiKey &&
+        (cfg.model.startsWith("opencode/") ||
+          cfg.baseUrl.includes("opencode.ai") ||
+          cfg.baseUrl.includes("127.0.0.1:3460"))
+      ) {
+        process.env.OPENCODE_API_KEY = cfg.apiKey;
       }
     }
     const workspace = harnessWorkspaceDir();
