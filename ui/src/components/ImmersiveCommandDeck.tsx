@@ -7,17 +7,24 @@ import {
   Cpu,
   Play,
   Plus,
-  Search,
   Shield,
   ShieldAlert,
   Sparkles,
   Terminal,
+  X,
   Zap,
 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+
+import { ANYTHING_LOGO } from "@/lib/starters";
 
 interface AppSummary {
   name: string;
+  /** Gateway namespace the app's tools actually live under. Differs from the
+   * display name for several apps (webcrawl-anything -> webcrawl,
+   * parse-anything / mcp-anything / CLI-Anything -> cli-bridge, ...). */
+  upstream?: string;
   domain: string;
   toolCount: number;
   when_to_use: string;
@@ -25,13 +32,28 @@ interface AppSummary {
   triggers?: string[];
 }
 
-interface ToolMatch {
-  id?: string;
-  tool?: string;
-  name?: string;
-  app?: string;
-  domain?: string;
+/** Real catalog name of one of an app's tools: <upstream>.<tool>. */
+function toolFullName(app: AppSummary, toolName: string): string {
+  return `${app.upstream || app.name}.${toolName}`;
+}
+
+interface ToolSchema {
+  tool: string;
   description?: string;
+  inputSchema?: {
+    type?: string;
+    properties?: Record<
+      string,
+      { type?: string; description?: string; enum?: unknown[] }
+    >;
+    required?: string[];
+  };
+}
+
+/** The catalog entry tool currently open in the detail panel. */
+interface ToolDetailSelection {
+  app: AppSummary;
+  toolName: string;
 }
 
 interface AutonomySnapshot {
@@ -188,40 +210,41 @@ function mergeSnapshot(
   };
 }
 
-function normalizeMatches(raw: unknown): ToolMatch[] {
-  let list: unknown[] = [];
-  if (Array.isArray(raw)) {
-    list = raw;
-  } else if (raw && typeof raw === "object") {
-    const record = raw as Record<string, unknown>;
-    for (const key of ["matches", "tools", "results"]) {
-      if (Array.isArray(record[key])) {
-        list = record[key] as unknown[];
-        break;
-      }
+interface ExecOutcome {
+  ok: boolean;
+  durationMs?: number;
+  output: string;
+}
+
+/** Shape a POST /api/tools response into displayable output (shared by the
+ * code-mode runner and the tool detail panel). */
+function renderExecOutcome(data: {
+  ok?: boolean;
+  durationMs?: number;
+  result?: unknown;
+  error?: string;
+}): ExecOutcome {
+  let shown: unknown = data.result;
+  if (
+    shown &&
+    typeof shown === "object" &&
+    typeof (shown as { result?: unknown }).result === "string"
+  ) {
+    const inner = shown as { result: string };
+    try {
+      shown = { ...(shown as object), result: JSON.parse(inner.result) };
+    } catch {
+      // keep raw string
     }
   }
-
-  const out: ToolMatch[] = [];
-  for (const item of list) {
-    if (!item || typeof item !== "object") continue;
-    const record = item as Record<string, unknown>;
-    const id =
-      (typeof record.id === "string" && record.id) ||
-      (typeof record.tool === "string" && record.tool) ||
-      (typeof record.name === "string" && record.name) ||
-      "";
-    if (!id) continue;
-    out.push({
-      id,
-      tool: typeof record.tool === "string" ? record.tool : undefined,
-      app: typeof record.app === "string" ? record.app : undefined,
-      domain: typeof record.domain === "string" ? record.domain : undefined,
-      description:
-        typeof record.description === "string" ? record.description : undefined,
-    });
-  }
-  return out;
+  const ok = data.ok !== false;
+  return {
+    ok,
+    durationMs: data.durationMs,
+    output: ok
+      ? (JSON.stringify(shown, null, 2) ?? String(shown))
+      : data.error || "Execution failed",
+  };
 }
 
 function summarizeResult(result: unknown): string {
@@ -242,12 +265,14 @@ export function ImmersiveCommandDeck({
     unique: 531,
     apps: 16,
   });
-  const [query, setQuery] = useState("");
-  const [lastQuery, setLastQuery] = useState<string | null>(null);
-  const [matches, setMatches] = useState<ToolMatch[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const [toolDetail, setToolDetail] = useState<ToolDetailSelection | null>(null);
+  const [toolSchema, setToolSchema] = useState<ToolSchema | null>(null);
+  const [toolSchemaError, setToolSchemaError] = useState<string | null>(null);
+  const [toolArgs, setToolArgs] = useState("{}");
+  const [toolRun, setToolRun] = useState<ExecOutcome | null>(null);
+  const [toolRunning, setToolRunning] = useState(false);
+  const runnerRef = useRef<HTMLElement | null>(null);
   const [autonomy, setAutonomy] = useState<AutonomySnapshot | null>(null);
   const [autonomyNote, setAutonomyNote] = useState<{
     ok: boolean;
@@ -282,7 +307,6 @@ export function ImmersiveCommandDeck({
   const applyToolsPayload = useCallback((data: ToolsPayload) => {
     if (data.apps) setApps(data.apps);
     if (data.totals) setTotals(data.totals);
-    setMatches(normalizeMatches(data.matches));
   }, []);
 
   const applyConfigPayload = useCallback((data: ConfigPayload) => {
@@ -354,24 +378,102 @@ export function ImmersiveCommandDeck({
     [onAskAgent],
   );
 
-  async function handleSearch(e: FormEvent) {
-    e.preventDefault();
-    if (searching) return;
-    const q = query.trim();
-    setLastQuery(q);
-    setSearching(true);
-    setSearchError(null);
+  /** Open the detail panel for one of an app's entry tools and fetch its real
+   * schema from the gateway (GET /api/tools?describe=...). */
+  const openToolDetail = useCallback(
+    async (app: AppSummary, toolName: string) => {
+      const fullName = toolFullName(app, toolName);
+      setToolDetail({ app, toolName });
+      setToolSchema(null);
+      setToolSchemaError(null);
+      setToolArgs("{}");
+      setToolRun(null);
+      try {
+        const data = await getJson<{ schema?: ToolSchema }>(
+          `/api/tools?describe=${encodeURIComponent(fullName)}`,
+        );
+        if (data.schema) {
+          setToolSchema(data.schema);
+        } else {
+          setToolSchemaError("The gateway returned no schema for this tool.");
+        }
+      } catch (err) {
+        setToolSchemaError(errorMessage(err));
+      }
+    },
+    [],
+  );
+
+  const closeToolDetail = useCallback(() => {
+    setToolDetail(null);
+    setToolRun(null);
+    setToolRunning(false);
+  }, []);
+
+  // Close the tool panel on Escape.
+  useEffect(() => {
+    if (!toolDetail) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeToolDetail();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toolDetail, closeToolDetail]);
+
+  /** Execute a code-mode snippet through POST /api/tools. */
+  const executeSnippet = useCallback(async (snippet: string) => {
+    const data = await postJson<{
+      ok?: boolean;
+      durationMs?: number;
+      result?: unknown;
+      error?: string;
+    }>("/api/tools", { code: snippet, timeout_ms: EXEC_TIMEOUT_MS });
+    return renderExecOutcome(data);
+  }, []);
+
+  /** Run the panel's tool with the edited JSON args, in place. */
+  async function handleRunTool() {
+    if (!toolDetail || toolRunning) return;
+    const fullName = toolFullName(toolDetail.app, toolDetail.toolName);
+    let args: unknown;
     try {
-      const data = await getJson<ToolsPayload>(
-        `/api/tools?q=${encodeURIComponent(q)}&limit=24`,
-      );
-      applyToolsPayload(data);
+      args = JSON.parse(toolArgs);
+      if (!args || typeof args !== "object" || Array.isArray(args)) {
+        throw new Error("args must be a JSON object");
+      }
     } catch (err) {
-      setMatches([]);
-      setSearchError(errorMessage(err));
-    } finally {
-      setSearching(false);
+      setToolRun({
+        ok: false,
+        output: `Invalid arguments JSON: ${errorMessage(err)}`,
+      });
+      return;
     }
+    setToolRunning(true);
+    setToolRun(null);
+    try {
+      const outcome = await executeSnippet(
+        `return await codemode.call(${JSON.stringify(fullName)}, ${JSON.stringify(args)});`,
+      );
+      setToolRun(outcome);
+    } catch (err) {
+      setToolRun({ ok: false, output: errorMessage(err) });
+    } finally {
+      setToolRunning(false);
+    }
+  }
+
+  /** Load the panel's invocation into the Live Code-Mode Runner and scroll
+   * to it, for editing/running in the full editor. */
+  function handleLoadInRunner() {
+    if (!toolDetail) return;
+    const fullName = toolFullName(toolDetail.app, toolDetail.toolName);
+    setCode(
+      `return await codemode.call(${JSON.stringify(fullName)}, ${toolArgs.trim() || "{}"});`,
+    );
+    closeToolDetail();
+    requestAnimationFrame(() => {
+      runnerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   const autonomyAction = useCallback(
@@ -446,35 +548,7 @@ export function ImmersiveCommandDeck({
     setRunning(true);
     setExecResult(null);
     try {
-      const data = await postJson<{
-        ok?: boolean;
-        durationMs?: number;
-        result?: unknown;
-        error?: string;
-      }>("/api/tools", { code, timeout_ms: EXEC_TIMEOUT_MS });
-
-      let shown: unknown = data.result;
-      if (
-        shown &&
-        typeof shown === "object" &&
-        typeof (shown as { result?: unknown }).result === "string"
-      ) {
-        const inner = shown as { result: string };
-        try {
-          shown = { ...(shown as object), result: JSON.parse(inner.result) };
-        } catch {
-          // keep raw string
-        }
-      }
-
-      const ok = data.ok !== false;
-      setExecResult({
-        ok,
-        durationMs: data.durationMs,
-        output: ok
-          ? (JSON.stringify(shown, null, 2) ?? String(shown))
-          : data.error || "Execution failed",
-      });
+      setExecResult(await executeSnippet(code));
     } catch (err) {
       setExecResult({ ok: false, output: errorMessage(err) });
     } finally {
@@ -522,16 +596,22 @@ export function ImmersiveCommandDeck({
   return (
     <div className="sa-deck">
       <div className="sa-deck-hero">
-        <div>
-          <div className="sa-eyebrow">OPENUI + SUPER-ANYTHING COMMAND DECK</div>
-          <h1 className="sa-deck-title">
-            One call. <span className="sa-text-signal">Every capability.</span>
-          </h1>
-          <p className="sa-deck-sub">
-            Zero-login interactive workspace for {totals.apps} apps, {totals.entries} tools,
-            Autonomy-Anything goal queue, and live code-mode execution.
-          </p>
-        </div>
+        <Image
+          src={ANYTHING_LOGO}
+          alt="Anything"
+          width={136}
+          height={136}
+          style={{ borderRadius: 28 }}
+          className="sa-deck-logo"
+        />
+        <div className="sa-eyebrow">OPENUI + SUPER-ANYTHING COMMAND DECK</div>
+        <h1 className="sa-deck-title">
+          One call. <span className="sa-text-signal">Every capability.</span>
+        </h1>
+        <p className="sa-deck-sub">
+          Zero-login interactive workspace for {totals.apps} apps, {totals.entries} tools,
+          Autonomy-Anything goal queue, and live code-mode execution.
+        </p>
         <div className="sa-hero-stats">
           <div className="sa-stat-box">
             <b>{totals.apps}</b>
@@ -673,7 +753,7 @@ export function ImmersiveCommandDeck({
         </section>
 
         {/* Live Code-Mode Runner */}
-        <section className="sa-card sa-glass">
+        <section className="sa-card sa-glass" id="sa-runner" ref={runnerRef}>
           <div className="sa-card-head">
             <div className="sa-card-title-row">
               <span className="sa-icon-box">
@@ -823,7 +903,7 @@ export function ImmersiveCommandDeck({
         </section>
       </div>
 
-      {/* Search & 16 Apps Explorer */}
+      {/* 16 Apps Explorer */}
       <section className="sa-card sa-glass">
         <div className="sa-card-head">
           <div className="sa-card-title-row">
@@ -833,66 +913,12 @@ export function ImmersiveCommandDeck({
             <div>
               <div className="sa-card-title">Capability Apps & Tool Catalog</div>
               <div className="sa-card-sub">
-                Search across {totals.entries} tools or launch any app in OpenUI AI Chat
+                All {totals.apps} apps · launch one in OpenUI AI Chat, or open its
+                entry tool to inspect the real schema and run it
               </div>
             </div>
           </div>
-          <form onSubmit={handleSearch} className="sa-search-form">
-            <input
-              className="sa-input"
-              aria-label="Search tools"
-              placeholder="Search tools (e.g. screenshot, binary, crawl)..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="sa-btn sa-btn-primary"
-              disabled={searching}
-            >
-              <Search size={13} /> {searching ? "Searching…" : "Search"}
-            </button>
-          </form>
         </div>
-
-        {lastQuery !== null && query.trim() === lastQuery && (
-          <div className="sa-code-block-wrap" aria-live="polite">
-            {searching && (
-              <div className="sa-inline-note">
-                Searching “{lastQuery || "all tools"}”…
-              </div>
-            )}
-            {searchError && (
-              <div className="sa-inline-note sa-text-warn" role="alert">
-                Search failed: {searchError}
-              </div>
-            )}
-            {!searching && !searchError && matches.length === 0 && (
-              <div className="sa-inline-note">
-                No tools matched “{lastQuery}”. Try a shorter term.
-              </div>
-            )}
-            {!searching && matches.length > 0 && (
-              <div className="sa-matches-grid">
-                {matches.map((m, index) => (
-                  <div key={`${m.id}-${index}`} className="sa-match-chip">
-                    <div className="sa-mono sa-text-signal">{m.id}</div>
-                    <div className="sa-card-sub">{m.description || m.domain}</div>
-                    <button
-                      type="button"
-                      className="sa-btn sa-btn-ghost"
-                      onClick={() =>
-                        askAgent(`Load the tool ${m.id} and show me how to use it.`)
-                      }
-                    >
-                      <Sparkles size={12} /> Open in AI
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         {askHint && (
           <div className="sa-inline-note sa-text-warn" role="status">
@@ -929,13 +955,8 @@ export function ImmersiveCommandDeck({
                     <button
                       type="button"
                       className="sa-btn sa-btn-ghost"
-                      onClick={() =>
-                        setCode(
-                          `return await codemode.call(${JSON.stringify(
-                            `${app.name}.${entryName}`,
-                          )}, {});`,
-                        )
-                      }
+                      onClick={() => void openToolDetail(app, entryName)}
+                      aria-haspopup="dialog"
                     >
                       <Activity size={12} /> {entryName}
                     </button>
@@ -946,6 +967,164 @@ export function ImmersiveCommandDeck({
           })}
         </div>
       </section>
+
+      {/* Tool detail panel: real schema + working invocation for one entry tool */}
+      {toolDetail && (
+        <div
+          className="sa-tool-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeToolDetail();
+          }}
+        >
+          <div
+            className="sa-card sa-tool-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Tool details for ${toolDetail.app.name}.${toolDetail.toolName}`}
+          >
+            <div className="sa-card-head">
+              <div>
+                <div className="sa-mono sa-text-signal">
+                  {toolFullName(toolDetail.app, toolDetail.toolName)}
+                </div>
+                <div className="sa-card-sub">
+                  {toolDetail.app.name} · {toolDetail.app.domain} · entry tool
+                </div>
+              </div>
+              <button
+                type="button"
+                className="sa-btn sa-btn-ghost"
+                onClick={closeToolDetail}
+                aria-label="Close tool details"
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            {(toolDetail.app.entry_tools?.length ?? 0) > 1 && (
+              <div className="sa-card-actions">
+                {toolDetail.app.entry_tools?.map((t) => (
+                  <button
+                    key={t.name}
+                    type="button"
+                    className={`sa-btn ${
+                      t.name === toolDetail.toolName
+                        ? "sa-btn-primary"
+                        : "sa-btn-ghost"
+                    }`}
+                    onClick={() => void openToolDetail(toolDetail.app, t.name)}
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <p className="sa-card-desc">
+              {toolSchema?.description ??
+                toolDetail.app.entry_tools?.find(
+                  (t) => t.name === toolDetail.toolName,
+                )?.description ??
+                toolDetail.app.when_to_use}
+            </p>
+
+            {toolSchemaError && (
+              <div className="sa-inline-note sa-text-warn" role="alert">
+                Schema lookup failed: {toolSchemaError}. The tool can still be
+                run below or loaded into the runner.
+              </div>
+            )}
+            {!toolSchema && !toolSchemaError && (
+              <div className="sa-inline-note">Loading the real tool schema…</div>
+            )}
+
+            {toolSchema?.inputSchema && (
+              <div className="sa-tool-params">
+                <div className="sa-card-title">Parameters</div>
+                {Object.keys(toolSchema.inputSchema.properties ?? {}).length ===
+                0 ? (
+                  <div className="sa-card-sub">
+                    No parameters — this tool runs with an empty argument object.
+                  </div>
+                ) : (
+                  Object.entries(toolSchema.inputSchema.properties ?? {}).map(
+                    ([name, prop]) => (
+                      <div key={name} className="sa-tool-param">
+                        <span className="sa-mono">{name}</span>
+                        {prop.type && (
+                          <span className="sa-pill">{prop.type}</span>
+                        )}
+                        {toolSchema.inputSchema?.required?.includes(name) && (
+                          <span className="sa-pill sa-pill-warn">required</span>
+                        )}
+                        {prop.description && (
+                          <span className="sa-card-sub">{prop.description}</span>
+                        )}
+                      </div>
+                    ),
+                  )
+                )}
+              </div>
+            )}
+
+            <div>
+              <div className="sa-card-title">Arguments (JSON)</div>
+              <textarea
+                className="sa-code-editor"
+                aria-label="Tool arguments as JSON"
+                rows={3}
+                value={toolArgs}
+                onChange={(e) => setToolArgs(e.target.value)}
+              />
+            </div>
+
+            <div className="sa-card-actions">
+              <button
+                type="button"
+                className="sa-btn sa-btn-primary"
+                disabled={toolRunning}
+                onClick={() => void handleRunTool()}
+              >
+                <Play size={13} /> {toolRunning ? "Running…" : "Run tool"}
+              </button>
+              <button
+                type="button"
+                className="sa-btn sa-btn-ghost"
+                onClick={handleLoadInRunner}
+              >
+                <Terminal size={13} /> Load in Runner
+              </button>
+              <button
+                type="button"
+                className="sa-btn sa-btn-ghost"
+                onClick={() =>
+                  askAgent(
+                    `Load the tool ${toolFullName(toolDetail.app, toolDetail.toolName)} and show me how to use it.`,
+                  )
+                }
+              >
+                <Sparkles size={12} /> Open in AI
+              </button>
+            </div>
+
+            {toolRun && (
+              <div className="sa-code-block-wrap" aria-live="polite">
+                <div className="sa-meta-row">
+                  <span
+                    className={`sa-pill ${toolRun.ok ? "sa-pill-ok" : "sa-pill-danger"}`}
+                  >
+                    <CheckCircle2 size={11} /> {toolRun.ok ? "success" : "error"}
+                  </span>
+                  {typeof toolRun.durationMs === "number" && (
+                    <span className="sa-mono-label">{toolRun.durationMs}ms</span>
+                  )}
+                </div>
+                <pre className="sa-code-pre">{toolRun.output}</pre>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

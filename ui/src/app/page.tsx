@@ -113,7 +113,9 @@ export default function Home() {
   const [right, setRight] = useState(false);
   const [panel, setPanel] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CatalogCounts | null>(null);
-  const [view, setView] = useState<"chat" | "deck">("chat");
+  // The Command Deck is the landing page: the app opens on the start page,
+  // and the AI Studio chat is one click away via the top switcher.
+  const [view, setView] = useState<"chat" | "deck">("deck");
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
   // The Command Deck hands a prompt to the chat: switch back and let
@@ -157,7 +159,7 @@ export default function Home() {
   return (
     <ThemeProvider mode={mode}>
       <div
-        className={`sa-shell${right ? " sa-has-right" : ""}`}
+        className={`sa-shell${right ? " sa-has-right" : ""}${view === "deck" ? " sa-shell--deck" : ""}`}
         data-mode={mode}
         onClickCapture={(e) => {
           // Using the Studio's own sidebar (new chat, history, threads) leaves the harness panel.
