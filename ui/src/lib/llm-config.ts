@@ -297,6 +297,16 @@ export function getLlmConfig(): LlmConfig {
   const fileEnv = readEnvFile();
   const dshKey = readDshDeepseekKey();
 
+  // A local OpenAI-compatible endpoint (llama.cpp / Ollama on this box) must
+  // never be handed the DeepSeek credential from the dsh store: resolve the
+  // configured base URL first so the key chain below can skip that fallback
+  // for local targets. The local server ignores auth, and borrowing the key
+  // would also misreport keySource in /api/config.
+  const configuredBaseUrl =
+    runtimeOverride.baseUrl ?? process.env.OPENAI_BASE_URL ?? fileEnv.OPENAI_BASE_URL ?? "";
+  const configuredIsLocal =
+    configuredBaseUrl.includes("127.0.0.1") || configuredBaseUrl.includes("localhost");
+
   // Resolve API key priority: runtime override -> process.env -> ui/.env.local -> .dsh-standalone/.credentials.yaml
   // OPENCODE_API_KEY and the Qwen keys (QWEN_API_KEY/DASHSCOPE_API_KEY) are
   // slotted next to the other env keys without disturbing the relative order
@@ -340,7 +350,7 @@ export function getLlmConfig(): LlmConfig {
     apiKey = qwenFileKey;
     keySource = "env.local";
     usingQwenKey = true;
-  } else if (dshKey) {
+  } else if (dshKey && !configuredIsLocal) {
     apiKey = dshKey;
     keySource = "dsh-credentials";
   }

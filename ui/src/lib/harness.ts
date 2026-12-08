@@ -260,19 +260,16 @@ async function getHarness(): Promise<DeepSeekHarnessLike> {
             ? { model: process.env.STUDIO_DSH_MODEL }
             : {}),
       });
-    let harness = build(route);
+    const harness = build(route);
     try {
       await harness.start();
     } catch (e) {
       await harness.close().catch(() => undefined);
-      if (!route) throw e;
-      // The configured route is unavailable: keep Studio usable on the
-      // SDK default rather than failing every turn.
-      console.warn(
-        `studio harness: route ${wantedKey} unavailable (${e instanceof Error ? e.message : String(e)}); falling back to the SDK default route`,
-      );
-      harness = build(undefined);
-      await harness.start();
+      // No silent fallback: when a route is configured and the runtime
+      // cannot start on it, the turn fails honestly instead of silently
+      // running on the SDK default route — a different model than the one
+      // the config (and the header) names.
+      throw e;
     }
     activeHarness = harness;
     activeRouteKey = wantedKey;
