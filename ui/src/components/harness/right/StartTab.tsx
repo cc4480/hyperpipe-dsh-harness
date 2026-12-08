@@ -25,6 +25,7 @@
 
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { harness } from "@/components/harness/useHarness";
+import { showTrajectoryTab } from "@/components/harness/trajectory-host/TrajectoryHost";
 import { useStudioSessionId } from "@/components/harness/useStudioSession";
 import { GuideBody } from "./guide/tabs/guide/GuideBody";
 import { TerminalGuide } from "./guide/terminal/TerminalGuide";
@@ -118,10 +119,15 @@ export default function StartTab(props: StartTabProps) {
         onOpenPanel("skills");
         return;
       }
+      if (kind === "timeline") {
+        // Trajectory lives in the conversation view tabs now (stage 2);
+        // the retired right-dock trajectory tab no longer exists.
+        showTrajectoryTab();
+        return;
+      }
       const map: Record<string, string> = {
         files: "files",
         browser: "browser",
-        timeline: "trajectory",
         "session-inspector-log": "output",
       };
       onNavigate(map[kind] ?? kind);

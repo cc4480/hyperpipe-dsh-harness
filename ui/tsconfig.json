@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
+    "target": "ES2024",
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
@@ -20,9 +20,18 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@deepseek-ai/dsh-client-store": ["./src/components/harness/trajectory/seam/store.ts"],
+      "@deepseek-ai/dsh-client-ui-slots/client": ["./src/components/harness/trajectory/contract/slots.d.ts"],
+      "@deepseek-ai/dsh-client-ui-conversation/client": ["./src/components/harness/trajectory/contract/conversation.d.ts"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "src/components/harness/agent-team",
+    "src/components/harness/subagent",
+    "src/components/harness/messagebox",
+    "src/components/harness/remote-connection"
+  ]
 }

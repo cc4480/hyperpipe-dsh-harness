@@ -1,5 +1,5 @@
 "use client";
-import { Bot, FileText, Files, Globe, LayoutGrid, ListChecks, ListTree, PackageOpen, Terminal as TermIcon, Timer, Waypoints, X } from "lucide-react";
+import { Bot, FileText, Files, Globe, LayoutGrid, ListChecks, ListTree, PackageOpen, Terminal as TermIcon, Timer, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import StartTab, { type StartTabProps } from "./StartTab";
 import { CompassGlyph } from "./guide/tabs/guide/GuideTitle";
@@ -12,7 +12,6 @@ import JobsTab from "./JobsTab";
 import OutputTab from "./OutputTab";
 import PlanTab from "./PlanTab";
 import TerminalTab from "./TerminalTab";
-import TrajectoryTab from "./TrajectoryTab";
 import { TabErrorBoundary } from "./TabErrorBoundary";
 import { rightSidebarCss } from "./tabStyle";
 import { PanelHeader } from "../ui";
@@ -29,7 +28,6 @@ export const RIGHT_TABS: Tab[] = [
   { id: "deliverables", label: "Deliverables", icon: <PackageOpen size={S} />, Component: DeliverablesTab },
   { id: "plan", label: "Plan & Goal", icon: <ListChecks size={S} />, Component: PlanTab },
   { id: "jobs", label: "Jobs", icon: <Timer size={S} />, Component: JobsTab },
-  { id: "trajectory", label: "Trajectory", icon: <Waypoints size={S} />, Component: TrajectoryTab },
   { id: "agents", label: "Agents", icon: <Bot size={S} />, Component: AgentsTab },
 ];
 

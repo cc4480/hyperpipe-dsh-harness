@@ -10,6 +10,7 @@ import SubagentDock from "@/components/harness/SubagentDock";
 import TokenMeter from "@/components/harness/TokenMeter";
 import LiveTokenCounter from "@/components/harness/LiveTokenCounter";
 import TokenLab from "@/components/harness/TokenLab";
+import { ConversationViewTabs, TrajectoryHost, TrajectorySessionBridge, useConvTab } from "@/components/harness/trajectory-host/TrajectoryHost";
 import { liveTokensFetch } from "@/lib/liveTokens";
 import { RightSidebar } from "@/components/harness/right/RightSidebar";
 import { PanelHost } from "@/components/harness/PanelHost";
@@ -116,6 +117,7 @@ export default function Home() {
   // The Command Deck is the landing page: the app opens on the start page,
   // and the AI Studio chat is one click away via the top switcher.
   const [view, setView] = useState<"chat" | "deck">("deck");
+  const [convTab] = useConvTab();
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
   // The Command Deck hands a prompt to the chat: switch back and let
@@ -232,6 +234,8 @@ export default function Home() {
           {view === "deck" ? (
             <ImmersiveCommandDeck onAskAgent={handleAskAgent} />
           ) : (
+          <>
+          <div className="sa-conv-wrap" style={convTab === "trajectory" ? { display: "none" } : undefined}>
           <AgentInterface
             llm={llm}
             componentLibrary={library}
@@ -250,6 +254,7 @@ export default function Home() {
               />
             </AgentInterface.SidebarFooter>
             <AgentInterface.ThreadHeader>
+              <ConversationViewTabs />
               <StatusPill />
               <ChatModelPicker />
               <TokenMeter />
@@ -275,6 +280,7 @@ export default function Home() {
             />
             {/* Rendered as a child slot so its tabs sit inside the chat
                 provider: they read the selected thread/session from it. */}
+            <TrajectorySessionBridge />
             {right ? (
               <RightSidebar
                 onClose={() => setRight(false)}
@@ -287,6 +293,9 @@ export default function Home() {
               />
             ) : null}
           </AgentInterface>
+          </div>
+          {convTab === "trajectory" ? <TrajectoryHost /> : null}
+          </>
           )}
         </main>
       </div>

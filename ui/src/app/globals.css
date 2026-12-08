@@ -2290,3 +2290,73 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
   color: var(--sa-muted);
   font-size: 11px;
 }
+
+/* ── Trajectory stage 2: conversation view tabs + pane ──────────────────
+   The tab strip lives in the session header (ThreadHeader); the pane
+   replaces the conversation content while Trajectory is selected. */
+.sa-conv-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+.sa-traj-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+.sa-traj-empty {
+  padding: 24px;
+  color: var(--sa-muted);
+  font-size: 13px;
+}
+
+.sa-conv-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-hover);
+  flex-shrink: 0;
+}
+
+.sa-conv-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: calc(var(--sa-radius-sm) - 2px);
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sa-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.sa-conv-tab:hover {
+  color: var(--sa-text);
+}
+
+.sa-conv-tab.is-active {
+  background: var(--sa-signal);
+  color: #06120c;
+  box-shadow: 0 0 14px rgba(61, 245, 163, 0.3);
+}
+
+[data-mode="light"] .sa-conv-tab.is-active {
+  color: #f2fff8;
+}
+
+.sa-conv-tab:focus-visible {
+  outline: 2px solid var(--sa-accent);
+  outline-offset: 1px;
+}
