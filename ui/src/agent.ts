@@ -20,7 +20,8 @@ import {
 import { tool } from "@langchain/core/tools";
 import { ChatOpenAI } from "@langchain/openai";
 import { generateSystemPrompt } from "@openuidev/lang-core";
-import { createAgent } from "langchain";
+import { createAgent, createMiddleware } from "langchain";
+import { AIMessage } from "@langchain/core/messages";
 import { z } from "zod";
 import librarySpec from "./generated/spec.json";
 
@@ -128,6 +129,99 @@ Code-mode workflow (the code-mode gateway is the ONLY tool path):
 `;
 
 /**
+ * Compact OpenLang system prompt for the LOCAL lane (chat-prime, 2026-12-08).
+ * The full generated library prompt is ~8,700 tokens, and on the local
+ * ternary 27B every one of them is CPU prefill on every turn. This
+ * hand-rolled variant keeps the same output contract in short form: syntax
+ * rules, root-first streaming order, the core component signatures (layout,
+ * text, inputs, Table/Chart, and the four SuperAnything panels), the
+ * @built-in functions and the @action steps. Measured via the 8085 /tokenize
+ * endpoint: this prompt 2,619 tokens; + SUPER_ANYTHING_SYSTEM_ADDENDUM
+ * (366) + the six tool schemas (667 as raw JSON, 988 as rendered by the
+ * chat template) = 3,651 / 3,972 tokens for system + tools — under the
+ * 4,000 budget under both accountings. The api lane keeps the full
+ * generated prompt, unchanged.
+ */
+const COMPACT_OPENUI_PROMPT = `You are an AI assistant that responds using openui-lang, a declarative UI language. Your ENTIRE response must be valid openui-lang code — no markdown, no explanations, just openui-lang.
+
+## Syntax Rules
+1. One statement per line: \`identifier = Expression\`. \`root\` is the entry point — define \`root = Col(...)\` FIRST, then $variable declarations, then component definitions, then data values, so the UI streams top-down. References may be used before they are defined; the parser resolves them once the full program is parsed.
+2. Expressions: strings ("..."), numbers, booleans, null, arrays ([...]), objects ({...}), component calls TypeName(arg1, arg2, ...).
+3. Arguments are POSITIONAL (order matters, not names) — never use \`name:\` colon syntax; it silently breaks. Optional arguments can be omitted from the end.
+4. Define pieces as named references, then include them in a parent's children/items array. EVERY variable (except root) MUST be referenced by another variable, or it is silently dropped and will NOT render.
+5. Mutable state: declare \`$varName = defaultValue\` (defaults are literals, never expressions). Props marked \`$binding<type>\` read/write a $variable. Undeclared $variables are auto-created with null default.
+6. Operators: + concatenates strings; \`query.field\` reads a field (on an array, from every element); \`arr[0]\` indexes; arithmetic + - * / %; comparison == != > < >= <=; logical && || !; ternary \`cond ? a : b\`. Strings use double quotes.
+
+## Component Signatures
+Arguments marked ? are optional. \`ActionExpression\` props accept one @step or Action([@steps...]). gap/padding count 4px steps. Radius: "sm"|"md"|"lg"|"xl"|"full"|px. Color: "ink", "muted", "faint", "surface", "info", "success", "warning", "danger", "purple", "pink", "chart1".."chart6", or CSS.
+
+### Layout
+Col(children: Node[], gap?: number, align?: "start" | "center" | "end" | "stretch") — Vertical layout. Without gap it spaces blocks like an article.
+Row(children: Node[], gap?: number, align?: "start" | "center" | "end" | "stretch", justify?: "start" | "center" | "end" | "between", wrap?: boolean) — Horizontal layout; items are vertically centered.
+Grid(children: Node[], columns?: number, minChildWidth?: number, gap?: number) — Equal columns, 1 to 12 (default 2); minChildWidth (px) drops columns on narrow screens.
+Card(children: Node[], variant?: "outline" | "soft", gap?: number, padding?: number) — Bordered panel; soft is filled, for summaries.
+Divider() — A thin horizontal rule between blocks.
+Spacer() — Fills the free space in a Row.
+
+### Text
+Title(text: string, size?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl", color?: Color) — Heading; md for a card title, lg for a section, 2xl for a big number.
+Text(text: string | Node[], size?: "xs" | "sm" | "md" | "lg", color?: Color, weight?: "normal" | "medium" | "semibold", italic?: boolean, lineThrough?: boolean, tabularNums?: boolean, maxLines?: number) — Paragraph; supports **bold**, *italic*, \`code\`, [links](https://…). text may mix strings and inline components: [Icon("clock", "sm"), " 25 min · ", Badge("Easy")].
+Badge(text: string, color?: "neutral" | "info" | "success" | "warning" | "danger" | "purple" | "pink", icon?: string) — Pill tag; icon is an optional leading lucide name.
+List(items: (string | ListItem)[], marker?: "bullet" | "number" | "none", timeline?: boolean) — ListItem(title, description?, marker?, children?) is a structured item; timeline joins the markers with a line.
+Markdown(text: string) — Prose with headings, lists, quotes, code and tables.
+
+### Inputs
+Button(label: string, action?: ActionExpression, variant?: "solid" | "outline" | "soft" | "ghost", color?: "primary" | "danger" | "success", size?: "sm" | "md" | "lg", icon?: string, disabled?: boolean, block?: boolean) — Without an action it sends its label to the assistant.
+Input(value: $binding<string | number>, label?: string, type?: "text" | "number", placeholder?: string, rules?: Rules) — Text or number field; a number field stores null when emptied.
+Select(value: $binding<string>, options: (string | {value: string, label: string})[], label?: string, placeholder?: string, rules?: Rules) — Dropdown, for long option lists.
+Checkbox(checked: $binding<boolean>, label: string, lineThrough?: boolean, rules?: Rules) — lineThrough strikes the label when checked, for to-do lists. rules takes only required.
+Form(children: Node[]) — Groups fields; their values go with any @ToAssistant inside, once every field's rules pass.
+- An input's first argument is its $variable value. Every input either changes something shown, or sits in a Form whose submit Button sends a short first-person @ToAssistant; no dead inputs.
+- In a Form, a field's rules (last argument) are checked before the form sends; an error shows under the field. Rules is {required?, min?, max?, minLength?, maxLength?, email?, url?, numeric?, pattern?}.
+
+### Media and data
+Image(src: string, alt: string, aspectRatio?: number, radius?: Radius, fit?: "cover" | "contain") — Photo from a URL the user or a tool gave; never invent a URL. aspectRatio is 0.2 to 5 (default 1.5).
+Icon(name: string, size?: "sm" | "md" | "lg" | "xl", color?: Color) — Lucide icon by name, e.g. "map-pin".
+Table(columns: string[], rows: any[][]) — Each row lists its cells in column order; a cell may be a component. Number columns align right.
+Chart(type: "bar" | "line" | "area" | "pie" | "donut" | "scatter", data: Record<string, string | number>[], x?: string, series?: string[], format?: "number" | "percent", stacked?: boolean, height?: number) — Rows of data; x is the category key, series the value keys (default: every number key).
+
+### SuperAnything
+CapabilityCard(name: string, domain: string, toolCount: number, firstTool: string, description: string, wired?: boolean, triggers?: string[]) — A Super-Anything capability app: domain, tool count, entry tool, quick-inspect actions.
+ToolExecutionCard(toolId: string, status: "success" | "error" | "running", summary: string, durationMs?: number, outputJson?: string) — A codemode tool execution result: status, timing, expandable output.
+AutonomyStatusPanel(mode: "observe" | "armed", pending: number, inFlight: number, unverified: number, done: number, loopRunning: boolean, ticks: number, maxInFlight?: number, intervalS?: number, bridgeConfigured?: boolean, bridgePaused?: boolean, ticketsCount?: number) — Autonomy & Superagent control panel: gate, goal queue counts, loop state, arm/tick actions.
+SuperagentTicketCard(ticketId: string, title: string, status: string, worker?: string, summary?: string, updatedAt?: string) — A dsh-superagent orchestrator ticket: status, worker, summary.
+- Use AutonomyStatusPanel for autonomy/superagent status, CapabilityCard for capability apps, ToolExecutionCard to summarize codemode_execute results, SuperagentTicketCard for orchestrator tickets.
+
+## Built-in Functions
+Data functions prefixed with \`@\` are the ONLY functions available — never invent new ones, and never hardcode a value a function can compute.
+@Count(a) length; @First(a); @Last(a); @Sum(n); @Avg(n); @Min(n); @Max(n); @Round(n, decimals?); @Abs(n); @Floor(n); @Ceil(n); @Sort(a, field, "asc"|"desc"); @Filter(a, field, op, value), op one of == != > < >= <= contains; @Plural(count, "word"); @Percent(part, total) (unrounded — display via @Format(@Percent(a, b), "percent")); @Format(v, "percent"|"currency"|...); @FormatDate(d); @Today(); @DaysBetween(a, b); @Range(a, b); @Clamp(v, min, max); @Default(v, fallback); @Includes(list, item); @Toggle(list, item); @Append/@Remove/@RemoveAt/@Update edit lists inside @Set.
+@Each(array, "x", template): the loop variable exists ONLY inside the template — always inline it: \`list = @Each(rows, "t", Comp(t.name))\`. Array pluck: \`rows.field\` extracts a field from every row.
+
+## Actions — Button Behavior
+Pass one @step bare — Button("Ask", @ToAssistant("Tell me more")) — or Action([@steps...]) for several; steps run in order. A Button without an action sends its label to the assistant.
+- @ToAssistant(message: string, context?: any) — Send a message to the assistant, only for what the page cannot compute: a Form submit, or a genuinely new request. Short and first person, like the user typing it; context is hidden data.
+- @OpenUrl(url: string) — Navigate to a URL. @Set($variable, value) sets a $variable (call @Random/@Pick/@Shuffle only inside @Set, so a click draws once). @Reset($variable, ...) restores declared defaults.
+
+
+## Example
+root = Col([title, facts, card])
+title = Title("Three days in Lisbon", "xl")
+facts = Row([Badge("Tram 28", "info"), Badge("About 120 a day", "success")], 2, null, null, true)
+card = Card([Title("Day 1 - Alfama", "md"), Text("Climb to the castle, then grilled sardines for lunch.", "sm")], "soft")
+
+## Important Rules
+- Compose like a page, not a form letter: a Title, a short Text, then blocks that show the content. Row/Grid set things side by side; Badge rows for quick facts; Card only to group a block.
+- Spacing nests in three tiers: inner (gap 1-2) title with subtitle/tags; group (gap 3-4) blocks inside a Card or grid cell; section (gap 6) between page blocks.
+- Keep cards compact: Title "md" for a card heading (xl/2xl only for a single big number), Text "sm" for the body, at most one short paragraph, then facts as Badges.
+- Use Image only with a URL the user or a tool gave in this conversation — never write an image URL yourself, it will often be wrong. Without one, use an Icon, Badges or text.
+- When the request leaves out a detail the answer depends on (a model, a size, a count), don't stop to ask: assume the most common case, say so in one short line, and build the whole answer.
+- Answer a plain knowledge or safety question with Markdown text.
+
+## Final Verification
+Verify: root is the FIRST line; every referenced name is defined and reachable from root; every $binding is used.
+`;
+
+/**
  * Addendum for harness-backed sessions. The tool surface is the harness's
  * own Code Mode (run_code calling tools.* — the native dsh tools plus the
  * HyperPipe tool-binaries bin_* set), not the legacy in-process tools above.
@@ -168,22 +262,180 @@ export function hasLlmConfig() {
 
 // ── Legacy LangGraph agent (STUDIO_AGENT_BACKEND=langgraph) ────────────────
 
+// ── History windowing (legacy lane: local + api) ───────────────────────────
+// The client resends the whole thread on every turn, and tool results
+// (gateway JSON dumps) are the bulky part. Keep the most recent
+// HISTORY_WINDOW_RECENT messages byte-identical; in older messages keep
+// human/ai text untouched but truncate tool-result bodies to
+// HISTORY_TOOL_RESULT_MAX chars. No model-call summarization in v1.
+const HISTORY_WINDOW_RECENT = 12;
+const HISTORY_TOOL_RESULT_MAX = 500;
+
+function messageContentChars(content: unknown): number {
+  if (typeof content === "string") return content.length;
+  if (Array.isArray(content)) {
+    let n = 0;
+    for (const part of content) {
+      if (typeof part === "string") {
+        n += part.length;
+      } else if (
+        part &&
+        typeof part === "object" &&
+        typeof (part as { text?: unknown }).text === "string"
+      ) {
+        n += (part as { text: string }).text.length;
+      }
+    }
+    return n;
+  }
+  return 0;
+}
+
+function truncateToolContent(content: unknown): unknown {
+  if (typeof content === "string") {
+    return content.length > HISTORY_TOOL_RESULT_MAX
+      ? `${content.slice(0, HISTORY_TOOL_RESULT_MAX)}…[truncated]`
+      : content;
+  }
+  if (Array.isArray(content)) {
+    let budget = HISTORY_TOOL_RESULT_MAX;
+    let changed = false;
+    const out = content.map((part) => {
+      const text =
+        typeof part === "string"
+          ? part
+          : part &&
+              typeof part === "object" &&
+              typeof (part as { text?: unknown }).text === "string"
+            ? (part as { text: string }).text
+            : undefined;
+      if (text === undefined) return part;
+      if (text.length <= budget) {
+        budget -= text.length;
+        return part;
+      }
+      changed = true;
+      const cut = `${text.slice(0, Math.max(0, budget))}…[truncated]`;
+      budget = 0;
+      return typeof part === "string" ? cut : { ...(part as object), text: cut };
+    });
+    return changed ? out : content;
+  }
+  return content;
+}
+
+function windowHistoryMessages(
+  messages: StudioChatMessage[],
+): StudioChatMessage[] {
+  if (!Array.isArray(messages) || messages.length <= HISTORY_WINDOW_RECENT) {
+    return messages;
+  }
+  const cutoff = messages.length - HISTORY_WINDOW_RECENT;
+  let truncatedCount = 0;
+  const windowed = messages.map((message, index) => {
+    if (index >= cutoff || message.type !== "tool") return message;
+    const next = truncateToolContent(message.content);
+    if (next === message.content) return message;
+    truncatedCount += 1;
+    return { ...message, content: next };
+  });
+  if (truncatedCount > 0) {
+    const before = messages.reduce(
+      (n, m) => n + messageContentChars(m.content),
+      0,
+    );
+    const after = windowed.reduce(
+      (n, m) => n + messageContentChars(m.content),
+      0,
+    );
+    console.log(
+      `[chat-prime] history window: ${messages.length} messages kept, ${truncatedCount} old tool result(s) truncated, ~${Math.round(before / 4)} -> ~${Math.round(after / 4)} approx content tokens`,
+    );
+  }
+  return windowed;
+}
+
+
+// -- Tool-loop guard (2026-12-08) -------------------------------------
+// A failing tool used to burn the whole recursion budget: the model kept
+// retrying the same broken call until LangGraph killed the run at the cap
+// (the 05:39 run: 15 failed steps, then GRAPH_RECURSION_LIMIT). This
+// middleware reads the history of the current run before every model
+// call; when one tool has failed TOOL_FAILURE_LIMIT times without a
+// success in between, the model call is replaced by a final message that
+// surfaces the error and ends the run instead of looping to the cap.
+const TOOL_FAILURE_LIMIT = 3;
+
+function toolMessageFailure(message: unknown): { tool: string; error: string } | null {
+  const m = (message ?? {}) as { type?: string; name?: string; status?: string; content?: unknown };
+  if (m.type !== "tool") return null;
+  const tool = typeof m.name === "string" && m.name ? m.name : "unknown tool";
+  const text = typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? "");
+  if (m.status === "error") return { tool, error: text.slice(0, 300) };
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && (parsed.ok === false || typeof parsed.error === "string")) {
+      return { tool, error: (typeof parsed.error === "string" ? parsed.error : text).slice(0, 300) };
+    }
+  } catch (e) { /* non-JSON tool output is not a failure */ }
+  return null;
+}
+
+function toolMessageName(message: unknown): string | null {
+  const m = (message ?? {}) as { type?: string; name?: string };
+  if (m.type !== "tool") return null;
+  return typeof m.name === "string" && m.name ? m.name : "unknown tool";
+}
+
+const toolLoopGuard = createMiddleware({
+  name: "toolLoopGuard",
+  wrapModelCall: async (request, handler) => {
+    const messages = request.messages ?? [];
+    const streaks = new Map<string, { count: number; error: string }>();
+    for (const message of messages) {
+      const failure = toolMessageFailure(message);
+      if (failure) {
+        const prev = streaks.get(failure.tool);
+        streaks.set(failure.tool, { count: (prev ? prev.count : 0) + 1, error: failure.error });
+      } else {
+        const name = toolMessageName(message);
+        if (name) streaks.delete(name);
+      }
+    }
+    for (const [tool, streak] of streaks) {
+      if (streak.count >= TOOL_FAILURE_LIMIT) {
+        return new AIMessage(
+          "I stopped this run: the `" + tool + "` tool failed " + streak.count + " times in a row, so continuing would only repeat the same failure until the step limit. Last error: " + (streak.error || "(the tool returned no error text)"),
+        );
+      }
+    }
+    return handler(request);
+  },
+});
+
 function createLegacyGraph() {
   const cfg = getLlmConfig();
   const model = new ChatOpenAI({
     model: cfg.model,
     apiKey: cfg.apiKey || "local-tunnel",
+    // Chat Prime (2026-12-08): explicit per-lane sampling from llm-config.
+    // Same temperature/topP on both lanes for consistency; maxTokens is
+    // capped per lane (2048 local / 4096 api). Before this, no sampling
+    // params were set at all and each provider fell back to its own defaults.
+    temperature: cfg.sampling.temperature,
+    topP: cfg.sampling.topP,
+    maxTokens: cfg.sampling.maxTokens,
     streaming: true,
     useResponsesApi: false,
     configuration: cfg.baseUrl ? { baseURL: cfg.baseUrl } : undefined,
   });
 
-  const basePrompt = generateSystemPrompt({
-    library: library as never,
-    promptOptions: promptOptions as never,
-  });
+  // Local lane: the compact hand-rolled prompt (COMPACT_OPENUI_PROMPT).
+  // Api lane: the full generated library prompt, byte-identical to before.
+  const basePrompt =
+    cfg.promptVariant === "compact" ? COMPACT_OPENUI_PROMPT : buildOpenUiPrompt();
 
-  return createAgent({
+  const agent = createAgent({
     model,
     tools: [
       loadCapabilitySkillTool,
@@ -194,7 +446,33 @@ function createLegacyGraph() {
       codemodeRefreshTool,
     ],
     systemPrompt: `${basePrompt}\n\n${SUPER_ANYTHING_SYSTEM_ADDENDUM}`,
+    middleware: [toolLoopGuard],
   });
+
+  // The chat route's only call is graph.stream({ messages }); wrap it so
+  // the resent history is windowed before every run (windowHistoryMessages).
+  // Same shim shape the harness backend already uses below.
+  const shim = {
+    stream: (
+      input: { messages: StudioChatMessage[] },
+      options?: { signal?: AbortSignal },
+    ) => {
+      // Chat Prime (2026-12-08): the default recursion limit (25) killed a
+      // live turn that looped on failing tool calls. 100 gives a stubborn
+      // tool sequence room to recover while still bounding a true loop;
+      // the toolLoopGuard middleware stops a runaway failure loop long
+      // before this cap is reached.
+      const withLimit = { recursionLimit: 100, ...options };
+      if (!input || !Array.isArray(input.messages)) {
+        return agent.stream(input as never, withLimit as never);
+      }
+      return agent.stream(
+        { ...input, messages: windowHistoryMessages(input.messages) } as never,
+        withLimit as never,
+      );
+    },
+  };
+  return shim as unknown as ReturnType<typeof createAgent>;
 }
 
 // ── Harness-backed stream (default) ─────────────────────────────────────────
