@@ -2,6 +2,7 @@
 import { Bot, FileText, Files, Globe, LayoutGrid, ListChecks, ListTree, PackageOpen, Terminal as TermIcon, Timer, Waypoints, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import StartTab, { type StartTabProps } from "./StartTab";
+import { CompassGlyph } from "./guide/tabs/guide/GuideTitle";
 import AgentsTab from "./AgentsTab";
 import BrowserTab from "./BrowserTab";
 import DeliverablesTab from "./DeliverablesTab";
@@ -13,7 +14,7 @@ import PlanTab from "./PlanTab";
 import TerminalTab from "./TerminalTab";
 import TrajectoryTab from "./TrajectoryTab";
 import { TabErrorBoundary } from "./TabErrorBoundary";
-import { rightSidebarCss, tabButtonStyle, tabStripMask, tabStripStyle, useRightTab } from "./tabStyle";
+import { rightSidebarCss } from "./tabStyle";
 import { PanelHeader } from "../ui";
 
 type Tab = { id: string; label: string; icon: ReactNode; Component: ComponentType<StartTabProps> };
@@ -31,10 +32,6 @@ export const RIGHT_TABS: Tab[] = [
   { id: "trajectory", label: "Trajectory", icon: <Waypoints size={S} />, Component: TrajectoryTab },
   { id: "agents", label: "Agents", icon: <Bot size={S} />, Component: AgentsTab },
 ];
-
-const TAB_IDS = RIGHT_TABS.map((t) => t.id);
-const tabDomId = (id: string) => `sa-right-tab-${id}`;
-const panelDomId = (id: string) => `sa-right-panel-${id}`;
 
 // ── Resizable dock ──────────────────────────────────────────────────────────
 const WIDTH_STORAGE_KEY = "sa-right-width";
@@ -83,32 +80,29 @@ function clearStoredRightWidth(): void {
 }
 
 /**
- * Right-sidebar polish on top of globals.css:
- * - labels collapse to icons when the dock is narrow (container query),
- * - hover / active / focus read as three distinct states,
- * - the tab strip hints at overflow with a fade instead of a scrollbar.
+ * Right-sidebar polish on top of globals.css. The header carries page chips
+ * the way the DeepSeek harness's right sidebar does — one chip per open page
+ * (the Start guide and the page it opened) — not a toolbar of every tab:
+ * destinations live in the Start guide, so each function appears once.
  */
 const rightSidebarPolishCss = `
-.sa-right-tab {
-  transition: background-color .15s ease, color .15s ease, opacity .15s ease, box-shadow .15s ease;
+.sa-right-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 10px; border: 0; border-radius: var(--sa-radius-sm);
+  background: transparent; color: var(--sa-muted); font: inherit; font-size: 12.5px;
+  white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
-/* 32px control on the 8px grid; inactive tabs muted, active tabs in the signal accent. */
-.sa-right .sa-right-tab {
-  height: 32px;
-  padding: 0 8px;
-  gap: 4px;
-  border-radius: var(--sa-radius-sm);
-  color: var(--sa-muted);
-  opacity: 1;
-}
-.sa-right .sa-right-tab:hover { background: var(--sa-hover); color: inherit; }
-.sa-right .sa-right-tab.is-active {
+button.sa-right-chip { cursor: pointer; }
+button.sa-right-chip:hover { background: var(--sa-hover); color: inherit; }
+.sa-right-chip.is-active {
   background: var(--sa-signal-dim, rgba(63,185,80,.18));
   color: var(--sa-accent, #3fb950);
   box-shadow: inset 0 0 0 1px var(--sa-accent-line, rgba(63,185,80,.4));
 }
-.sa-right .sa-right-tab:active { transform: translateY(0.5px); }
-/* Close control matches the tabs: 32px square, 8px radius, aligned to the row. */
+.sa-right-chip:focus-visible { outline: 2px solid var(--sa-accent); outline-offset: 1px; }
+.sa-right-chip:active { transform: translateY(0.5px); }
+/* Close control matches the chips: 32px square, 8px radius, aligned to the row. */
 .sa-right-tabs .sa-btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -118,8 +112,6 @@ const rightSidebarPolishCss = `
   padding: 0;
   border-radius: var(--sa-radius-sm);
 }
-.sa-right [role="tablist"] { scrollbar-width: none; }
-.sa-right [role="tablist"]::-webkit-scrollbar { display: none; }
 .sa-right-resize { transition: background-color .15s ease; }
 .sa-right-resize:hover,
 .sa-right-resize:focus-visible,
@@ -136,13 +128,9 @@ const rightSidebarPolishCss = `
   border-radius: 999px;
   background-clip: content-box;
 }
-@container (max-width: 430px) {
-  .sa-right-tab .sa-tab-label { display: none; }
-  .sa-right-tab { padding: 0 8px; }
-}
 `;
 
-/** Harness right sidebar, native in the Studio: tabbed docked panel (Terminal, Browser, Files, ...). */
+/** Harness right sidebar, native in the Studio: the Start guide is the home page; a picked destination replaces it in the pane. */
 export function RightSidebar({
   onClose,
   onOpenPanel,
@@ -152,9 +140,18 @@ export function RightSidebar({
   onOpenPanel: (id: string) => void;
   onOpenDeck: () => void;
 }) {
-  const [active, selectTab] = useRightTab(TAB_IDS, "start");
+  // The dock opens on the Start guide (the harness seeds a fresh pane with
+  // the guide); picking a destination swaps the pane to that page.
+  const [active, setActive] = useState<string>("start");
   const tab = RIGHT_TABS.find((t) => t.id === active) ?? RIGHT_TABS[0];
   const C = tab.Component;
+
+  // Shell chosen in the Start menu's terminal entry, handed to the Terminal tab.
+  const [terminalShell, setTerminalShell] = useState<string | undefined>(undefined);
+  const openTerminal = useCallback((shellPath?: string) => {
+    setTerminalShell(shellPath);
+    setActive("terminal");
+  }, []);
 
   // Resizable dock, like the left rail: drag the handle, width persisted and clamped to 320px..80vw.
   const [width, setWidth] = useState<number | null>(null);
@@ -244,66 +241,6 @@ export function RightSidebar({
     applyWidth(next);
   };
 
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const stripRef = useRef<HTMLDivElement | null>(null);
-  const [scrollable, setScrollable] = useState({ left: false, right: false });
-
-  // Track which edges of the tab strip can scroll so the fade only appears there.
-  const measureStrip = useCallback(() => {
-    const el = stripRef.current;
-    if (!el) return;
-    const left = el.scrollLeft > 1;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-    setScrollable((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
-  }, []);
-
-  useEffect(() => {
-    const el = stripRef.current;
-    if (!el) return;
-    measureStrip();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measureStrip);
-    observer?.observe(el);
-    window.addEventListener("resize", measureStrip);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measureStrip);
-    };
-  }, [measureStrip]);
-
-  // Reveal a tab by nudging the strip's own scrollLeft; never scroll the page or ancestors.
-  // Runs on explicit selection only, so the strip still starts at the first tab on mount.
-  const revealTab = useCallback((id: string) => {
-    const strip = stripRef.current;
-    const node = tabRefs.current[id];
-    if (!strip || !node) return;
-    const stripRect = strip.getBoundingClientRect();
-    const nodeRect = node.getBoundingClientRect();
-    if (nodeRect.left < stripRect.left) strip.scrollLeft -= stripRect.left - nodeRect.left + 4;
-    else if (nodeRect.right > stripRect.right) strip.scrollLeft += nodeRect.right - stripRect.right + 4;
-  }, []);
-
-  const select = useCallback(
-    (id: string, moveFocus = false) => {
-      selectTab(id);
-      if (moveFocus) tabRefs.current[id]?.focus();
-      revealTab(id);
-    },
-    [selectTab, revealTab],
-  );
-
-  // Roving tabIndex: arrows move selection (and focus), Home/End jump to the edges.
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = RIGHT_TABS.length - 1;
-    let next: number | null = null;
-    if (event.key === "ArrowRight") next = index === last ? 0 : index + 1;
-    else if (event.key === "ArrowLeft") next = index === 0 ? last : index - 1;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = last;
-    if (next === null) return;
-    event.preventDefault();
-    select(RIGHT_TABS[next].id, true);
-  };
-
   return (
     <aside
       ref={asideRef}
@@ -344,54 +281,42 @@ export function RightSidebar({
         closeLabel="Close right sidebar"
         closeIcon={<X size={S} aria-hidden="true" />}
       >
-        <div
-          ref={stripRef}
-          role="tablist"
-          aria-label="Right sidebar tabs"
-          aria-orientation="horizontal"
-          style={{ ...tabStripStyle, scrollbarWidth: "none", ...tabStripMask(scrollable.left, scrollable.right) }}
-          onScroll={measureStrip}
-        >
-          {RIGHT_TABS.map((t, index) => {
-            const selected = t.id === tab.id;
-            return (
-              <button
-                key={t.id}
-                ref={(node) => { tabRefs.current[t.id] = node; }}
-                type="button"
-                role="tab"
-                id={tabDomId(t.id)}
-                aria-selected={selected}
-                aria-controls={panelDomId(t.id)}
-                aria-label={t.label}
-                tabIndex={selected ? 0 : -1}
-                title={t.label}
-                className={`sa-right-tab ${selected ? "is-active" : ""}`}
-                style={tabButtonStyle}
-                onClick={() => select(t.id)}
-                onKeyDown={(event) => onTabKeyDown(event, index)}
-              >
-                {t.icon}
-                <span className="sa-tab-label">{t.label}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 auto", minWidth: 0 }} aria-label="Open pages">
+          {active === "start" ? (
+            <span className="sa-right-chip is-active" aria-current="page">
+              <CompassGlyph size={14} />
+              Start
+            </span>
+          ) : (
+            <>
+              <button type="button" className="sa-right-chip" onClick={() => setActive("start")} title="Start">
+                <CompassGlyph size={14} />
+                Start
               </button>
-            );
-          })}
+              <span className="sa-right-chip is-active" aria-current="page">
+                {tab.icon}
+                {tab.label}
+              </span>
+            </>
+          )}
         </div>
       </PanelHeader>
       <div
         className="sa-right-body"
         role="tabpanel"
-        id={panelDomId(tab.id)}
-        aria-labelledby={tabDomId(tab.id)}
+        aria-label={tab.label}
         tabIndex={0}
         style={{ padding: 12 }}
       >
         <div style={{ display: "flex", flexDirection: "column", minHeight: 220 }}>
           <TabErrorBoundary key={tab.id} tabId={tab.id} label={tab.label}>
             <C
-              onNavigate={(id) => select(id)}
+              onNavigate={(id) => setActive(id)}
               onOpenPanel={onOpenPanel}
               onOpenDeck={onOpenDeck}
+              onOpenTerminal={openTerminal}
+              terminalShell={terminalShell}
+              dockTabs={RIGHT_TABS}
             />
           </TabErrorBoundary>
         </div>

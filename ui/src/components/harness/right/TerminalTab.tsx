@@ -9,6 +9,8 @@
 import { Check, ExternalLink, Loader2, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { harness } from "@/components/harness/useHarness";
+import { preferredShell, rememberShell } from "./guide/seam/shell-preference";
+import type { StartTabProps } from "./StartTab";
 import { useStudioSessionId } from "@/components/harness/useStudioSession";
 import { RpcFailure, SessionBusyLine, useSessionRunning, type RpcError } from "./tabKit";
 
@@ -23,7 +25,7 @@ type WebTerminalInfo = {
 const newId = () =>
   typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `term-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-export default function TerminalTab() {
+export default function TerminalTab(props: StartTabProps) {
   const { sessionId, loading: sessionLoading, error: sessionError } = useStudioSessionId();
   const { running, checking, recheck } = useSessionRunning(sessionId);
   const [terminals, setTerminals] = useState<WebTerminalInfo[]>([]);
@@ -55,12 +57,12 @@ export default function TerminalTab() {
       if (!live) return;
       if (list.ok) setTerminals(list.value ?? []); else setError(list.error);
       if (environment.ok) setEnv(environment.value); else setError((prev) => prev ?? environment.error);
-      if (shellList.ok) { setShells(shellList.value ?? []); setShellPath((prev) => prev || shellList.value[0]?.path || ""); }
+      if (shellList.ok) { setShells(shellList.value ?? []); setShellPath((prev) => prev || props.terminalShell || preferredShell() || shellList.value[0]?.path || ""); }
       else setError((prev) => prev ?? shellList.error);
       setLoading(false);
     })();
     return () => { live = false; };
-  }, [sessionId, tick]);
+  }, [sessionId, tick, props.terminalShell]);
 
   const refresh = () => setTick((t) => t + 1);
 
@@ -136,7 +138,7 @@ export default function TerminalTab() {
 
       {sessionId && (
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <select value={shellPath} onChange={(e) => setShellPath(e.target.value)} title="Choose shell" aria-label="Choose shell" disabled={running}>
+          <select value={shellPath} onChange={(e) => { setShellPath(e.target.value); rememberShell(e.target.value); }} title="Choose shell" aria-label="Choose shell" disabled={running}>
             {shells.length === 0 && <option value="">Default shell</option>}
             {shells.map((s) => <option key={s.path} value={s.path} title={s.path}>{s.name}</option>)}
           </select>
