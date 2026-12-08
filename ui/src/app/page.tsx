@@ -8,6 +8,8 @@ import { StatusPill } from "@/components/StatusPill";
 import ChatModelPicker from "@/components/harness/ChatModelPicker";
 import SubagentDock from "@/components/harness/SubagentDock";
 import TokenMeter from "@/components/harness/TokenMeter";
+import LiveTokenCounter from "@/components/harness/LiveTokenCounter";
+import { liveTokensFetch } from "@/lib/liveTokens";
 import { RightSidebar } from "@/components/harness/right/RightSidebar";
 import { PanelHost } from "@/components/harness/PanelHost";
 import { ThreadPersistence } from "@/components/ThreadPersistence";
@@ -34,6 +36,9 @@ const llm = fetchLLM({
   url: "/api/chat",
   streamAdapter: langGraphAdapter(),
   messageFormat: langGraphMessageFormat,
+  // Tee the SSE stream so LiveTokenCounter can count tokens as they arrive
+  // and name the model that actually served (see lib/liveTokens.ts).
+  fetch: liveTokensFetch,
 });
 
 interface CatalogCounts {
@@ -213,6 +218,7 @@ export default function Home() {
               <StatusPill />
               <ChatModelPicker />
               <TokenMeter />
+              <LiveTokenCounter />
               <SubagentDock />
               <ThreadPersistence />
             </AgentInterface.ThreadHeader>
