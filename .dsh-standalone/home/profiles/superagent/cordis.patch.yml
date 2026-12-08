@@ -48,7 +48,6 @@
 # the parrot-ai instance (:3082) remains the only one polling GitHub.
 - id: dsh-superagent-github
   name: dsh-superagent/github-watch
-  disabled: true
 - id: dsh-superagent-worker-preset
   name: '@deepseek-ai/dsh-agent-preset'
   config:

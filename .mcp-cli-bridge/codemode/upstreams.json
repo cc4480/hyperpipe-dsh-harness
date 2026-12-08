@@ -58,8 +58,19 @@
       "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea",
       "env": {
         "GHIDRA_INSTALL_DIR": "/home/celos/tools/ghidra_12.2_PUBLIC",
-        "JAVA_HOME": "/home/celos/tools/jdk-21",
-        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.8.0-all.jar"
+        "JAVA_HOME": "/home/celos/tools/jdk-25",
+        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.8.0-all.jar",
+        "REA_KUNA_COMMAND": "/home/celos/tools/kuna-1.1000/kuna-v1.1000-linux-x86_64/kuna",
+        "REA_ADB_PATH": "/usr/bin/adb",
+        "REA_PWNTOOLS_PYTHON": "/home/celos/tools/pwntools-venv/bin/python",
+        "REA_APKTOOL_COMMAND": "/usr/bin/apktool",
+        "REA_BINWALK_COMMAND": "/home/celos/tools/binwalk-3.1.0/binwalk",
+        "REA_TSHARK_COMMAND": "/usr/bin/tshark",
+        "REA_CAPINFOS_COMMAND": "/usr/bin/capinfos",
+        "REA_SIGROK_COMMAND": "/usr/bin/sigrok-cli",
+        "REA_YARA_COMMAND": "/usr/bin/yara",
+        "REA_WAKARU_COMMAND": "/home/celos/tools/wakaru-1.14.0/wakaru",
+        "REA_WABT_BIN_DIRECTORY": "/home/celos/tools/wabt-1.0.42/bin"
       },
       "enabled": true,
       "startupTimeoutMs": 30000,
@@ -75,8 +86,19 @@
       "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea-android",
       "env": {
         "GHIDRA_INSTALL_DIR": "/home/celos/tools/ghidra_12.2_PUBLIC",
-        "JAVA_HOME": "/home/celos/tools/jdk-21",
-        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.8.0-all.jar"
+        "JAVA_HOME": "/home/celos/tools/jdk-25",
+        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.7.1-all.jar",
+        "REA_KUNA_COMMAND": "/home/celos/tools/kuna-1.1000/kuna-v1.1000-linux-x86_64/kuna",
+        "REA_ADB_PATH": "/usr/bin/adb",
+        "REA_PWNTOOLS_PYTHON": "/home/celos/tools/pwntools-venv/bin/python",
+        "REA_APKTOOL_COMMAND": "/usr/bin/apktool",
+        "REA_BINWALK_COMMAND": "/home/celos/tools/binwalk-3.1.0/binwalk",
+        "REA_TSHARK_COMMAND": "/usr/bin/tshark",
+        "REA_CAPINFOS_COMMAND": "/usr/bin/capinfos",
+        "REA_SIGROK_COMMAND": "/usr/bin/sigrok-cli",
+        "REA_YARA_COMMAND": "/usr/bin/yara",
+        "REA_WAKARU_COMMAND": "/home/celos/tools/wakaru-1.14.0/wakaru",
+        "REA_WABT_BIN_DIRECTORY": "/home/celos/tools/wabt-1.0.42/bin"
       },
       "enabled": true,
       "startupTimeoutMs": 45000,
@@ -116,11 +138,12 @@
       "transport": "stdio",
       "command": "${PYTHON_BIN:-python3}",
       "args": [
-        "${CODEMODE_ROOT}/../pc-agent-stdio.py"
+        "${CODEMODE_ROOT}/../pc-bridge-remote-stdio.py"
       ],
       "cwd": "${CODEMODE_ROOT}/../..",
       "env": {
-        "PC_AGENT_PYTHON": "/home/celos/alterego/.venv/bin/python"
+        "PC_BRIDGE_URL": "http://100.104.33.79:8765",
+        "PC_BRIDGE_TOKEN_FILE": "/home/celos/.config/pc-bridge/token"
       },
       "enabled": true,
       "startupTimeoutMs": 60000,

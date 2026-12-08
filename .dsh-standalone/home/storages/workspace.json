@@ -6,6 +6,7 @@
   "global": {
     "initialized": true,
     "workspaceIds": [
+      "ca27feb8-d677-46a9-bc25-b080e842e8b2",
       "a79c8bb1-8194-4613-b458-28a7fe217e4a",
       "bdc85dca-7cb2-479a-9d18-0e045d3f95e7"
     ],
@@ -37,6 +38,8 @@
         "path": "/home/celos/Desktop",
         "title": "Desktop",
         "sessionIds": [
+          "session-883b8c06-0dbf-481a-8f61-ebfbbe3d624c",
+          "session-160c5f61-1eec-4874-a867-2661d970f3c1",
           "session-4bbc1f9a-1254-487f-95b6-334502271afd",
           "session-2b171ec2-054e-4f69-be50-db3f96f982c8",
           "session-9b00c7e0-5074-49fb-8145-c920928dbf4a",
@@ -45,7 +48,7 @@
           "session-1b824114-1615-47bd-85de-93a3af7c0fcd"
         ],
         "createdAt": "2026-12-01T01:54:58.661Z",
-        "updatedAt": "2026-12-08T07:08:14.082Z"
+        "updatedAt": "2026-12-08T17:00:07.304Z"
       },
       "a79c8bb1-8194-4613-b458-28a7fe217e4a": {
         "path": "/home/celos/anything-suite",
@@ -56,6 +59,15 @@
         ],
         "createdAt": "2026-12-01T02:44:00.821Z",
         "updatedAt": "2026-12-01T02:47:49.054Z"
+      },
+      "ca27feb8-d677-46a9-bc25-b080e842e8b2": {
+        "path": "/home/celos/super-anything/.dsh-standalone/home/state/superagent",
+        "title": "superagent",
+        "sessionIds": [
+          "orchestrator-ac962e9e106d8b5a31316f90fb3810b1"
+        ],
+        "createdAt": "2026-12-08T10:13:29.097Z",
+        "updatedAt": "2026-12-08T10:13:29.280Z"
       }
     }
   }
