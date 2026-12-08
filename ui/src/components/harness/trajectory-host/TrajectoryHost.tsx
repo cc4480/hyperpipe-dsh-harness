@@ -19,7 +19,7 @@ import type {
   ConversationViewRequest,
 } from "../trajectory/contract/conversation.d.ts";
 
-export type ConvTab = "chat" | "trajectory";
+export type ConvTab = "chat" | "trajectory" | "artifacts";
 
 const convTabSource = createSource<ConvTab>("chat");
 const sessionSource = createSource<string | null>(null);
@@ -139,6 +139,15 @@ export function ConversationViewTabs() {
           {trajectoryT("view.trajectory")}
         </button>
       ) : null}
+      <button
+        type="button"
+        role="tab"
+        className={`sa-conv-tab ${tab === "artifacts" ? "is-active" : ""}`}
+        aria-selected={tab === "artifacts"}
+        onClick={() => setTab("artifacts")}
+      >
+        Artifacts
+      </button>
     </div>
   );
 }

@@ -8,14 +8,6 @@
 // sources named in each block. Merges into specifiers that already have
 // a base declaration live in augment.d.ts next to this file.
 
-declare module "@deepseek-ai/dsh-session/types" {
-  // The seat contract declares SessionId for this specifier; SessionSeq is
-  // the one further name the subagent projection types reference. Verbatim
-  // it is Branded<"SessionSeq"> (a branded number); no consumer in this
-  // host branches on the brand, so the contract carries the number.
-  export type SessionSeq = number;
-}
-
 declare module "@deepseek-ai/dsh-subagent/projection-types" {
   import type { SessionId, SessionSeq } from "@deepseek-ai/dsh-session/types";
   // Verbatim from packages/subagent/subagent/src/projection-types.ts.

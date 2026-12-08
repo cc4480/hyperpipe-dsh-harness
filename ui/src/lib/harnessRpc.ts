@@ -72,3 +72,36 @@ export async function harnessRpc<T = unknown>(
   }
   return data.result ?? { ok: false, error: { code: "bad-response", message: "No result" } };
 }
+
+/**
+ * Fetch an authenticated non-RPC route on the harness web gateway
+ * (Agent AR, Phase 4): the deliverables host routes
+ * (/api/changes.summary, /api/changes.diff, /api/changes.open,
+ * /api/present.open, /api/present.host) are registered inside the
+ * gateway's authentication fence, so they ride the same signed cookie
+ * as the RPC calls above.
+ */
+export async function harnessGatewayFetch(
+  path: string,
+  init: { method?: string; body?: string } = {},
+  retried = false,
+): Promise<Response> {
+  if (!cookie) await signIn();
+  const u = harnessUrl();
+  const res = await fetch(`${u.origin}${path}`, {
+    method: init.method ?? "GET",
+    headers: {
+      ...(init.body ? { "content-type": "application/json" } : {}),
+      cookie,
+      host: u.host,
+      origin: u.origin,
+    },
+    body: init.body,
+    cache: "no-store",
+  });
+  if (res.status === 401 && !retried) {
+    cookie = "";
+    return harnessGatewayFetch(path, init, true);
+  }
+  return res;
+}

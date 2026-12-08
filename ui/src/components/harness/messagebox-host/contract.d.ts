@@ -230,9 +230,6 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
   }
 }
 
-declare module "@deepseek-ai/dsh-session/types" {
-  export type SessionId = string;
-}
 
 declare module "@deepseek-ai/dsh-session-projection/types" {
   // The projection map is declaration-merged by the owning packages in the

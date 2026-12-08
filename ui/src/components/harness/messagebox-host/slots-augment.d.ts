@@ -71,8 +71,13 @@ declare module "@deepseek-ai/dsh-client-ui-slots/client" {
   export interface SidebarTabOwnerProps {
     useTabInfo: () => {
       tab: {
+        id: string;
+        contentId: string;
         title?: string;
+        signal: AbortSignal;
+        actions: { openResource: (address: string) => void };
         navigation: {
+          revision: number;
           address: string;
           params?: {
             planReview?: { title: string; markdown: string; callId?: string };
@@ -155,12 +160,12 @@ declare module "@deepseek-ai/dsh-client-ui-slots/client" {
     };
     "sidebar.right.pane.tab": {
       kind: "keyed";
-      scope: "root";
+      scope: "session";
       owner: SidebarTabOwnerProps;
     };
     "sidebar.right.pane.tab.title": {
       kind: "keyed";
-      scope: "root";
+      scope: "session";
       owner: SidebarTabOwnerProps;
     };
   }

@@ -7,6 +7,7 @@ import { ImmersiveCommandDeck } from "@/components/ImmersiveCommandDeck";
 import { StatusPill } from "@/components/StatusPill";
 import SeatStrip from "@/components/harness/messagebox-host/SeatStrip";
 import { WorkspaceHost } from "@/components/harness/workspace-host/binding";
+import { ArtifactsHost } from "@/components/harness/deliverables-host/binding";
 import CurrentModelIndicator from "@/components/harness/CurrentModelIndicator";
 import SubagentDock from "@/components/harness/SubagentDock";
 import TokenMeter from "@/components/harness/TokenMeter";
@@ -262,7 +263,7 @@ export default function Home() {
             <WorkspaceHost />
           </aside>
           <div className="sa-chat-col">
-          <div className="sa-conv-wrap" style={convTab === "trajectory" ? { display: "none" } : undefined}>
+          <div className="sa-conv-wrap" style={convTab !== "chat" ? { display: "none" } : undefined}>
           <AgentInterface
             llm={llm}
             componentLibrary={library}
@@ -323,6 +324,7 @@ export default function Home() {
           </AgentInterface>
           </div>
           {convTab === "trajectory" ? <TrajectoryHost /> : null}
+          {convTab === "artifacts" ? <ArtifactsHost /> : null}
           </div>
           </div>
           </>
