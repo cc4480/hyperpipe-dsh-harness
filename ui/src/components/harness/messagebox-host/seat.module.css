@@ -1,0 +1,25 @@
+/* Host layout for the composer seat strip: the alpha.4 InputBar row
+ * (left cluster: permission, plan, preset chip; right cluster: model
+ * select) as a bar docked directly above the OpenUI composer card. */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 6px;
+  font-family: var(--dsw-font-family);
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}

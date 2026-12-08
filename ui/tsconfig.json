@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2024",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -20,18 +24,52 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@deepseek-ai/dsh-client-store": ["./src/components/harness/trajectory/seam/store.ts"],
-      "@deepseek-ai/dsh-client-ui-slots/client": ["./src/components/harness/trajectory/contract/slots.d.ts"],
-      "@deepseek-ai/dsh-client-ui-conversation/client": ["./src/components/harness/trajectory/contract/conversation.d.ts"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@deepseek-ai/dsh-client-store": [
+        "./src/components/harness/messagebox-host/seam/store.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-slots/client": [
+        "./src/components/harness/trajectory/contract/slots.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-conversation/client": [
+        "./src/components/harness/trajectory/contract/conversation.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-primitives/client": [
+        "./src/components/harness/messagebox-host/seam/primitives/index.tsx"
+      ],
+      "@deepseek-ai/dsh-util-values": [
+        "./src/components/harness/messagebox-host/seam/util-values.ts"
+      ],
+      "@deepseek-ai/dsh-util-text-search": [
+        "./src/components/harness/messagebox-host/seam/text-search.ts"
+      ],
+      "@deepseek-ai/dsh-agent-preset-registry/display": [
+        "./src/components/harness/messagebox-host/seam/registry-display.ts"
+      ],
+      "@deepseek-ai/dsh-agent-preset-registry/types": [
+        "./src/components/harness/messagebox-host/seam/registry-types.ts"
+      ],
+      "fuzzysort": [
+        "./src/components/harness/messagebox-host/seam/fuzzysort.ts"
+      ],
+      "@deepseek-ai/dsh-client-locale/client": [
+        "./src/components/harness/messagebox-host/seam/locale.ts"
+      ]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
   "exclude": [
     "node_modules",
     "src/components/harness/agent-team",
     "src/components/harness/subagent",
-    "src/components/harness/messagebox",
     "src/components/harness/remote-connection"
   ]
 }

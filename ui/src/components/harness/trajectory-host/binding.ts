@@ -7,6 +7,8 @@
 // port of the original assembler (./assembler.ts) and the cloned
 // TrajectorySnapshotBuilder.
 import { useSyncExternalStore } from 'react'
+import type { ComponentType, ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { Context } from '../trajectory/contract/cordis.d.ts'
 import type {
   ConversationNodeDefinition,
@@ -263,6 +265,9 @@ const UNAVAILABLE_INPUT_ACTIONS: InputActions = {
   submit: () => unavailableInputAction('submit'),
 }
 
+/* Seat completion (Agent AM, 2026-12-08): the standard kit's responsive members, which the seat clones' PropsRuntime picks from the same SessionStandardProps this binding assembles. This host is a desktop surface: not mobile, no media-query variance, and the document portal is the body portal. */
+const HostDocumentPortal: ComponentType<{ children?: ReactNode }> = ({ children }) => createPortal(children, document.body)
+
 const useProjectionAbsent: UseProjection = ((key: string, selector?: (value: undefined) => unknown) =>
   selector !== undefined ? selector(undefined) : undefined) as UseProjection
 
@@ -500,6 +505,9 @@ export class TrajectoryBinding {
     useConversation: UseConversation
     useInput: SnapshotSelectorHook<InputState>
     inputActions: InputActions
+    useMobile: () => boolean
+    useMediaQuery: (query: string) => boolean
+    useDocumentPortal: () => ComponentType<{ children?: ReactNode }>
   } {
     return {
       sessionId: this.sessionId,
@@ -508,6 +516,9 @@ export class TrajectoryBinding {
       useConversation: selectorHook(this.conversation),
       useInput: selectorHook(this.input),
       inputActions: UNAVAILABLE_INPUT_ACTIONS,
+      useMobile: () => false,
+      useMediaQuery: () => false,
+      useDocumentPortal: () => HostDocumentPortal,
     }
   }
 

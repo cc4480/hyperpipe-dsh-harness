@@ -604,3 +604,56 @@ export interface RemoteStreamOptions<Item> {
   /** Observe a retryable carrier loss before the supervisor waits or reopens. */
   readonly carrierFailed?: (error: RemoteStreamCarrierFailure) => void
 }
+
+
+/* Seat completion (Agent AM, 2026-12-08): names the cloned seat packages
+   import from this contract module in the monorepo; the trajectory
+   surface never consumed them, so the regeneration omitted them. Shapes
+   verbatim from packages/api/session-controller/src/client — the same
+   definitions trajectory-host/binding.ts carries locally. */
+import type { SnapshotSelectorHook } from '../seam/store.ts'
+import type { SessionProjectionMap } from '@deepseek-ai/dsh-session-projection/types'
+
+/** Remote endpoint name an access check names. */
+export type RemoteEndpoint = string
+
+/** One session's row in the session list snapshot. */
+export interface SessionSummary {
+  readonly id: SessionId
+  readonly title?: string
+  readonly displayTitle: string
+  readonly cwd?: string
+  readonly parentId?: SessionId
+  readonly origin?: string
+  readonly projectionValues?: {
+    readonly agentPreset?: string | null
+    readonly [key: string]: unknown
+  }
+  readonly formatStatus?: string
+  readonly running: boolean
+  readonly retainedBy: Readonly<Record<string, number>>
+  readonly blank: boolean
+  readonly updatedAt: number
+}
+
+/** Selector hook over one session's retain info. */
+export type UseSessionRetainInfo = SnapshotSelectorHook<SessionRetainInfo>
+
+/** Selector hook over one session's projections, by projection name. */
+export type UseProjection = {
+  <K extends keyof SessionProjectionMap & string>(name: K): SessionProjectionMap[K]
+  <K extends keyof SessionProjectionMap & string, T>(name: K, selector: (projection: SessionProjectionMap[K]) => T): T
+}
+
+
+/** Whole session-list snapshot the global standard props expose. */
+export interface SessionListState {
+  readonly ids: readonly SessionId[]
+  readonly byId: Readonly<Record<string, SessionSummary>>
+  readonly phase: string
+  readonly projectionsBySession: Readonly<Record<string, unknown>>
+}
+
+
+/** Selector hook over the whole session-list snapshot. */
+export type UseSessions = SnapshotSelectorHook<SessionListState>

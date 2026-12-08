@@ -21,7 +21,7 @@ interface StatusPayload {
 
 /**
  * Live runtime status: provider health, gateway/catalog counts and the
- * autonomy gate. Model selection lives in the single ChatModelPicker chip, so
+ * autonomy gate. Model selection lives in the single CurrentModelIndicator chip, so
  * this pill never acts as a second model menu.
  */
 export function StatusPill() {

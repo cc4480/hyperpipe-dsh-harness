@@ -5,7 +5,8 @@ import { AnythingWordmark } from "@/components/AnythingWordmark";
 import { HarnessMenu } from "@/components/HarnessMenu";
 import { ImmersiveCommandDeck } from "@/components/ImmersiveCommandDeck";
 import { StatusPill } from "@/components/StatusPill";
-import ChatModelPicker from "@/components/harness/ChatModelPicker";
+import SeatStrip from "@/components/harness/messagebox-host/SeatStrip";
+import CurrentModelIndicator from "@/components/harness/CurrentModelIndicator";
 import SubagentDock from "@/components/harness/SubagentDock";
 import TokenMeter from "@/components/harness/TokenMeter";
 import LiveTokenCounter from "@/components/harness/LiveTokenCounter";
@@ -263,6 +264,7 @@ export default function Home() {
             starters={STARTERS}
           >
             <DeckPromptSender prompt={pendingPrompt} onSent={() => setPendingPrompt(null)} />
+            <SeatStrip />
             <AgentInterface.SidebarHeader agentName={<AnythingWordmark mode={mode} />} />
             <AgentInterface.SidebarFooter>
               <StudioSidebarFooter
@@ -274,7 +276,7 @@ export default function Home() {
             <AgentInterface.ThreadHeader>
               <ConversationViewTabs />
               <StatusPill />
-              <ChatModelPicker />
+              <CurrentModelIndicator />
               <TokenMeter />
               <LiveTokenCounter />
               <TokenLab />
