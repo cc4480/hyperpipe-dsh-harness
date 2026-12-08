@@ -7,8 +7,7 @@
 // verbatim. The TypertClientRemote base (from the typert RPC runtime, not a
 // contract file) is declared from the clone's call sites in
 // client/watch-tool-result.ts — flagged, stage-2 seam.
-import type { SessionEvent } from './session.d.ts'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionEvent, SessionId } from './session.d.ts'
 import type { JsonValue } from './util-values.d.ts'
 import type { SessionToolResultRequest, SessionToolResultValue } from '../types.ts'
 

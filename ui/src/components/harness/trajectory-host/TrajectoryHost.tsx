@@ -19,7 +19,7 @@ import type {
   ConversationViewRequest,
 } from "../trajectory/contract/conversation.d.ts";
 
-export type ConvTab = "chat" | "trajectory" | "artifacts";
+export type ConvTab = "chat" | "trajectory";
 
 const convTabSource = createSource<ConvTab>("chat");
 const sessionSource = createSource<string | null>(null);
@@ -139,15 +139,6 @@ export function ConversationViewTabs() {
           {trajectoryT("view.trajectory")}
         </button>
       ) : null}
-      <button
-        type="button"
-        role="tab"
-        className={`sa-conv-tab ${tab === "artifacts" ? "is-active" : ""}`}
-        aria-selected={tab === "artifacts"}
-        onClick={() => setTab("artifacts")}
-      >
-        Artifacts
-      </button>
     </div>
   );
 }
@@ -196,10 +187,6 @@ export function TrajectoryHost() {
       <style>{TRAJECTORY_TOKENS_CSS}</style>
       <TrajectoryView
         useSession={useSession}
-        usePanelInfo={(undefined as unknown) as never}
-        useContextMenu={(undefined as unknown) as never}
-        useContextMenuOpener={(undefined as unknown) as never}
-        useWorkspaceAccess={(undefined as unknown) as never}
         useTrajectory={useTrajectory}
         useDuration={useDuration}
         watchToolResult={binding.watchToolResult}

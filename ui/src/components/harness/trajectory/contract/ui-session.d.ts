@@ -2,7 +2,7 @@
 // Regenerated from packages/client/ui-session/src/client/index.ts (exported
 // type declarations verbatim) plus its verbatim ui-slots augmentation block
 // below. Cross-package names are imported from the sibling contracts/seams.
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionId } from './session.d.ts'
 import type {
   RemoteEndpoint, SessionReference, SessionSnapshot, UseProjection, UseSessionRetainInfo, UseSessions,
 } from './services.d.ts'
@@ -139,7 +139,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     useSessions: UseSessions
     useSessionRetainInfo: UseSessionRetainInfo
     /** Whether the current Peer may call `action` on one Session resource. */
-    useSessionAccess: (sessionId: string, action: RemoteEndpoint) => boolean
+    useSessionAccess: (sessionId: SessionId, action: RemoteEndpoint) => boolean
   }
 
   interface SessionStandardProps {

@@ -281,7 +281,6 @@ export type PropsRuntime<
 /* verbatim from packages/client/ui-slots/src/client/index.ts */
 /** renderSlot dispatch options: keyed dispatch key, list filtering, and empty fallback. */
 export interface RenderOpts<EntryKey extends string = string> {
-  hookContext?: unknown
   entryKey?: EntryKey
   only?: string
   fallback?: ReactNode
@@ -292,7 +291,6 @@ export interface RenderOpts<EntryKey extends string = string> {
 /* verbatim from packages/client/ui-slots/src/client/index.ts */
 /** renderSlotChain dispatch options. */
 export interface ChainRenderOpts {
-  hookContext?: unknown
   /** The owner's fallback body, rendered when every entry's selector declines. */
   fallback?: ReactNode
   /** Render only the owner fallback without resolving or dispatching the chain's scope. */
@@ -314,7 +312,6 @@ export interface ChainRenderOpts {
  * no layer applies. Omitted content renders the layers around nothing.
  */
 export interface HocRenderOpts<EntryKey extends string = string> {
-  hookContext?: unknown
   /** Innermost content wrapped by the slot's layers. */
   children?: ReactNode
   /**

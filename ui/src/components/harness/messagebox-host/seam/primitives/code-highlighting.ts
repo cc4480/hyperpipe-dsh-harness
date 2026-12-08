@@ -2,12 +2,12 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import {
   grammarLoadCount, highlightLines, subscribeGrammarLoaded, type HighlightSpan,
-} from './highlight.ts'
+} from './markdown/highlight.ts'
 
-// The single extension table is owned by `./code-language.ts`,
+// The single extension table is owned by `@deepseek-ai/dsh-util-code-language`,
 // shared with the Host read card; re-export it so Client callers keep importing
 // the language selector and the preview registry's suffix list from this package.
-export { CODE_HIGHLIGHT_EXTENSIONS, languageForPath } from './code-language.ts'
+export { CODE_HIGHLIGHT_EXTENSIONS, languageForPath } from '../code-language.ts'
 
 /** Highlight one source fragment into one token list per line. */
 export type CodeHighlighter = (code: string) => HighlightSpan[][] | undefined
