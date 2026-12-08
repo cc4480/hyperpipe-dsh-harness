@@ -1,6 +1,6 @@
 import { chmodSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { getLlmConfig, hasLlmConfig, MODEL_PRESETS, updateLlmConfig } from "@/lib/llm-config";
+import { getLlmConfig, getModelPresets, hasLlmConfig, updateLlmConfig } from "@/lib/llm-config";
 
 export const runtime = "nodejs";
 
@@ -38,7 +38,14 @@ export async function GET() {
       keySource: cfg.keySource,
       hasApiKey: cfg.apiKey.trim().length > 0,
       configured: hasLlmConfig(),
-      presets: MODEL_PRESETS,
+      // Which backend drives /api/chat, mirrored from agent.ts agentBackend()
+      // so the client can tell whether the Studio config (langgraph) or the
+      // harness session is the live chat driver.
+      backend: process.env.STUDIO_AGENT_BACKEND === "langgraph" ? "langgraph" : "harness",
+      lane: cfg.lane,
+      sampling: cfg.sampling,
+      promptVariant: cfg.promptVariant,
+      presets: getModelPresets(),
     });
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

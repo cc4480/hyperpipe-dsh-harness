@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { resolve } from "node:path";
 
 export interface ModelPreset {
@@ -49,40 +50,270 @@ export const MODEL_PRESETS: ModelPreset[] = [
     description: "Auto-loads DEEPSEEK_API_KEY from .dsh-standalone/home/.credentials.yaml when present.",
   },
   {
-    id: "deepseek-reasoner",
-    label: "DeepSeek Reasoner (R1)",
-    providerName: "DeepSeek Official",
-    baseUrl: "https://api.deepseek.com/v1",
-    model: "deepseek-reasoner",
+    id: "claude-sonnet-4-5",
+    label: "Claude Sonnet 4.5 (Anthropic)",
+    providerName: "Anthropic",
+    baseUrl: "https://api.anthropic.com/v1",
+    model: "claude-sonnet-4-5",
     requiresKey: true,
-    description: "DeepSeek reasoning model over OpenAI-compatible API.",
+    description:
+      "Anthropic API (OpenAI-compatible endpoint). Needs an Anthropic API key entered in the config form — a Claude.ai subscription does not include API access.",
   },
   {
-    id: "local-proxy",
-    label: "Local Tunnel / Proxy (:18080)",
-    providerName: "Local OpenAI Tunnel",
-    baseUrl: "http://127.0.0.1:18080/v1",
+    id: "claude-opus-4-5",
+    label: "Claude Opus 4.5 (Anthropic)",
+    providerName: "Anthropic",
+    baseUrl: "https://api.anthropic.com/v1",
+    model: "claude-opus-4-5",
+    requiresKey: true,
+    description:
+      "Anthropic API (OpenAI-compatible endpoint). Needs an Anthropic API key entered in the config form.",
+  },
+  {
+    id: "claude-haiku-4-5",
+    label: "Claude Haiku 4.5 (Anthropic)",
+    providerName: "Anthropic",
+    baseUrl: "https://api.anthropic.com/v1",
+    model: "claude-haiku-4-5",
+    requiresKey: true,
+    description:
+      "Anthropic API (OpenAI-compatible endpoint). Needs an Anthropic API key entered in the config form.",
+  },
+  {
+    id: "tokenplan-auto",
+    label: "auto (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "auto",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-decision-model",
+    label: "decision-model (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "decision-model",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-deepseek-v4-flash-0731",
+    label: "deepseek-v4-flash-0731 (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "deepseek-v4-flash-0731",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-deepseek-v4-pro",
+    label: "deepseek-v4-pro (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "deepseek-v4-pro",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-deepseek-v4-pro-0813",
+    label: "deepseek-v4-pro-0813 (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "deepseek-v4-pro-0813",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-deepseek-v4-1-flash",
+    label: "deepseek-v4.1-flash (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
     model: "deepseek-v4.1-flash",
-    requiresKey: false,
-    description: "Connect to a local OpenAI-compatible proxy or tunnel running on Parrot OS.",
-  },
-  {
-    id: "ollama-local",
-    label: "Ollama Local (:11434)",
-    providerName: "Ollama Local",
-    baseUrl: "http://127.0.0.1:11434/v1",
-    model: "qwen2.5-coder:latest",
-    requiresKey: false,
-    description: "Local Ollama OpenAI-compatible server.",
-  },
-  {
-    id: "openrouter-free",
-    label: "OpenRouter Free Models",
-    providerName: "OpenRouter",
-    baseUrl: "https://openrouter.ai/api/v1",
-    model: "deepseek/deepseek-chat-v3-0324:free",
     requiresKey: true,
-    description: "Free-tier models on OpenRouter with an OpenRouter API key.",
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-deepseek-v4-1-flash-1017",
+    label: "deepseek-v4.1-flash-1017 (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "deepseek-v4.1-flash-1017",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-glm-5-2",
+    label: "glm-5.2 (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "glm-5.2",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-glm-5-3",
+    label: "glm-5.3 (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "glm-5.3",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-glm-5-4",
+    label: "glm-5.4 (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "glm-5.4",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-happywan",
+    label: "happywan (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "happywan",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen-audio-3-0-asr-flash",
+    label: "qwen-audio-3.0-asr-flash (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen-audio-3.0-asr-flash",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen-audio-3-0-realtime-plus",
+    label: "qwen-audio-3.0-realtime-plus (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen-audio-3.0-realtime-plus",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen-audio-3-0-tts-plus",
+    label: "qwen-audio-3.0-tts-plus (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen-audio-3.0-tts-plus",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen-image-3-0-pro",
+    label: "qwen-image-3.0-pro (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen-image-3.0-pro",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen3-6-flash",
+    label: "qwen3.6-flash (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen3.6-flash",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen3-7-max",
+    label: "qwen3.7-max (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen3.7-max",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen3-7-plus",
+    label: "qwen3.7-plus (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen3.7-plus",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen3-8-flash",
+    label: "qwen3.8-flash (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen3.8-flash",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen3-8-max",
+    label: "qwen3.8-max (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen3.8-max",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-qwen4-max",
+    label: "qwen4-max (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen4-max",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-wan2-7-image",
+    label: "wan2.7-image (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "wan2.7-image",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-wan2-7-image-pro",
+    label: "wan2.7-image-pro (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "wan2.7-image-pro",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "tokenplan-wan3-0-video",
+    label: "wan3.0-video (Qwen Token Plan)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "wan3.0-video",
+    requiresKey: true,
+    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
+  },
+  {
+    id: "local-8085-ternary-27b",
+    label: "Local 8085 — Ternary 27B",
+    providerName: "Local 8085",
+    baseUrl: "http://127.0.0.1:8085/v1",
+    model: "openset-27b-ternary.gguf",
+    requiresKey: false,
+    description:
+      "Ternary 27B served by llama.cpp on this box (openset-27b.service). Local lane: compact prompt variant, no API key needed.",
+  },
+  {
+    id: "custom-openai-compatible",
+    label: "Custom (OpenAI-compatible)",
+    providerName: "OpenAI-Compatible",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o",
+    requiresKey: true,
+    description:
+      "Any OpenAI-compatible endpoint: type any baseUrl, model and key in the config form — the values flow through unchanged.",
   },
   {
     id: "opencode-subq-savant-1.4-free",
@@ -108,16 +339,6 @@ export const MODEL_PRESETS: ModelPreset[] = [
     providerName: "OpenCode Free",
     baseUrl: OPENCODE_BASE_URL,
     model: "opencode/seaglass-alpha-free",
-    requiresKey: true,
-    description:
-      "Free (zero cost) on OpenCode. Reasoning variants: minimal, low, medium, high, xhigh, max.",
-  },
-  {
-    id: "opencode-tidepool-alpha-free",
-    label: "Tidepool Alpha Free (OpenCode Free)",
-    providerName: "OpenCode Free",
-    baseUrl: OPENCODE_BASE_URL,
-    model: "opencode/tidepool-alpha-free",
     requiresKey: true,
     description:
       "Free (zero cost) on OpenCode. Reasoning variants: minimal, low, medium, high, xhigh, max.",
@@ -196,61 +417,90 @@ export const MODEL_PRESETS: ModelPreset[] = [
     requiresKey: true,
     description: "Free (zero cost) on OpenCode. No reasoning variants.",
   },
-  {
-    id: "qwen-max",
-    label: "Qwen Max (DashScope)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen-max",
-    requiresKey: true,
-    description: "Flagship Qwen model for complex reasoning and long-form work.",
-  },
-  {
-    id: "qwen-plus",
-    label: "Qwen Plus (DashScope)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen-plus",
-    requiresKey: true,
-    description: "Balanced Qwen model for everyday tasks at lower cost.",
-  },
-  {
-    id: "qwen-turbo",
-    label: "Qwen Turbo (DashScope)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen-turbo",
-    requiresKey: true,
-    description: "Fastest, cheapest Qwen model for simple or high-volume tasks.",
-  },
-  {
-    id: "qwen3-coder-plus",
-    label: "Qwen3 Coder Plus (DashScope)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen3-coder-plus",
-    requiresKey: true,
-    description: "Qwen coding model tuned for agentic software engineering.",
-  },
-  {
-    id: "qwen-vl-max",
-    label: "Qwen VL Max (DashScope)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen-vl-max",
-    requiresKey: true,
-    description: "Qwen vision-language model for images and multimodal prompts.",
-  },
-  {
-    id: "qwq-plus",
-    label: "QwQ Plus (DashScope)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwq-plus",
-    requiresKey: true,
-    description: "Qwen reasoning model (QwQ) for step-by-step problem solving.",
-  },
 ];
+
+
+/** Omarchy-style fit check (Carlos, 2026-12-08): a preset whose model names
+ * a GGUF file in ~/models runs locally on this box, so it gets a fit verdict
+ * against total RAM — "fits" <= 60%, "tight" <= 85%, "wontfit" above that.
+ * Hosted presets get "cloud" (no local footprint); a local-lane preset whose
+ * GGUF is not on disk gets "unknown". The ternary 27B is the recommended
+ * local pick. Computed per request from /proc/meminfo + the files on disk,
+ * so it tracks the machine it actually runs on. */
+export type ModelFit = "fits" | "tight" | "wontfit" | "cloud" | "unknown";
+
+export interface ModelPresetWithFit extends ModelPreset {
+  fit: ModelFit;
+  recommended: boolean;
+}
+
+const RECOMMENDED_LOCAL_PRESET_ID = "local-8085-ternary-27b";
+
+function totalRamBytes(): number {
+  try {
+    const m = readFileSync("/proc/meminfo", "utf8").match(/^MemTotal:\s+(\d+)\s+kB/m);
+    return m ? Number(m[1]) * 1024 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function localModelSizes(): Map<string, number> {
+  const out = new Map<string, number>();
+  try {
+    const dir = resolve(homedir(), "models");
+    for (const name of readdirSync(dir)) {
+      try {
+        out.set(name, statSync(resolve(dir, name)).size);
+      } catch {
+        /* unreadable entry: skip */
+      }
+    }
+  } catch {
+    /* no ~/models dir: no local models */
+  }
+  return out;
+}
+
+export function getModelPresets(): ModelPresetWithFit[] {
+  const total = totalRamBytes();
+  const sizes = localModelSizes();
+  return MODEL_PRESETS.map((p) => {
+    const file = p.model.split("/").pop() ?? "";
+    const bytes = sizes.get(file);
+    let fit: ModelFit = "cloud";
+    if (bytes !== undefined) {
+      if (!total) fit = "unknown";
+      else if (bytes <= total * 0.6) fit = "fits";
+      else if (bytes <= total * 0.85) fit = "tight";
+      else fit = "wontfit";
+    } else if (file.endsWith(".gguf") && laneForBaseUrl(p.baseUrl) === "local") {
+      fit = "unknown";
+    }
+    return { ...p, fit, recommended: p.id === RECOMMENDED_LOCAL_PRESET_ID };
+  });
+}
+
+/** Which transport lane a config targets: a model served on this box
+ * ("local") or a hosted API endpoint ("api"). Derived from the baseUrl
+ * host — see laneForBaseUrl. */
+export type LlmLane = "local" | "api";
+
+/** Sampling parameters handed to the chat model. The defaults are the
+ * same on both lanes (consistency); only maxTokens differs, because the
+ * local 27B's context is precious. Overridable per config via
+ * updateLlmConfig({ sampling }) or the LLM_TEMPERATURE / LLM_TOP_P /
+ * LLM_MAX_TOKENS env / .env.local entries. */
+export interface LlmSampling {
+  temperature: number;
+  topP: number;
+  maxTokens: number;
+}
+
+/** System-prompt variant for the lane: the local lane gets the compact
+ * OpenLang contract (prefill cost dominates there), hosted APIs get the
+ * full generated library prompt. */
+export type LlmPromptVariant = "compact" | "full";
 
 export interface LlmConfig {
   providerName: string;
@@ -258,6 +508,12 @@ export interface LlmConfig {
   model: string;
   apiKey: string;
   keySource: "runtime" | "env" | "env.local" | "dsh-credentials" | "local-no-key" | "none";
+  /** Derived: "local" when baseUrl's host is loopback / a tailnet alias. */
+  lane: LlmLane;
+  /** Derived: sampling defaults for the lane, with per-config overrides. */
+  sampling: LlmSampling;
+  /** Derived: "compact" on the local lane, "full" on the api lane. */
+  promptVariant: LlmPromptVariant;
 }
 
 const REPO_ROOT = process.env.SUPER_ANYTHING_ROOT
@@ -275,7 +531,64 @@ let runtimeOverride: Partial<{
   baseUrl: string;
   model: string;
   apiKey: string;
+  sampling: Partial<LlmSampling>;
 }> = {};
+
+/**
+ * Lane derivation: "local" when the baseUrl host is on this box —
+ * 127.0.0.0/8, localhost, ::1, or a Tailscale address (100.64.0.0/10
+ * CGNAT range, the tailnet loopback alias for this machine). Anything
+ * else — hosted APIs, LAN hosts, unparseable URLs — is the "api" lane.
+ */
+export function laneForBaseUrl(baseUrl: string): LlmLane {
+  let host = "";
+  try {
+    host = new URL(baseUrl).hostname.toLowerCase();
+  } catch {
+    return "api";
+  }
+  if (host === "localhost" || host.endsWith(".localhost")) return "local";
+  if (host === "::1" || host.startsWith("127.")) return "local";
+  const tailnet = host.match(/^100\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+  if (tailnet) {
+    const second = Number(tailnet[1]);
+    if (second >= 64 && second <= 127) return "local";
+  }
+  return "api";
+}
+
+function parseSamplingNumber(raw: string | undefined): number | undefined {
+  if (raw === undefined) return undefined;
+  const n = Number(raw.trim());
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** Sampling resolution: runtime override -> process.env -> ui/.env.local
+ * -> lane defaults (temperature 0.3, topP 0.9 on both lanes; maxTokens
+ * 2048 local / 4096 api). Out-of-range values fall back to the default. */
+function resolveSampling(lane: LlmLane, fileEnv: Record<string, string>): LlmSampling {
+  const env = process.env;
+  const temperature =
+    runtimeOverride.sampling?.temperature ??
+    parseSamplingNumber(env.LLM_TEMPERATURE) ??
+    parseSamplingNumber(fileEnv.LLM_TEMPERATURE) ??
+    0.3;
+  const topP =
+    runtimeOverride.sampling?.topP ??
+    parseSamplingNumber(env.LLM_TOP_P) ??
+    parseSamplingNumber(fileEnv.LLM_TOP_P) ??
+    0.9;
+  const maxTokens =
+    runtimeOverride.sampling?.maxTokens ??
+    parseSamplingNumber(env.LLM_MAX_TOKENS) ??
+    parseSamplingNumber(fileEnv.LLM_MAX_TOKENS) ??
+    (lane === "local" ? 2048 : 4096);
+  return {
+    temperature: temperature >= 0 && temperature <= 2 ? temperature : 0.3,
+    topP: topP > 0 && topP <= 1 ? topP : 0.9,
+    maxTokens: maxTokens > 0 ? Math.floor(maxTokens) : lane === "local" ? 2048 : 4096,
+  };
+}
 
 function readEnvFile(): Record<string, string> {
   if (!existsSync(ENV_LOCAL_PATH)) return {};
@@ -439,7 +752,11 @@ export function getLlmConfig(): LlmConfig {
             ? "Qwen (DashScope)"
             : "OpenAI-Compatible");
 
-  return { providerName, baseUrl, model, apiKey, keySource };
+  const lane = laneForBaseUrl(baseUrl);
+  const sampling = resolveSampling(lane, fileEnv);
+  const promptVariant: LlmPromptVariant = lane === "local" ? "compact" : "full";
+
+  return { providerName, baseUrl, model, apiKey, keySource, lane, sampling, promptVariant };
 }
 
 export function hasLlmConfig(): boolean {
@@ -448,7 +765,13 @@ export function hasLlmConfig(): boolean {
 }
 
 export function updateLlmConfig(
-  next: Partial<{ providerName: string; baseUrl: string; model: string; apiKey: string }> & {
+  next: Partial<{
+    providerName: string;
+    baseUrl: string;
+    model: string;
+    apiKey: string;
+    sampling: Partial<LlmSampling>;
+  }> & {
     persist?: boolean;
   },
 ): LlmConfig {
@@ -457,6 +780,19 @@ export function updateLlmConfig(
   if (typeof next.model === "string") runtimeOverride.model = next.model.trim();
   if (typeof next.apiKey === "string" && next.apiKey.trim().length > 0) {
     runtimeOverride.apiKey = next.apiKey.trim();
+  }
+  if (next.sampling && typeof next.sampling === "object") {
+    const s: Partial<LlmSampling> = { ...runtimeOverride.sampling };
+    if (typeof next.sampling.temperature === "number" && Number.isFinite(next.sampling.temperature)) {
+      s.temperature = next.sampling.temperature;
+    }
+    if (typeof next.sampling.topP === "number" && Number.isFinite(next.sampling.topP)) {
+      s.topP = next.sampling.topP;
+    }
+    if (typeof next.sampling.maxTokens === "number" && Number.isFinite(next.sampling.maxTokens)) {
+      s.maxTokens = next.sampling.maxTokens;
+    }
+    runtimeOverride.sampling = s;
   }
 
   const merged = getLlmConfig();
@@ -469,6 +805,13 @@ export function updateLlmConfig(
       OPENAI_BASE_URL: merged.baseUrl,
       OPENAI_MODEL: merged.model,
       ...(runtimeOverride.apiKey ? { OPENAI_API_KEY: runtimeOverride.apiKey } : {}),
+      ...(next.sampling
+        ? {
+            LLM_TEMPERATURE: String(merged.sampling.temperature),
+            LLM_TOP_P: String(merged.sampling.topP),
+            LLM_MAX_TOKENS: String(merged.sampling.maxTokens),
+          }
+        : {}),
     };
     const lines = Object.entries(updated).map(([k, v]) => `${k}=${v}`);
     writeFileSync(ENV_LOCAL_PATH, lines.join("\n") + "\n", "utf8");

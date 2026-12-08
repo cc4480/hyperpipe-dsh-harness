@@ -43,6 +43,8 @@ type Preset = {
   model: string;
   requiresKey: boolean;
   description: string;
+  fit?: "fits" | "tight" | "wontfit" | "cloud" | "unknown";
+  recommended?: boolean;
 };
 type Studio = { providerName?: string; baseUrl?: string; model?: string };
 type Prefs = { provider?: string; model?: string; effort?: string; access?: string; preset?: string };
@@ -109,6 +111,26 @@ function groupPresets(presets: Preset[]): { name: string; items: Preset[] }[] {
     .map(([name, items]) => ({ name, items }));
 }
 
+/**
+ * Resolve a harness-catalog pick (provider + bare model id) to the Studio
+ * preset that serves the same model, or null when no preset does. Matching
+ * is by exact model id, in two tiers: the full "provider/model" id the
+ * catalog displays (preset "opencode/big-pickle" for opencode's big-pickle),
+ * then the bare model id (preset "openset-27b-ternary.gguf" for the
+ * local-8085 catalog model). The custom template preset is excluded: its
+ * endpoint is a placeholder, so auto-syncing to it would point the runtime
+ * at an unconfigured URL. Suffix/partial matches are deliberately not used —
+ * a wrong auto-match would silently re-point the chat at another endpoint.
+ */
+function findPresetForModel(presets: Preset[], provider: string, model: string): Preset | null {
+  const usable = presets.filter((p) => p.id !== "custom-openai-compatible");
+  return (
+    usable.find((p) => p.model === `${provider}/${model}`) ??
+    usable.find((p) => p.model === model) ??
+    null
+  );
+}
+
 /** One row in the consolidated model/session popover. */
 type Row = {
   key: string;
@@ -149,6 +171,9 @@ export default function ChatModelPicker() {
   const presets = useHarness<{ presets: AgentPreset[] }>("agentPresets/list");
 
   const [studio, setStudio] = useState<Studio>({});
+  // Which backend drives the chat ("langgraph" = this Studio config,
+  // "harness" = the harness session), as reported by /api/config.
+  const [backend, setBackend] = useState<string | null>(null);
   const [providerPresets, setProviderPresets] = useState<Preset[]>([]);
   const [hasApiKey, setHasApiKey] = useState<boolean | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
@@ -192,11 +217,13 @@ export default function ChatModelPicker() {
           providerName?: string;
           baseUrl?: string;
           model?: string;
+          backend?: string;
           presets?: Preset[];
           hasApiKey?: boolean;
         }) => {
           if (!live) return;
           setStudio({ providerName: c.providerName, baseUrl: c.baseUrl, model: c.model });
+          setBackend(typeof c.backend === "string" ? c.backend : null);
           setProviderPresets(Array.isArray(c.presets) ? c.presets : []);
           setHasApiKey(typeof c.hasApiKey === "boolean" ? c.hasApiKey : null);
           setConfigError(null);
@@ -339,6 +366,21 @@ export default function ChatModelPicker() {
     const [provider, model] = v.split("\u0000");
     const m = catalog.data?.groups.find((g) => g.id === provider)?.models.find((x) => x.id === model);
     savePrefs({ ...prefs, provider, model, effort: m?.reasoning?.defaultEffort });
+    // Picker → runtime sync. When the Studio (langgraph) backend drives the
+    // chat, a harness-catalog pick alone changes nothing the chat uses: the
+    // chat reads /api/config, and the harness session this pick applies to
+    // (applyModel effect) is not the driver. So follow the pick with the
+    // Studio preset for the same model, which POSTs /api/config and updates
+    // the displayed Studio preset in place. In harness mode the session's
+    // own selectModel is the driver and the persisted Studio config is left
+    // to the Studio preset section below — no silent rewrite. When no
+    // preset serves the picked model, say so instead of inventing an
+    // endpoint for it, and leave the runtime untouched.
+    if (backend === "langgraph" && provider && model && providerPresets.length > 0) {
+      const preset = findPresetForModel(providerPresets, provider, model);
+      if (preset) void applyProviderPreset(preset);
+      else setNote(`No chat preset for ${provider}/${model} — Studio runtime unchanged.`);
+    }
   };
 
   // Ignore stored values the live catalog no longer offers (old app versions
@@ -387,9 +429,11 @@ export default function ChatModelPicker() {
     [providerPresets, studio],
   );
 
-  const pickProviderPreset = async (id: string) => {
-    const p = providerPresets.find((x) => x.id === id);
-    if (!p) return;
+  // POST one Studio preset to /api/config (persisted) and fold the response
+  // back into `studio` state, so the Studio preset section and the chip
+  // reflect the new runtime without a reload. Shared by the Studio preset
+  // rows and by the harness-model picker → runtime sync in pickModel.
+  const applyProviderPreset = async (p: Preset) => {
     setNote(null);
     const run = ++configReq.current;
     setPending((n) => n + 1);
@@ -434,6 +478,12 @@ export default function ChatModelPicker() {
     } finally {
       setPending((n) => Math.max(0, n - 1));
     }
+  };
+
+  const pickProviderPreset = async (id: string) => {
+    const p = providerPresets.find((x) => x.id === id);
+    if (!p) return;
+    await applyProviderPreset(p);
   };
 
   const sections: Section[] = [];
@@ -519,11 +569,19 @@ export default function ChatModelPicker() {
       for (const p of g.items) {
         if (!match(g.name, p.label, p.model, p.description)) continue;
         const locked = hasApiKey === false && p.requiresKey;
+        const fitBadge =
+          p.fit === "fits"
+            ? "Fits"
+            : p.fit === "tight"
+              ? "Tight"
+              : p.fit === "wontfit"
+                ? "Won't fit"
+                : undefined;
         studioRows.push({
           key: `studio:${p.id}`,
-          label: p.label,
+          label: p.recommended ? `\u2605 ${p.label}` : p.label,
           group: g.name,
-          badge: isFreePreset(p) ? "Free" : undefined,
+          badge: fitBadge ?? (isFreePreset(p) ? "Free" : undefined),
           model: p.model,
           description: p.description,
           selected: activePreset?.id === p.id,
@@ -973,7 +1031,11 @@ export default function ChatModelPicker() {
                 {statusText}
               </span>
             ) : (
-              <span>Changes apply to this thread&apos;s harness session.</span>
+              <span>
+                {backend === "langgraph"
+                  ? "Model picks apply to the harness session and the Studio runtime."
+                  : "Changes apply to this thread's harness session."}
+              </span>
             )}
           </div>
         </div>

@@ -25,13 +25,14 @@ import {
   langGraphMessageFormat,
   THEME_MODE_STORAGE_KEY,
   useThemeModePreference,
+  useThread,
   useThreadList,
   type ThemeMode,
   type ThemeModePreference,
 } from "@openuidev/react-ui";
 import { LayoutDashboard, MessageSquare, PanelRight } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const llm = fetchLLM({
   url: "/api/chat",
@@ -73,6 +74,40 @@ function StudioSidebarFooter({
   );
 }
 
+
+/** Auto-sends a Command Deck handoff prompt as the first message of a fresh
+ * chat thread, through the same store action a starter click uses
+ * (processMessage in @openuidev/react-headless). Waits out an in-flight run
+ * instead of cancelling it; the ref guard keeps a re-render from sending the
+ * same handoff twice. Rendered inside AgentInterface so the chat store hooks
+ * resolve. */
+function DeckPromptSender({
+  prompt,
+  onSent,
+}: {
+  prompt: string | null;
+  onSent: () => void;
+}) {
+  const processMessage = useThread((s) => s.processMessage);
+  const isRunning = useThread((s) => s.isRunning);
+  const switchToNewThread = useThreadList((s) => s.switchToNewThread);
+  const sentRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!prompt) {
+      sentRef.current = null;
+      return;
+    }
+    if (isRunning || sentRef.current === prompt) return;
+    sentRef.current = prompt;
+    switchToNewThread();
+    void processMessage({ role: "user", content: prompt });
+    onSent();
+  }, [prompt, isRunning, processMessage, switchToNewThread, onSent]);
+
+  return null;
+}
+
 export default function Home() {
   const { setPreference, mode } = useThemeModePreference();
   const [right, setRight] = useState(false);
@@ -81,8 +116,8 @@ export default function Home() {
   const [view, setView] = useState<"chat" | "deck">("chat");
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
-  // The Command Deck hands a prompt to the chat: switch back and offer it as
-  // the first starter so the user can send it with one click.
+  // The Command Deck hands a prompt to the chat: switch back and let
+  // DeckPromptSender send it as the first message of a fresh thread.
   function handleAskAgent(prompt: string) {
     setPendingPrompt(prompt);
     setView("chat");
@@ -201,12 +236,9 @@ export default function Home() {
             storage={appStorage}
             logoUrl={ANYTHING_LOGO}
             theme={{ mode }}
-            starters={
-              pendingPrompt
-                ? [{ displayText: "Continue from your last request", prompt: pendingPrompt }, ...STARTERS]
-                : STARTERS
-            }
+            starters={STARTERS}
           >
+            <DeckPromptSender prompt={pendingPrompt} onSent={() => setPendingPrompt(null)} />
             <AgentInterface.SidebarHeader agentName={<AnythingWordmark mode={mode} />} />
             <AgentInterface.SidebarFooter>
               <StudioSidebarFooter
