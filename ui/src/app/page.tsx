@@ -48,10 +48,6 @@ const llm = fetchLLM({
   fetch: liveTokensFetch,
 });
 
-interface CatalogCounts {
-  tools: number;
-  apps: number;
-}
 
 /** Sidebar footer: harness menu + theme toggle. Lives inside AgentInterface so it can use the chat store. */
 function StudioSidebarFooter({
@@ -117,7 +113,6 @@ export default function Home() {
   const { setPreference, mode } = useThemeModePreference();
   const [right, setRight] = useState(false);
   const [panel, setPanel] = useState<string | null>(null);
-  const [catalog, setCatalog] = useState<CatalogCounts | null>(null);
   // The Command Deck is the landing page: the app opens on the start page.
   // The view switcher is not rendered on the deck (owner's order 2026-12-08):
   // chat is reached from the deck via the "Open in AI" handoffs, and the
@@ -154,29 +149,12 @@ export default function Home() {
     if (view === "chat") setRight(true);
   }, [view]);
 
-  // Welcome copy comes from the live catalog; if /api/status is unavailable we
-  // keep generic copy rather than showing counts that can drift.
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/status", { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { totals?: { entries?: number; unique?: number; apps?: number } } | null) => {
-        const totals = data?.totals;
-        if (!totals) return;
-        const tools = totals.entries ?? totals.unique;
-        if (typeof tools === "number" && tools > 0 && typeof totals.apps === "number" && totals.apps > 0) {
-          setCatalog({ tools, apps: totals.apps });
-        }
-      })
-      .catch(() => {
-        // Quiet fallback: keep the generic welcome copy.
-      });
-    return () => controller.abort();
-  }, []);
 
-  const welcomeDescription = catalog
-    ? `${catalog.tools} tools · ${catalog.apps} apps · Superagent & Autonomy-Anything rendered with OpenUI`
-    : "Superagent & Autonomy-Anything rendered with OpenUI";
+  // Verified live catalog totals (Agent AE sweep): 655 tools / 15 servers.
+  // The capability map's stored totals block (656/16) is a stale snapshot and
+  // is no longer advertised.
+  const welcomeDescription =
+    "655 tools · 15 servers · Superagent & Autonomy-Anything rendered with OpenUI";
 
   return (
     <ThemeProvider mode={mode}>
