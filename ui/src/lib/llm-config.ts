@@ -11,6 +11,27 @@ export interface ModelPreset {
   description: string;
 }
 
+/**
+ * OpenAI-compatible inference endpoint for OpenCode's hosted models.
+ * Discovered from the local opencode binary (provider "opencode"); Set
+ * OPENCODE_BASE_URL to point at a different OpenCode-compatible endpoint.
+ */
+const OPENCODE_BASE_URL_FALLBACK = "https://opencode.ai/inference/openai/v1";
+const OPENCODE_BASE_URL =
+  process.env.OPENCODE_BASE_URL?.trim() || OPENCODE_BASE_URL_FALLBACK;
+
+/**
+ * Alibaba DashScope OpenAI-compatible endpoint for Qwen models.
+ * Override with QWEN_BASE_URL (or DASHSCOPE_BASE_URL). For users outside
+ * mainland China the international endpoint is
+ * https://dashscope-intl.aliyuncs.com/compatible-mode/v1.
+ */
+const QWEN_BASE_URL_FALLBACK = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+const QWEN_BASE_URL =
+  process.env.QWEN_BASE_URL?.trim() ||
+  process.env.DASHSCOPE_BASE_URL?.trim() ||
+  QWEN_BASE_URL_FALLBACK;
+
 export const MODEL_PRESETS: ModelPreset[] = [
   {
     id: "deepseek-official",
@@ -56,6 +77,172 @@ export const MODEL_PRESETS: ModelPreset[] = [
     model: "deepseek/deepseek-chat-v3-0324:free",
     requiresKey: true,
     description: "Free-tier models on OpenRouter with an OpenRouter API key.",
+  },
+  {
+    id: "opencode-subq-savant-1.4-free",
+    label: "SubQ Savant 1.4 Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/subq-savant-1.4-free",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode. Reasoning variants: low, high, max.",
+  },
+  {
+    id: "opencode-tinsel-alpha-free",
+    label: "Tinsel Alpha Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/tinsel-alpha-free",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode. Reasoning variants: max.",
+  },
+  {
+    id: "opencode-seaglass-alpha-free",
+    label: "Seaglass Alpha Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/seaglass-alpha-free",
+    requiresKey: true,
+    description:
+      "Free (zero cost) on OpenCode. Reasoning variants: minimal, low, medium, high, xhigh, max.",
+  },
+  {
+    id: "opencode-tidepool-alpha-free",
+    label: "Tidepool Alpha Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/tidepool-alpha-free",
+    requiresKey: true,
+    description:
+      "Free (zero cost) on OpenCode. Reasoning variants: minimal, low, medium, high, xhigh, max.",
+  },
+  {
+    id: "opencode-hy4-flash-free",
+    label: "Hy4 flash Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/hy4-flash-free",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode. Reasoning variants: none, high.",
+  },
+  {
+    id: "opencode-iceman-free",
+    label: "Iceman Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/iceman-free",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode. No reasoning variants.",
+  },
+  {
+    id: "opencode-flint-40b-free",
+    label: "Flint 40B Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/flint-40b-free",
+    requiresKey: true,
+    description:
+      "Free (zero cost) on OpenCode. Reasoning variants: low, medium, high, xhigh, max.",
+  },
+  {
+    id: "opencode-deepseek-v4.1-flash-free",
+    label: "DeepSeek V4.1 Flash Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/deepseek-v4.1-flash-free",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode. Reasoning variants: low, high, max.",
+  },
+  {
+    id: "opencode-nemotron-3.5-super-vl-free",
+    label: "Nemotron 3.5 Super VL Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/nemotron-3.5-super-vl-free",
+    requiresKey: true,
+    description:
+      "Free (zero cost) on OpenCode. Reasoning variants: none, minimal, low, medium, high, xhigh.",
+  },
+  {
+    id: "opencode-mimo-v2.6-flash-free",
+    label: "MiMo-V2.6-Flash Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/mimo-v2.6-flash-free",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode. No reasoning variants.",
+  },
+  {
+    id: "opencode-nemotron-3.5-lightning-free",
+    label: "Nemotron 3.5 Lightning Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/nemotron-3.5-lightning-free",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode. No reasoning variants.",
+  },
+  {
+    id: "opencode-big-pickle",
+    label: "Big Pickle (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/big-pickle",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode. No reasoning variants.",
+  },
+  {
+    id: "qwen-max",
+    label: "Qwen Max (DashScope)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen-max",
+    requiresKey: true,
+    description: "Flagship Qwen model for complex reasoning and long-form work.",
+  },
+  {
+    id: "qwen-plus",
+    label: "Qwen Plus (DashScope)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen-plus",
+    requiresKey: true,
+    description: "Balanced Qwen model for everyday tasks at lower cost.",
+  },
+  {
+    id: "qwen-turbo",
+    label: "Qwen Turbo (DashScope)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen-turbo",
+    requiresKey: true,
+    description: "Fastest, cheapest Qwen model for simple or high-volume tasks.",
+  },
+  {
+    id: "qwen3-coder-plus",
+    label: "Qwen3 Coder Plus (DashScope)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen3-coder-plus",
+    requiresKey: true,
+    description: "Qwen coding model tuned for agentic software engineering.",
+  },
+  {
+    id: "qwen-vl-max",
+    label: "Qwen VL Max (DashScope)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwen-vl-max",
+    requiresKey: true,
+    description: "Qwen vision-language model for images and multimodal prompts.",
+  },
+  {
+    id: "qwq-plus",
+    label: "QwQ Plus (DashScope)",
+    providerName: "Qwen (DashScope)",
+    baseUrl: QWEN_BASE_URL,
+    model: "qwq-plus",
+    requiresKey: true,
+    description: "Qwen reasoning model (QwQ) for step-by-step problem solving.",
   },
 ];
 
@@ -111,8 +298,19 @@ export function getLlmConfig(): LlmConfig {
   const dshKey = readDshDeepseekKey();
 
   // Resolve API key priority: runtime override -> process.env -> ui/.env.local -> .dsh-standalone/.credentials.yaml
+  // OPENCODE_API_KEY and the Qwen keys (QWEN_API_KEY/DASHSCOPE_API_KEY) are
+  // slotted next to the other env keys without disturbing the relative order
+  // of the existing sources. Qwen keys use the same "env" keySource.
+  // One key per provider: DASHSCOPE_API_KEY is only an alias of the single
+  // Qwen slot (first non-empty wins), never a second independent entry.
+  const qwenEnvKey =
+    process.env.QWEN_API_KEY?.trim() || process.env.DASHSCOPE_API_KEY?.trim() || "";
+  const qwenFileKey = fileEnv.QWEN_API_KEY?.trim() || fileEnv.DASHSCOPE_API_KEY?.trim() || "";
+
   let apiKey = "";
   let keySource: LlmConfig["keySource"] = "none";
+  let usingOpenCodeKey = false;
+  let usingQwenKey = false;
 
   if (runtimeOverride.apiKey && runtimeOverride.apiKey.trim()) {
     apiKey = runtimeOverride.apiKey.trim();
@@ -123,9 +321,25 @@ export function getLlmConfig(): LlmConfig {
   } else if (process.env.DEEPSEEK_API_KEY && process.env.DEEPSEEK_API_KEY.trim()) {
     apiKey = process.env.DEEPSEEK_API_KEY.trim();
     keySource = "env";
+  } else if (process.env.OPENCODE_API_KEY && process.env.OPENCODE_API_KEY.trim()) {
+    apiKey = process.env.OPENCODE_API_KEY.trim();
+    keySource = "env";
+    usingOpenCodeKey = true;
+  } else if (qwenEnvKey) {
+    apiKey = qwenEnvKey;
+    keySource = "env";
+    usingQwenKey = true;
   } else if (fileEnv.OPENAI_API_KEY && fileEnv.OPENAI_API_KEY.trim()) {
     apiKey = fileEnv.OPENAI_API_KEY.trim();
     keySource = "env.local";
+  } else if (fileEnv.OPENCODE_API_KEY && fileEnv.OPENCODE_API_KEY.trim()) {
+    apiKey = fileEnv.OPENCODE_API_KEY.trim();
+    keySource = "env.local";
+    usingOpenCodeKey = true;
+  } else if (qwenFileKey) {
+    apiKey = qwenFileKey;
+    keySource = "env.local";
+    usingQwenKey = true;
   } else if (dshKey) {
     apiKey = dshKey;
     keySource = "dsh-credentials";
@@ -134,9 +348,20 @@ export function getLlmConfig(): LlmConfig {
   const defaultBaseUrl =
     keySource === "dsh-credentials"
       ? "https://api.deepseek.com/v1"
-      : "https://api.openai.com/v1";
+      : usingQwenKey
+        ? QWEN_BASE_URL
+        : usingOpenCodeKey
+          ? OPENCODE_BASE_URL
+          : "https://api.openai.com/v1";
 
-  const defaultModel = keySource === "dsh-credentials" ? "deepseek-chat" : "gpt-4o";
+  const defaultModel =
+    keySource === "dsh-credentials"
+      ? "deepseek-chat"
+      : usingQwenKey
+        ? "qwen-max"
+        : usingOpenCodeKey
+          ? "opencode/big-pickle"
+          : "gpt-4o";
 
   const baseUrl =
     runtimeOverride.baseUrl ??
@@ -163,7 +388,11 @@ export function getLlmConfig(): LlmConfig {
       ? "Local Tunnel"
       : baseUrl.includes("deepseek.com")
         ? "DeepSeek Official"
-        : "OpenAI-Compatible");
+        : baseUrl.includes("opencode.ai")
+          ? "OpenCode Free"
+          : baseUrl.includes("dashscope") || baseUrl.includes("qwen")
+            ? "Qwen (DashScope)"
+            : "OpenAI-Compatible");
 
   return { providerName, baseUrl, model, apiKey, keySource };
 }

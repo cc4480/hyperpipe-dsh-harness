@@ -30,7 +30,9 @@
         "@deepseek-ai/dsh-subagent-codex",
         "@deepseek-ai/dsh-subagent-claude-code",
         "@dsh-local/view-37097c34-c200-42d0-9e97-7a95c7bc1dce",
-        "@local/anything-theme"
+        "@local/anything-theme",
+        "@deepseek-ai/dsh-experimental-auto-review",
+        "@deepseek-ai/dsh-read-aloud-bundle"
       ]
     }
   }

@@ -316,3 +316,279 @@ export async function updateAutonomyAction(action: {
 
   return { snapshot: await getAutonomySnapshot(), result };
 }
+
+// ---------------------------------------------------------------------------
+// Superagent bridge (the dsh-superagent loopback HTTP bridge on 127.0.0.1)
+// ---------------------------------------------------------------------------
+// The token stays server-side: it comes from the environment or the codemode
+// upstream manifest and is never returned by these helpers or the API routes.
+
+const SUPERAGENT_BRIDGE_URL = (process.env.SUPERAGENT_BRIDGE_URL || "http://127.0.0.1:9401").replace(/\/+$/, "");
+const SUPERAGENT_UPSTREAMS_PATH = resolve(REPO_ROOT, ".mcp-cli-bridge/codemode/upstreams.json");
+const SUPERAGENT_TIMEOUT_MS = 15_000;
+const MAX_SUPERAGENT_ERROR_LENGTH = 500;
+
+export interface SuperagentTool {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+export interface SuperagentWorkInput {
+  title?: string;
+  text: string;
+}
+
+export interface SuperagentWorkResult {
+  ticketId: string;
+}
+
+/** Compact view of the orchestrator settings the bridge reports through `orchestrator_read settings`. */
+export interface SuperagentStatus {
+  paused: boolean;
+  evalMode: string;
+  revision: number;
+  eval: { revision: number; value: Record<string, unknown> } | null;
+  executor: Record<string, unknown> | null;
+  policy: {
+    rules: Array<{ id: string; name: string; enabled: boolean }>;
+    allowed: Record<string, number>;
+  };
+  sources: Array<{ id: string; kind: string; enabled: boolean; installed: boolean }>;
+}
+
+/** A failed bridge request: `status` is the bridge's HTTP status when it answered. */
+export class SuperagentBridgeError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "SuperagentBridgeError";
+    this.status = status;
+  }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+let cachedSuperagentToken: string | null = null;
+
+/** The bridge bearer token, from the environment first and the codemode upstream manifest second. */
+function superagentToken(): string {
+  const fromEnv = process.env.SUPERAGENT_BRIDGE_TOKEN;
+  if (fromEnv) return fromEnv;
+  if (cachedSuperagentToken !== null) return cachedSuperagentToken;
+  try {
+    const manifest = JSON.parse(readFileSync(SUPERAGENT_UPSTREAMS_PATH, "utf8")) as {
+      servers?: Record<string, { env?: Record<string, unknown> }>;
+    };
+    const token = manifest.servers?.superagent?.env?.SUPERAGENT_BRIDGE_TOKEN;
+    if (typeof token === "string" && token.length > 0) {
+      cachedSuperagentToken = token;
+      return token;
+    }
+  } catch {
+    // The manifest is optional; without it the environment variable is the only source.
+  }
+  return "";
+}
+
+export function superagentBridgeConfigured(): boolean {
+  return superagentToken().length > 0;
+}
+
+/** One bridge request with a bounded timeout and JSON error mapping. */
+async function superagentRequest<T>(
+  path: string,
+  init: { method?: "GET" | "POST"; body?: unknown } = {},
+): Promise<T> {
+  const token = superagentToken();
+  if (!token) {
+    throw new SuperagentBridgeError(
+      "SUPERAGENT_BRIDGE_TOKEN is not configured (set it in the environment or in .mcp-cli-bridge/codemode/upstreams.json)",
+    );
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${SUPERAGENT_BRIDGE_URL}${path}`, {
+      method: init.method ?? "GET",
+      headers: {
+        authorization: `Bearer ${token}`,
+        ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: AbortSignal.timeout(SUPERAGENT_TIMEOUT_MS),
+      cache: "no-store",
+    });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    if (name === "TimeoutError" || name === "AbortError") {
+      throw new SuperagentBridgeError(
+        `The Superagent bridge at ${SUPERAGENT_BRIDGE_URL} did not answer within ${SUPERAGENT_TIMEOUT_MS / 1000} seconds`,
+      );
+    }
+    const code =
+      error instanceof Error && error.cause instanceof Error
+        ? ((error.cause as NodeJS.ErrnoException).code ?? "")
+        : "";
+    throw new SuperagentBridgeError(
+      `The Superagent bridge is not reachable at ${SUPERAGENT_BRIDGE_URL}${code ? ` (${code})` : ""}. Start dsh-superagent and retry.`,
+    );
+  }
+
+  const raw = await response.text();
+  let payload: unknown = null;
+  if (raw) {
+    try {
+      payload = JSON.parse(raw) as unknown;
+    } catch {
+      payload = null;
+    }
+  }
+  const record = isPlainObject(payload) ? payload : {};
+  if (!response.ok || record.ok === false) {
+    const message =
+      typeof record.error === "string" && record.error.length > 0
+        ? record.error
+        : `The Superagent bridge returned HTTP ${response.status}`;
+    throw new SuperagentBridgeError(message, response.status);
+  }
+  return payload as T;
+}
+
+/** The tools the bridge advertises for the main Session. */
+export async function superagentTools(): Promise<SuperagentTool[]> {
+  const payload = await superagentRequest<{ tools?: unknown }>("/tools");
+  const entries = Array.isArray(payload?.tools) ? payload.tools : [];
+  const seen = new Set<string>();
+  const tools: SuperagentTool[] = [];
+  for (const entry of entries) {
+    const item = typeof entry === "string" ? { name: entry } : entry;
+    if (!isPlainObject(item) || typeof item.name !== "string" || item.name.length === 0) continue;
+    if (seen.has(item.name)) continue;
+    seen.add(item.name);
+    tools.push({
+      name: item.name,
+      description: typeof item.description === "string" ? item.description : "",
+      parameters: isPlainObject(item.parameters) ? item.parameters : { type: "object", properties: {} },
+    });
+  }
+  return tools;
+}
+
+/** Run one tool in the main Session's scope through POST /call. */
+export async function superagentCall<T = unknown>(
+  tool: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  if (typeof tool !== "string" || tool.trim().length === 0) {
+    throw new SuperagentBridgeError("tool must be a non-empty string");
+  }
+  if (!isPlainObject(args)) {
+    throw new SuperagentBridgeError("args must be a JSON object");
+  }
+  const payload = await superagentRequest<{ value?: unknown }>("/call", {
+    method: "POST",
+    body: { name: tool.trim(), args },
+  });
+  return (payload?.value ?? null) as T;
+}
+
+/** Start local work through POST /work, as the panel's form does. */
+export async function superagentWork(input: SuperagentWorkInput): Promise<SuperagentWorkResult> {
+  if (!input || typeof input.text !== "string" || input.text.trim().length === 0) {
+    throw new SuperagentBridgeError("text must be a non-empty string");
+  }
+  const payload = await superagentRequest<{ value?: unknown }>("/work", {
+    method: "POST",
+    body: {
+      ...(input.title ? { title: input.title } : {}),
+      text: input.text,
+    },
+  });
+  const value = payload?.value;
+  if (!isPlainObject(value) || typeof value.ticketId !== "string") {
+    throw new SuperagentBridgeError("The Superagent bridge returned no ticket id for the submitted work");
+  }
+  return { ticketId: value.ticketId };
+}
+
+/** Read and shape the orchestrator settings into a compact status object. */
+export async function superagentStatus(): Promise<SuperagentStatus> {
+  const raw = await superagentCall<unknown>("orchestrator_read", { resource: "settings" });
+  const record = isPlainObject(raw) ? raw : {};
+  const pause = isPlainObject(record.pause) ? record.pause : {};
+  const pauseValue = isPlainObject(pause.value) ? pause.value : {};
+  const evalBlock = isPlainObject(record.eval) ? record.eval : null;
+  const evalValue = evalBlock && isPlainObject(evalBlock.value) ? evalBlock.value : {};
+  const policy = isPlainObject(record.policy) ? record.policy : {};
+
+  const rules = Array.isArray(policy.rules)
+    ? policy.rules.flatMap((item) => {
+        if (!isPlainObject(item) || typeof item.id !== "string") return [];
+        return [{
+          id: item.id,
+          name: typeof item.name === "string" ? item.name : item.id,
+          enabled: item.enabled !== false,
+        }];
+      })
+    : [];
+  const allowed: Record<string, number> = {};
+  if (isPlainObject(policy.allowed)) {
+    for (const [key, value] of Object.entries(policy.allowed)) {
+      if (typeof value === "number") allowed[key] = value;
+    }
+  }
+  const sources = Array.isArray(record.sources)
+    ? record.sources.flatMap((item) => {
+        if (!isPlainObject(item) || typeof item.id !== "string") return [];
+        return [{
+          id: item.id,
+          kind: typeof item.kind === "string" ? item.kind : "",
+          enabled: item.enabled === true,
+          installed: item.installed === true,
+        }];
+      })
+    : [];
+
+  return {
+    paused: pauseValue.paused === true,
+    evalMode: typeof evalValue.mode === "string" ? evalValue.mode : "unknown",
+    revision: typeof record.revision === "number" ? record.revision : 0,
+    eval: evalBlock
+      ? {
+          revision: typeof evalBlock.revision === "number" ? evalBlock.revision : 0,
+          value: evalValue,
+        }
+      : null,
+    executor:
+      isPlainObject(record.executor) && isPlainObject(record.executor.value)
+        ? record.executor.value
+        : null,
+    policy: { rules, allowed },
+    sources,
+  };
+}
+
+/** Strips the bridge token and absolute filesystem paths from text bound for a client. */
+export function redactSuperagentText(input: string): string {
+  let text = input;
+  const token = superagentToken();
+  if (token) text = text.split(token).join("<redacted>");
+  const roots = [REPO_ROOT, process.cwd(), resolve(process.cwd(), "..")]
+    .filter((root, index, all) => root && root !== "/" && all.indexOf(root) === index)
+    .sort((a, b) => b.length - a.length);
+  for (const root of roots) text = text.split(root).join("<path>");
+  text = text.replace(/\/(?:home|root|Users|tmp|var|opt|srv|mnt|private)\/[^\s"'`),;]*/g, "<path>");
+  text = text.replace(/[A-Za-z]:\\[^\s"'`),;]*/g, "<path>");
+  return text;
+}
+
+export function sanitizeSuperagentError(error: unknown): string {
+  const message = redactSuperagentText(error instanceof Error ? error.message : String(error));
+  return message.length > MAX_SUPERAGENT_ERROR_LENGTH
+    ? `${message.slice(0, MAX_SUPERAGENT_ERROR_LENGTH)}…`
+    : message;
+}

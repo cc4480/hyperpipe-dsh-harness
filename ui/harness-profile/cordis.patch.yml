@@ -1,0 +1,26 @@
+# Patch layer for the studio profile (applied after every bundle).
+# Gives the harness agent the Super-Anything code-mode gateway (all apps/tools).
+# A new row must be added through `insert`; a bare row is only an override of
+# an existing entry id and fails with 'entry "..." not found'.
+- insert:
+    - id: mcp-server-codemode
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      config:
+        serverName: codemode
+        transport: stdio
+        command: /home/celos/.local/node22/bin/node
+        args:
+          - /home/celos/super-anything/.mcp-cli-bridge/codemode/server.js
+        cwd: /home/celos/super-anything/.mcp-cli-bridge/codemode
+        startupTimeoutMs: 60000
+
+# Owner preference: run unconstrained. Full access, no sandbox, no approval
+# prompts (the Studio UI has no approval bridge yet, so "ask" would stall).
+- id: permission
+  name: '@deepseek-ai/dsh-permission-presets'
+  config:
+    defaultPreset: danger-full-access
+- id: approval
+  name: '@deepseek-ai/dsh-user-approval'
+  config:
+    policy: never

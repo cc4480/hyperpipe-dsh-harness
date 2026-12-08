@@ -52,7 +52,7 @@
     },
     "rea": {
       "transport": "stdio",
-      "command": "${NODE_BIN}",
+      "command": "/home/celos/.local/node22/bin/node",
       "args": [
         "scripts/rea.mjs",
         "mcp"
@@ -60,7 +60,8 @@
       "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea",
       "env": {
         "GHIDRA_INSTALL_DIR": "/home/celos/tools/ghidra_12.2_PUBLIC",
-        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.7.1-all.jar"
+        "JAVA_HOME": "/home/celos/tools/jdk-21",
+        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.8.0-all.jar"
       },
       "enabled": true,
       "startupTimeoutMs": 30000,
@@ -68,7 +69,7 @@
     },
     "rea-android": {
       "transport": "stdio",
-      "command": "${NODE_BIN}",
+      "command": "/home/celos/.local/node22/bin/node",
       "args": [
         "scripts/rea.mjs",
         "mcp"
@@ -76,7 +77,8 @@
       "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea-android",
       "env": {
         "GHIDRA_INSTALL_DIR": "/home/celos/tools/ghidra_12.2_PUBLIC",
-        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.7.1-all.jar"
+        "JAVA_HOME": "/home/celos/tools/jdk-21",
+        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.8.0-all.jar"
       },
       "enabled": true,
       "startupTimeoutMs": 45000,
@@ -204,6 +206,22 @@
       "enabled": true,
       "startupTimeoutMs": 60000,
       "toolLoading": "on-demand"
+    },
+    "parrot": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "/home/celos/super-anything/parrot/node-kit/parrot-mcp.mjs"
+      ],
+      "cwd": "/home/celos/super-anything/parrot/node-kit",
+      "env": {
+        "PARROT_CATALOG": "/home/celos/super-anything/parrot/catalog-compact.json",
+        "PARROT_AUDIT_LOG": "/home/celos/super-anything/.mcp-cli-bridge/codemode/parrot-audit.log",
+        "PARROT_ENABLE_DESTRUCTIVE": "0"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
     }
   },
   "wrappers": [

@@ -13,9 +13,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const { messages } = (await request.json()) as {
-    messages: { type: string; content: string }[];
-  };
+  let messages: { type: string; content: string }[];
+  try {
+    ({ messages } = (await request.json()) as {
+      messages: { type: string; content: string }[];
+    });
+  } catch {
+    return Response.json({ error: "invalid JSON body" }, { status: 400 });
+  }
 
   const graph = createSuperAnythingGraph();
   const stream = await graph.stream(

@@ -38,3 +38,6 @@ next-env.d.ts
 
 # electron-builder output
 /release/
+
+# local app data (threads, messages, artifacts)
+/.data/

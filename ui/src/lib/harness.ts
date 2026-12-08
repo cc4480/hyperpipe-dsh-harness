@@ -39,7 +39,9 @@
  *   STUDIO_DSH_SDK_PATH   built SDK client entry to load
  *                         (default /home/celos/hyperpipe-dsh/deepseek-harness/packages/sdk/client/lib/index.js)
  */
+import { getLlmConfig } from "@/lib/llm-config";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -62,6 +64,7 @@ interface HarnessSessionLike {
 interface DeepSeekHarnessLike {
   start(): Promise<void>;
   session(id: string): HarnessSessionLike;
+  resumeSession(id: string): Promise<HarnessSessionLike>;
   close(): Promise<void>;
 }
 
@@ -80,55 +83,237 @@ export function harnessProfile(): string {
   return process.env.STUDIO_DSH_PROFILE ?? "studio";
 }
 
-/** Stable harness Session id for one Studio thread (hash of its first user message). */
-export function studioSessionId(firstUserText: string): string {
+/**
+ * Provider/model route the Studio header shows, split for the SDK initialize
+ * handshake. The SDK runtime forces its initialize route onto every session it
+ * creates or resumes, so this route must be handed to the SDK - otherwise the
+ * session runs the SDK's DeepSeek defaults while the header shows something
+ * else. `opencode/deepseek-v4.1-flash-free` -> `{ provider: "opencode",
+ * model: "deepseek-v4.1-flash-free" }`. A model without a provider prefix
+ * keeps the SDK's provider default.
+ */
+export function studioHarnessRoute(): { provider: string; model: string } | undefined {
+  const raw = (process.env.STUDIO_DSH_MODEL ?? getLlmConfig().model ?? "").trim();
+  if (!raw) return undefined;
+  const slash = raw.indexOf("/");
+  if (slash <= 0 || slash === raw.length - 1) return undefined;
+  return { provider: raw.slice(0, slash), model: raw.slice(slash + 1) };
+}
+
+const routeKeyOf = (route: { provider: string; model: string } | undefined): string =>
+  route ? `${route.provider}/${route.model}` : "";
+
+/**
+ * Flatten a chat message's content to text. Studio sends plain strings today,
+ * but LangChain-style content-block arrays (`[{type:"text",text:"..."}]`) are
+ * valid on the wire; the harness prompt needs one string either way.
+ */
+export function messageContentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((block) => {
+        if (typeof block === "string") return block;
+        const b = block as { type?: string; text?: string } | null;
+        if (b && typeof b.text === "string") return b.text;
+        return b === null ? "" : JSON.stringify(b);
+      })
+      .filter((part) => part.length > 0)
+      .join("");
+  }
+  return content === undefined || content === null ? "" : JSON.stringify(content);
+}
+
+/**
+ * Stable harness Session id for one Studio thread (hash of its first user
+ * message). Plain-string content hashes exactly as before, so existing
+ * sessions keep resolving. Non-string content (content-block arrays, objects)
+ * is canonicalized to JSON instead of being passed to the hash raw: hashing
+ * it used to throw a TypeError, and falling back to a shared sentinel made
+ * every such thread collide on one harness Session.
+ */
+export function studioSessionId(firstUserContent: unknown): string {
+  const canonical =
+    typeof firstUserContent === "string"
+      ? firstUserContent
+      : `\u0000json:${(() => {
+          try {
+            return JSON.stringify(firstUserContent) ?? "null";
+          } catch {
+            return String(firstUserContent);
+          }
+        })()}`;
   return (
     "studio-" +
-    createHash("sha256").update(firstUserText).digest("hex").slice(0, 32)
+    createHash("sha256").update(canonical).digest("hex").slice(0, 32)
   );
 }
 
 let harnessPromise: Promise<DeepSeekHarnessLike> | undefined;
+let activeHarness: DeepSeekHarnessLike | undefined;
+let activeRouteKey: string | undefined;
+let routeSwitch: Promise<void> | undefined;
+let inFlightTurns = 0;
+let shutdownHooked = false;
+
+/** Drop the cached harness so the next request starts a fresh one. */
+function resetHarness(close?: DeepSeekHarnessLike): void {
+  harnessPromise = undefined;
+  activeHarness = undefined;
+  activeRouteKey = undefined;
+  liveSessions.clear();
+  if (close) void close.close().catch(() => undefined);
+}
+
+/** Close the harness child (dsh) on server shutdown; registered once. */
+function hookShutdown(): void {
+  if (shutdownHooked) return;
+  shutdownHooked = true;
+  const closeNow = () => {
+    const p = harnessPromise;
+    harnessPromise = undefined;
+    void p?.then((h) => h.close()).catch(() => undefined);
+  };
+  process.once("exit", closeNow);
+  for (const sig of ["SIGTERM", "SIGINT"] as const) {
+    process.once(sig, () => {
+      const p = harnessPromise;
+      harnessPromise = undefined;
+      const done = () => {
+        // Re-raise default behavior only if nobody else handles the signal.
+        if (process.listenerCount(sig) === 0) process.kill(process.pid, sig);
+      };
+      if (!p) return done();
+      void p
+        .then((h) => h.close())
+        .catch(() => undefined)
+        .finally(done);
+      setTimeout(done, 3000).unref();
+    });
+  }
+}
+
+/**
+ * Rebuild the SDK child when the Studio route changed. The runtime forces its
+ * initialize route onto every session it creates or resumes, so a running child
+ * pins the old model. Skipped while a turn is in flight (closing the child then
+ * would kill it): the first turn after it settles applies the new route.
+ */
+async function ensureHarnessRoute(): Promise<void> {
+  const wanted = routeKeyOf(studioHarnessRoute());
+  if (!harnessPromise || activeRouteKey === wanted || inFlightTurns > 0) return;
+  routeSwitch ??= (async () => {
+    const old = activeHarness;
+    resetHarness();
+    await old?.close().catch(() => undefined);
+  })().finally(() => {
+    routeSwitch = undefined;
+  });
+  await routeSwitch;
+}
 
 async function getHarness(): Promise<DeepSeekHarnessLike> {
-  harnessPromise ??= (async () => {
+  hookShutdown();
+  await ensureHarnessRoute();
+  const route = studioHarnessRoute();
+  const wantedKey = routeKeyOf(route);
+  const attempt = (harnessPromise ??= (async () => {
     // Absolute-path file URL on purpose: the SDK client is loaded at
     // runtime from the harness checkout, never bundled and never linked
     // into this app's node_modules (see the header note).
     const sdkPath =
       process.env.STUDIO_DSH_SDK_PATH ??
-      "/home/celos/hyperpipe-dsh/deepseek-harness/packages/sdk/client/lib/index.js";
+      [
+        join(homedir(), "tools/dsh-sdk/node_modules/@deepseek-ai/dsh-sdk-client/lib/index.js"),
+        join(homedir(), "hyperpipe-dsh/deepseek-harness/packages/sdk/client/lib/index.js"),
+      ].find((p) => existsSync(p)) ??
+      join(homedir(), "tools/dsh-sdk/node_modules/@deepseek-ai/dsh-sdk-client/lib/index.js");
     const mod = (await import(
       /* webpackIgnore: true */ pathToFileURL(sdkPath).href
     )) as {
       DeepSeekHarness: new (options: Record<string, unknown>) => DeepSeekHarnessLike;
     };
+    // The SDK child inherits this process's env; hand it a DeepSeek key
+    // unless one is already set. Key source matters more than the base URL:
+    // when Studio itself points at a local model (Ollama), a DeepSeek key
+    // read from the dsh credentials is still the harness's only credential.
+    if (!process.env.DEEPSEEK_API_KEY) {
+      const cfg = getLlmConfig();
+      if (
+        cfg.apiKey &&
+        (cfg.keySource === "dsh-credentials" || /deepseek/i.test(cfg.baseUrl))
+      ) {
+        process.env.DEEPSEEK_API_KEY = cfg.apiKey;
+      }
+    }
     const workspace = harnessWorkspaceDir();
-    const harness = new mod.DeepSeekHarness({
-      profile: harnessProfile(),
-      dshHome: harnessDshHome(),
-      cwd: workspace,
-      processCwd: workspace,
-      initializeTimeoutMs: Number(process.env.STUDIO_DSH_INIT_TIMEOUT_MS ?? 120000),
-      ...(process.env.STUDIO_DSH_MODEL
-        ? { model: process.env.STUDIO_DSH_MODEL }
-        : {}),
-    });
-    await harness.start();
+    const build = (r: { provider: string; model: string } | undefined) =>
+      new mod.DeepSeekHarness({
+        profile: harnessProfile(),
+        dshHome: harnessDshHome(),
+        cwd: workspace,
+        processCwd: workspace,
+        initializeTimeoutMs: Number(process.env.STUDIO_DSH_INIT_TIMEOUT_MS ?? 120000),
+        ...(r
+          ? { provider: r.provider, model: r.model }
+          : process.env.STUDIO_DSH_MODEL
+            ? { model: process.env.STUDIO_DSH_MODEL }
+            : {}),
+      });
+    let harness = build(route);
+    try {
+      await harness.start();
+    } catch (e) {
+      await harness.close().catch(() => undefined);
+      if (!route) throw e;
+      // The configured route is unavailable: keep Studio usable on the
+      // SDK default rather than failing every turn.
+      console.warn(
+        `studio harness: route ${wantedKey} unavailable (${e instanceof Error ? e.message : String(e)}); falling back to the SDK default route`,
+      );
+      harness = build(undefined);
+      await harness.start();
+    }
+    activeHarness = harness;
+    activeRouteKey = wantedKey;
+    // If the SDK child dies later, forget it so the next request restarts.
+    const emitter = harness as unknown as {
+      on?: (ev: string, cb: () => void) => void;
+    };
+    for (const ev of ["exit", "close", "error"]) {
+      try {
+        emitter.on?.(ev, () => {
+          if (harnessPromise === attempt) resetHarness();
+        });
+      } catch {
+        /* not an emitter */
+      }
+    }
     return harness;
-  })();
-  return harnessPromise;
+  })());
+  try {
+    return await attempt;
+  } catch (e) {
+    if (harnessPromise === attempt) harnessPromise = undefined;
+    throw e;
+  }
 }
 
+const liveSessions = new Set<string>();
 let workspacePromise: Promise<void> | undefined;
+let workspaceContent: string | undefined;
 
 /**
  * Write the Studio workspace's AGENTS.md (the OpenLang hand-off) when its
  * content changed. Called before a turn so the harness session that starts
- * in this cwd picks up the current library prompt.
+ * in this cwd picks up the current library prompt. A failed write is not
+ * cached: the next turn retries instead of failing forever.
  */
 export async function ensureStudioWorkspace(openUiPrompt: string): Promise<void> {
-  workspacePromise ??= (async () => {
+  if (workspacePromise && workspaceContent === openUiPrompt) {
+    return workspacePromise;
+  }
+  const attempt = (async () => {
     const dir = harnessWorkspaceDir();
     await mkdir(dir, { recursive: true });
     const target = join(dir, "AGENTS.md");
@@ -137,21 +322,53 @@ export async function ensureStudioWorkspace(openUiPrompt: string): Promise<void>
       await writeFile(target, openUiPrompt, "utf8");
     }
   })();
-  return workspacePromise;
+  workspacePromise = attempt;
+  workspaceContent = openUiPrompt;
+  try {
+    await attempt;
+  } catch (e) {
+    if (workspacePromise === attempt) {
+      workspacePromise = undefined;
+      workspaceContent = undefined;
+    }
+    throw e;
+  }
 }
 
 /** Extract the assistant text of one `assistant/message` session event. */
 function assistantTextOf(event: unknown): string {
   const e = event as {
     type?: string;
-    data?: { message?: { content?: { type?: string; text?: string }[] } };
+    data?: {
+      message?: { content?: string | { type?: string; text?: string }[] };
+    };
   };
   if (e?.type !== "assistant/message") return "";
-  return (e.data?.message?.content ?? [])
+  const content = e.data?.message?.content;
+  if (typeof content === "string") return content;
+  return (content ?? [])
     .filter((b) => b?.type === "text" && typeof b.text === "string")
     .map((b) => b.text as string)
     .join("");
 }
+
+/** Flatten a tool result's content blocks into displayable text. */
+function toolContentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((b) => {
+        const block = b as { type?: string; text?: string };
+        return block?.type === "text" && typeof block.text === "string"
+          ? block.text
+          : JSON.stringify(b);
+      })
+      .join("");
+  }
+  return content === undefined ? "" : JSON.stringify(content);
+}
+
+const MAX_TOOL_RESULT_CHARS = 32_000;
 
 /**
  * Run one user turn on a harness Session, forwarding each completed
@@ -162,23 +379,116 @@ function assistantTextOf(event: unknown): string {
  */
 export async function runHarnessTurn(args: {
   sessionId: string;
-  text: string;
+  text: unknown;
   onAssistantText: (text: string) => void;
+  onToolCall?: (call: { id: string; name: string; arguments: string }) => void;
+  onToolResult?: (result: { id: string; content: string; isError: boolean }) => void;
 }): Promise<{ finalResponse: string; finishReason: string | null }> {
+  const text = messageContentText(args.text);
+  // A consumer callback must never take down the harness run (its SSE
+  // controller can already be cancelled by a client disconnect).
+  const emit = (fn: (() => void) | undefined) => {
+    try {
+      fn?.();
+    } catch {
+      /* consumer-side failure: drop the frame, keep the turn alive */
+    }
+  };
   const harness = await getHarness();
-  let streamed = false;
-  const result = await harness.session(args.sessionId).run(args.text, {
-    onNotification: (notification) => {
-      if (notification.method !== "session.event") return;
-      const text = assistantTextOf(notification.params?.event);
-      if (text) {
-        streamed = true;
-        args.onAssistantText(text);
+  const once = async (h: DeepSeekHarnessLike) => {
+    let streamed = false;
+    const result = await h.session(args.sessionId).run(text, {
+      onNotification: (notification) => {
+        if (notification.method !== "session.event") return;
+        const event = notification.params?.event as
+          | {
+              type?: string;
+              data?: {
+                callId?: string;
+                name?: string;
+                arguments?: unknown;
+                message?: {
+                  toolCallId?: string;
+                  content?: unknown;
+                  isError?: boolean;
+                };
+                error?: unknown;
+              };
+            }
+          | undefined;
+        if (event?.type === "tool/call") {
+          const callArguments = event.data?.arguments;
+          emit(() =>
+            args.onToolCall?.({
+              id: String(event.data?.callId ?? ""),
+              name: String(event.data?.name ?? "tool"),
+              arguments:
+                typeof callArguments === "string"
+                  ? callArguments
+                  : JSON.stringify(callArguments ?? {}),
+            }),
+          );
+          return;
+        }
+        if (event?.type === "tool/result") {
+          const message = event.data?.message;
+          const content = toolContentText(message?.content);
+          emit(() =>
+            args.onToolResult?.({
+              id: String(message?.toolCallId ?? ""),
+              content:
+                content.length > MAX_TOOL_RESULT_CHARS
+                  ? `${content.slice(0, MAX_TOOL_RESULT_CHARS)}\n… (truncated)`
+                  : content,
+              isError: Boolean(message?.isError ?? event.data?.error),
+            }),
+          );
+          return;
+        }
+        const assistantText = assistantTextOf(event);
+        if (assistantText) {
+          streamed = true;
+          emit(() => args.onAssistantText(assistantText));
+        }
+      },
+    });
+    if (!streamed && result.finalResponse) {
+      emit(() => args.onAssistantText(result.finalResponse));
+    }
+    if (!streamed && !result.finalResponse && result.finishReason === "error") {
+      const ev = (result as { events?: { type?: string; data?: { reason?: { error?: { message?: string } } } }[] }).events ?? [];
+      const msg = [...ev].reverse().find((e) => e.type === "turn/end")?.data?.reason?.error?.message;
+      throw new Error(msg ?? "The harness turn failed.");
+    }
+    return result;
+  };
+  inFlightTurns++;
+  try {
+    // A thread's session persists in the harness home; after a Studio restart
+    // it must be resumed before it accepts prompts. A new thread has nothing to
+    // resume (the call rejects) and is simply created on its first prompt.
+    if (!liveSessions.has(args.sessionId)) {
+      await harness.resumeSession(args.sessionId).catch(() => undefined);
+      liveSessions.add(args.sessionId);
+    }
+    try {
+      return await once(harness);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/already exists/i.test(msg)) {
+        // Session exists on disk but is not live in the runtime: resume, retry
+        // once. A resume can itself reject when the session is already live
+        // ("already exists"), in which case the retry below still works.
+        await harness.resumeSession(args.sessionId).catch(() => undefined);
+        return await once(harness);
       }
-    },
-  });
-  if (!streamed && result.finalResponse) {
-    args.onAssistantText(result.finalResponse);
+      if (/closed|EPIPE|exited|not started|ECONNRESET|spawn/i.test(msg)) {
+        // The SDK child likely died: reset so the next request restarts it.
+        resetHarness(harness);
+      }
+      throw e;
+    }
+  } finally {
+    inFlightTurns--;
   }
-  return result;
 }

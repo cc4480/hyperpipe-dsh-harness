@@ -58,6 +58,28 @@ How the desktop app works:
 
 > Build each installer on its own OS. Building the Windows NSIS installer on Linux needs Wine.
 
+## Deploy (server)
+
+Requirements: Node 22 (Node 24 also fine), Linux/macOS/Windows.
+
+```sh
+cd ui
+cp .env.example .env.local   # fill in keys; see the file for every variable
+npm ci
+npm run build
+npm start                    # prepares the standalone bundle, serves on 0.0.0.0:3456
+```
+
+- **Data dir**: threads and settings are stored in `STUDIO_DATA_DIR` (default `ui/.data`). Point it at persistent storage and back it up.
+- **Harness (default agent backend)**: install the dsh SDK client to `~/tools/dsh-sdk` (or set `STUDIO_DSH_SDK_PATH` to its `lib/index.js`), then copy the profile and install its deps:
+  ```sh
+  cp -r ui/harness-profile ~/.dsh/profiles/studio
+  cd ~/.dsh/profiles/studio && pnpm install
+  ```
+  Provide the DeepSeek key via `DEEPSEEK_API_KEY` or enter it in the harness UI (stored under `DSH_HOME`, default `~/.dsh`). Set `STUDIO_AGENT_BACKEND=langgraph` plus `OPENAI_*` to skip the harness.
+- **Network**: `PORT` (default 3456) and `HOSTNAME` (default `0.0.0.0`) control the listener. Plain http over the LAN works (`http://<host-ip>:3456`); open the port in the firewall. There is no login, so only expose it on a trusted network or put a reverse proxy with auth/TLS in front. Set `HOSTNAME=127.0.0.1` for local-only.
+- The super-anything checkout (`SUPER_ANYTHING_ROOT`, default `ui/..`) must be present on the host, since the tools run from it.
+
 ## iOS (planned)
 
 iOS doesn't allow apps to start other processes, so the 650 tools can't run on the phone. The iOS app will be a React Native (Expo) client, based on OpenUI's React Native example, that pairs with a Windows/Linux desktop running this app:

@@ -70,7 +70,7 @@ const call = async (name, args = {}) => {
 try {
   await request('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'smoke', version: '0' } })
   const list = await request('tools/list', {})
-  assert.deepEqual(list.tools.map(t => t.name).sort(), ['autonomy_config', 'autonomy_loop', 'autonomy_queue', 'autonomy_status', 'autonomy_submit'])
+  assert.deepEqual(list.tools.map(t => t.name).sort(), ['autonomy_config', 'autonomy_loop', 'autonomy_queue', 'autonomy_status', 'autonomy_submit', 'autonomy_verify'])
 
   const st = await call('autonomy_status')
   assert.equal(st.value.mode, 'observe')

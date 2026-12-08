@@ -14,14 +14,20 @@ if (!fs.existsSync(path.join(standalone, "server.js"))) {
   process.exit(1);
 }
 
-fs.cpSync(path.join(root, ".next", "static"), path.join(standalone, ".next", "static"), {
-  recursive: true,
-});
-fs.cpSync(path.join(root, "public"), path.join(standalone, "public"), { recursive: true });
+// Copy what the standalone server does not trace: client assets and public files.
+for (const [from, to] of [
+  [path.join(root, ".next", "static"), path.join(standalone, ".next", "static")],
+  [path.join(root, "public"), path.join(standalone, "public")],
+]) {
+  if (fs.existsSync(from)) fs.cpSync(from, to, { recursive: true });
+}
 
-// Never ship local secrets inside the app bundle.
-for (const name of [".env", ".env.local", ".env.production.local"]) {
-  fs.rmSync(path.join(standalone, name), { force: true });
+// The server loads .env* from the standalone folder at startup, so remove every
+// one of them: never ship local secrets inside the app bundle.
+for (const name of fs.readdirSync(standalone)) {
+  if (name === ".env" || name.startsWith(".env.")) {
+    fs.rmSync(path.join(standalone, name), { force: true });
+  }
 }
 
 console.log("Standalone server prepared at", standalone);

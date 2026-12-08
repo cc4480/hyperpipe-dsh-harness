@@ -1,1 +1,10 @@
-{"dependencies":{"@local/parrot-gateway-mcp":"link:../web/parrot-gateway-mcp"},"dsh":{"profile":{"bundles":["@deepseek-ai/dsh-base","@deepseek-ai/dsh-sdk-app","@local/parrot-gateway-mcp"]}},"name":"dsh-profile-studio","private":true}
+{
+  "name": "dsh-profile-studio",
+  "private": true,
+  "dependencies": {},
+  "dsh": {
+    "profile": {
+      "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-sdk-app"]
+    }
+  }
+}

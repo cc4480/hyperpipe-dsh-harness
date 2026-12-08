@@ -20,7 +20,14 @@
       "session-0ac16eaf-5178-461d-a062-e7c059dd1f0d",
       "session-73f67ac4-fef4-47c2-a832-2432b1b87b84",
       "session-ce7d9138-01f2-4046-9cd9-005d08d47159",
-      "session-f2078a22-9cef-48a9-a350-a10e6aedf559"
+      "session-f2078a22-9cef-48a9-a350-a10e6aedf559",
+      "session-07800fb9-3127-4a65-9ff5-fad7a8b5cd14",
+      "session-3a4bc121-e3ed-4db9-a9f7-699d187cbe9c",
+      "session-36f9c05d-a2c2-4124-95bf-24dddb312bd7",
+      "session-4d6aeaf2-7c42-4f43-8dd6-63ccdf65b8b4",
+      "session-ceffb7d2-cfc1-485d-886f-52ec5db439db",
+      "session-26eb1f34-cb2e-41e1-8376-9e1a0332e77a",
+      "session-64fe6843-06c0-4fc8-b0a2-9a81c8cd438e"
     ],
     "pinnedSessionIds": []
   },
@@ -30,11 +37,15 @@
         "path": "/home/celos/Desktop",
         "title": "Desktop",
         "sessionIds": [
-          "session-fff953ef-be4b-4708-b946-dc98dd08b64f",
-          "session-b3c276b3-52e8-4304-915e-51cf9c6aff97"
+          "session-4bbc1f9a-1254-487f-95b6-334502271afd",
+          "session-2b171ec2-054e-4f69-be50-db3f96f982c8",
+          "session-9b00c7e0-5074-49fb-8145-c920928dbf4a",
+          "session-dc9deabc-865e-4e88-8234-32057a4209f0",
+          "session-008ffb8f-b425-4475-889a-fa54f4328582",
+          "session-1b824114-1615-47bd-85de-93a3af7c0fcd"
         ],
         "createdAt": "2026-12-01T01:54:58.661Z",
-        "updatedAt": "2026-12-01T02:22:50.727Z"
+        "updatedAt": "2026-12-08T07:08:14.082Z"
       },
       "a79c8bb1-8194-4613-b458-28a7fe217e4a": {
         "path": "/home/celos/anything-suite",

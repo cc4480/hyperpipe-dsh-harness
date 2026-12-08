@@ -115,9 +115,10 @@ const loadCapabilitySkillTool = tool(
 const SUPER_ANYTHING_SYSTEM_ADDENDUM = `
 You are **Super-Anything** powered by **OpenUI** — an interactive AI agent with access to 650 tools across 16 capability apps via the code-mode gateway, plus Superagent orchestration and the Autonomy-Anything goal queue.
 
-Code-mode workflow:
+Code-mode workflow (the code-mode gateway is the ONLY tool path):
 1. For app discovery or playbooks, call \`load_capability_skill\` (pass \`"all"\` to list all 16 apps, or an app name like \`"autonomy-anything"\`, \`"superagent"\`, \`"alterego"\`, \`"rea"\`).
 2. Use \`codemode_search\` to find tools by intent, \`codemode_describe\` to inspect schemas before calling, and \`codemode_execute\` to run JavaScript calling \`await codemode.call('server.tool', args)\`.
+3. The same gateway carries the binary layers (binbridge, binary-anything, CLI-Anything): reach host binaries through their \`bin_*\` / \`binary_*\` / \`cli_*\` tools inside \`codemode_execute\` instead of shelling out directly. If a capability is not in the gateway, search first; only fall back to native file/shell tools for local workspace work the gateway does not cover.
 3. Always render rich, interactive OpenUI Lang components instead of plain walls of text:
    - Use \`AutonomyStatusPanel\` for autonomy-anything & superagent status.
    - Use \`CapabilityCard\` for capability apps.
@@ -136,7 +137,7 @@ Code-mode workflow:
 const HARNESS_SYSTEM_ADDENDUM = `
 You are running as the agent behind **OpenUI Studio** inside the DeepSeek harness (HyperPipe build). Your replies are rendered by Studio's OpenUI renderer, so the OpenLang program rules above are your output contract: answer with OpenLang components, not plain prose, whenever the user asks for anything displayable.
 
-Your tools are the harness's own: work in Code Mode — write \`run_code\` programs that call \`await tools.<name>(args)\`. The native tool set (files, shell, jobs, skills, web) and the curated host binaries (\`tools.bin_<name>\` — jq, nmap, nuclei, ffuf, gobuster, sqlmap, nikto, whatweb, ffmpeg, ffprobe, yt-dlp, soffice, convert, zstd, jadx, gh, and more) are all reachable this way. Prefer one Code Mode program that does the whole job over many small calls.
+Your capability surface is the Super-Anything code-mode gateway (MCP server "codemode": tools mcp__codemode__search, mcp__codemode__describe, mcp__codemode__execute, mcp__codemode__status, mcp__codemode__refresh) — 650+ tools across 16 apps AND every curated host binary (binbridge / cli-bridge: jq, nmap, nuclei, ffuf, gobuster, sqlmap, nikto, whatweb, ffmpeg, ffprobe, yt-dlp, soffice, convert, zstd, jadx, gh, and more). The gateway IS the binary code-mode layer: all agent tooling goes through it. Work in Code Mode for everything: (1) mcp__codemode__search to find the tool or binary by intent, (2) mcp__codemode__describe for its schema, (3) mcp__codemode__execute with ONE async JavaScript program that chains many calls via \`await codemode.call('server.tool', args)\` and returns a compact shaped value. Prefer a single program that does the whole job over many small calls; use the harness's native file/shell/jobs/skill/web tools only for local workspace work the gateway does not cover. Never claim a capability is missing before searching the gateway.
 
 Component guidance (same as Studio's):
    - Use \`AutonomyStatusPanel\` for autonomy & superagent status.
@@ -206,11 +207,12 @@ function createLegacyGraph() {
 
 interface StudioChatMessage {
   type: string;
-  content: string;
+  content: unknown;
 }
 
 function harnessStream(
   input: { messages: StudioChatMessage[] },
+  signal?: AbortSignal,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   const messages = input.messages ?? [];
@@ -238,8 +240,86 @@ function harnessStream(
       ])}\n\n`,
     );
 
+  const toolCallFrame = (
+    id: string,
+    toolCallId: string,
+    name: string,
+    args: string,
+  ) =>
+    encoder.encode(
+      `event: messages\ndata: ${JSON.stringify([
+        {
+          content: "",
+          type: "ai",
+          id,
+          tool_calls: [{ name, args, id: toolCallId, type: "tool_call" }],
+          invalid_tool_calls: [],
+          additional_kwargs: {},
+          response_metadata: {},
+        },
+        { langgraph_node: "harness", langgraph_step: 1, run_id: runId },
+      ])}\n\n`,
+    );
+
+  const toolResultFrame = (toolCallId: string, content: string, isError: boolean) =>
+    encoder.encode(
+      `event: messages\ndata: ${JSON.stringify([
+        {
+          content,
+          type: "tool",
+          id: `tool-${toolCallId}`,
+          tool_call_id: toolCallId,
+          status: isError ? "error" : "success",
+        },
+        { langgraph_node: "harness", langgraph_step: 1, run_id: runId },
+      ])}\n\n`,
+    );
+
+  // Tool calls seen but not yet answered. The harness pairs every
+  // tool/result with its tool/call, but a turn can end first (client abort,
+  // transport error, tool crash); an unanswered call would stay pending in
+  // the client timeline forever, so the stream closes them with an error
+  // result before it ends.
+  const pendingToolCalls = new Set<string>();
+  const answeredToolCalls = new Set<string>();
+
+  let closed = signal?.aborted ?? false;
+  let controllerRef: ReadableStreamDefaultController<Uint8Array> | undefined;
+  const markClosed = () => {
+    closed = true;
+    // Abort must terminate the stream, not just stop enqueuing: the consumer
+    // is blocked in reader.read() and would otherwise wait for the harness
+    // turn to end (it cannot be cancelled through the SDK) before seeing EOF.
+    try {
+      controllerRef?.close();
+    } catch {
+      /* already closed/cancelled */
+    }
+  };
+  if (signal && !signal.aborted) {
+    signal.addEventListener("abort", markClosed, { once: true });
+  }
+
   return new ReadableStream<Uint8Array>({
     async start(controller) {
+      controllerRef = controller;
+      // Client disconnects make enqueue/close throw; never let that crash.
+      const send = (chunk: Uint8Array) => {
+        if (closed) return;
+        try {
+          controller.enqueue(chunk);
+        } catch {
+          closed = true;
+        }
+      };
+      if (closed) {
+        try {
+          controller.close();
+        } catch {
+          /* already closed/cancelled */
+        }
+        return;
+      }
       try {
         await ensureStudioWorkspace(
           `${buildOpenUiPrompt()}\n\n${HARNESS_SYSTEM_ADDENDUM}`,
@@ -252,12 +332,26 @@ function harnessStream(
             // Line-split burst: progressive rendering, one frame per line,
             // all sharing the message id so the client accumulates them.
             for (const line of text.split(/(?<=\n)/)) {
-              if (line) controller.enqueue(messageFrame(id, line));
+              if (line) send(messageFrame(id, line));
             }
+          },
+          // Tool activity is forwarded in the same LangGraph "messages"
+          // encoding, so the OpenUI timeline renders harness tool calls and
+          // their results instead of dropping them.
+          onToolCall: ({ id, name, arguments: toolArgs }) => {
+            if (!id || answeredToolCalls.has(id)) return;
+            pendingToolCalls.add(id);
+            send(toolCallFrame(`studio-${sessionId}-call-${id}`, id, name, toolArgs));
+          },
+          onToolResult: ({ id, content, isError }) => {
+            if (!id || answeredToolCalls.has(id)) return;
+            answeredToolCalls.add(id);
+            pendingToolCalls.delete(id);
+            send(toolResultFrame(id, content, isError));
           },
         });
       } catch (e) {
-        controller.enqueue(
+        send(
           encoder.encode(
             `event: error\ndata: ${JSON.stringify({
               error: e instanceof Error ? e.name : "Error",
@@ -265,8 +359,27 @@ function harnessStream(
             })}\n\n`,
           ),
         );
+      } finally {
+        // Close unanswered tool calls so the client never keeps a spinner
+        // for a call whose result will not arrive.
+        for (const id of pendingToolCalls) {
+          send(
+            toolResultFrame(id, "The tool call ended without a result.", true),
+          );
+        }
+        pendingToolCalls.clear();
+        if (!closed) {
+          closed = true;
+          try {
+            controller.close();
+          } catch {
+            /* already closed/cancelled */
+          }
+        }
       }
-      controller.close();
+    },
+    cancel() {
+      closed = true;
     },
   });
 }
@@ -276,8 +389,10 @@ export function createSuperAnythingGraph() {
     return createLegacyGraph();
   }
   const shim = {
-    stream: async (input: { messages: StudioChatMessage[] }) =>
-      harnessStream(input),
+    stream: async (
+      input: { messages: StudioChatMessage[] },
+      options?: { signal?: AbortSignal },
+    ) => harnessStream(input, options?.signal),
   };
   return shim as unknown as ReturnType<typeof createLegacyGraph>;
 }

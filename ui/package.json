@@ -14,7 +14,7 @@
     "dev": "next dev --port 3456",
     "prebuild": "npm run generate",
     "build": "next build",
-    "start": "next start --port 3456",
+    "start": "node scripts/prepare-standalone.cjs && node scripts/start-standalone.cjs",
     "lint": "eslint",
     "desktop:prepare": "npm run build && node scripts/prepare-standalone.cjs",
     "desktop:dev": "electron . --dev-url=http://localhost:3456",
@@ -23,30 +23,31 @@
     "dist:win": "npm run desktop:prepare && electron-builder --win"
   },
   "dependencies": {
-    "@langchain/core": "^1.2.5",
-    "@langchain/langgraph": "^1.4.9",
-    "@langchain/openai": "^1.5.6",
-    "@openuidev/intelligent-ui-library": "0.0.2",
-    "@openuidev/lang-core": "1.1.1",
-    "@openuidev/react-lang": "^1.1.1",
-    "@openuidev/react-ui": "^0.18.7",
-    "langchain": "^1.5.5",
-    "lucide-react": "^0.511.0",
-    "next": "^16.3.1",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "zod": "^4.4.3"
+    "@langchain/core": "^1.5.2",
+    "@langchain/langgraph": "^1.7.7",
+    "@langchain/openai": "^1.8.6",
+    "@openuidev/intelligent-ui-library": "^0.0.4",
+    "@openuidev/lang-core": "^1.3.0",
+    "@openuidev/react-headless": "^0.20.3",
+    "@openuidev/react-lang": "^1.3.0",
+    "@openuidev/react-ui": "^0.20.3",
+    "langchain": "^1.6.10",
+    "lucide-react": "^1.88.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@openuidev/cli": "0.6.3",
-    "@types/node": "^22",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "electron": "^38.0.0",
-    "electron-builder": "^26.0.12",
-    "eslint": "^9",
-    "eslint-config-next": "16.3.0",
-    "typescript": "^5"
+    "@openuidev/cli": "^0.6.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
+    "typescript": "^5.9.3"
   },
   "build": {
     "appId": "com.cc4480.anything.openui",
@@ -88,5 +89,11 @@
     "electron": true,
     "electron-winstaller": true,
     "esbuild": true
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "zod": "$zod"
   }
 }

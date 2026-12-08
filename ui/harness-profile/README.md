@@ -3,17 +3,18 @@
 The dsh profile the OpenUI Studio bridge (`ui/src/lib/harness.ts`) launches
 its SDK runtime under. It composes:
 
-- `@deepseek-ai/dsh-base` — the stock harness base (sessions, agent loop,
-  DeepSeek model adapter).
+- `@deepseek-ai/dsh-base` — the stock harness base (sessions, agent loop, DeepSeek model adapter).
 - `@deepseek-ai/dsh-sdk-app` — the SDK application bundle: the stdio
   JSON-RPC server (`@deepseek-ai/dsh-sdk-jsonrpc-server`) the Studio
   server's `DeepSeekHarness` client drives. No web server, no HTTP ports:
   the runtime is a child process of the Studio server.
-- `@local/parrot-gateway-mcp` — the SAME bundle the live `web` profile
-  loads (linked from `../web/parrot-gateway-mcp`, not copied): the
-  HyperPipe tool surface — `@deepseek-ai/dsh-tool-binaries` (the curated
-  `bin_*` host binaries) and the agent presets with the `ptc` default, so
-  sessions work in Code Mode (`run_code` programs calling `tools.*`).
+
+The Super-Anything tool surface is added by `cordis.patch.yml`, which
+registers the code-mode gateway (`@deepseek-ai/dsh-mcp-manager/server`
+speaking stdio MCP to `.mcp-cli-bridge/codemode/server.js`). That gateway is
+the single routing layer for every capability app and binary layer
+(binbridge, binary-anything, CLI-Anything, skarn), so the profile needs no
+separate tool-binary bundle.
 
 ## Install (coordinator, at deploy time)
 
@@ -21,6 +22,19 @@ its SDK runtime under. It composes:
 cp -r ui/harness-profile ~/.dsh/profiles/studio
 cd ~/.dsh/profiles/studio && pnpm install   # resolves the link: dep
 ```
+
+`cordis.patch.yml` registers the Super-Anything code-mode gateway
+(`.mcp-cli-bridge/codemode/server.js`, stdio MCP) with the harness through
+a `@deepseek-ai/dsh-mcp-manager/server` row, so the agent gets
+`mcp__codemode__{search,execute,status,describe,refresh}`. Before use, edit
+the three paths in that file to your checkout: `command` (an absolute Node
+>= 22 binary, e.g. `$(command -v node)`), `args[0]` and `cwd`
+(`<super-anything>/.mcp-cli-bridge/codemode[/server.js]`). Note the row must
+sit under `- insert:`; a bare row is treated as an override of an existing
+entry and fails with `patch: entry "mcp-server-codemode" not found`. Check
+the result with `DSH_HOME=~/.dsh dsh --profile studio --dump-config` (no
+`dsh:` warning, row present) and by confirming the `mcp__codemode__*` tools
+appear in a session's `request/header` tools list.
 
 Then start Studio (from `ui/`) under Node 24 with:
 

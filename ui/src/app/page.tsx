@@ -2,8 +2,16 @@
 import "@openuidev/react-ui/styles/index.css";
 
 import { AnythingWordmark } from "@/components/AnythingWordmark";
+import { HarnessMenu } from "@/components/HarnessMenu";
 import { ImmersiveCommandDeck } from "@/components/ImmersiveCommandDeck";
 import { StatusPill } from "@/components/StatusPill";
+import ChatModelPicker from "@/components/harness/ChatModelPicker";
+import SubagentDock from "@/components/harness/SubagentDock";
+import TokenMeter from "@/components/harness/TokenMeter";
+import { RightSidebar } from "@/components/harness/right/RightSidebar";
+import { PanelHost } from "@/components/harness/PanelHost";
+import { ThreadPersistence } from "@/components/ThreadPersistence";
+import { appStorage } from "@/lib/appStorage";
 import { library } from "@/lib/library";
 import { ANYTHING_LOGO, STARTERS } from "@/lib/starters";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
@@ -12,9 +20,13 @@ import {
   fetchLLM,
   langGraphAdapter,
   langGraphMessageFormat,
+  THEME_MODE_STORAGE_KEY,
   useThemeModePreference,
+  useThreadList,
+  type ThemeMode,
+  type ThemeModePreference,
 } from "@openuidev/react-ui";
-import { LayoutGrid, MessageSquare } from "lucide-react";
+import { LayoutDashboard, MessageSquare, PanelRight } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
@@ -24,75 +36,185 @@ const llm = fetchLLM({
   messageFormat: langGraphMessageFormat,
 });
 
+interface CatalogCounts {
+  tools: number;
+  apps: number;
+}
+
+/** Sidebar footer: harness menu + theme toggle. Lives inside AgentInterface so it can use the chat store. */
+function StudioSidebarFooter({
+  mode,
+  onModeChange,
+  onOpen,
+}: {
+  mode: ThemeMode;
+  onModeChange: (next: ThemeModePreference) => void;
+  onOpen: (panel: string) => void;
+}) {
+  const switchToNewThread = useThreadList((state) => state.switchToNewThread);
+
+  return (
+    <>
+      <HarnessMenu
+        onOpen={(id) => {
+          // "New Session" is a chat-store action, not a harness panel.
+          if (id === "new-chat") switchToNewThread();
+          onOpen(id);
+        }}
+      />
+      <AgentInterface.ThemeModeToggle mode={mode} onModeChange={onModeChange} />
+    </>
+  );
+}
+
 export default function Home() {
   const { setPreference, mode } = useThemeModePreference();
+  const [right, setRight] = useState(false);
+  const [panel, setPanel] = useState<string | null>(null);
+  const [catalog, setCatalog] = useState<CatalogCounts | null>(null);
   const [view, setView] = useState<"chat" | "deck">("chat");
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
-  // Default to immersive dark mode on first visit if user hasn't explicitly chosen light
-  useEffect(() => {
-    if (typeof window !== "undefined" && !localStorage.getItem("openui-theme-mode")) {
-      setPreference("dark");
-    }
-  }, [setPreference]);
-
+  // The Command Deck hands a prompt to the chat: switch back and offer it as
+  // the first starter so the user can send it with one click.
   function handleAskAgent(prompt: string) {
     setPendingPrompt(prompt);
     setView("chat");
   }
 
+  // Default to immersive dark mode on first visit if user hasn't explicitly chosen light
+  useEffect(() => {
+    if (typeof window !== "undefined" && !localStorage.getItem(THEME_MODE_STORAGE_KEY)) {
+      setPreference("dark");
+    }
+  }, [setPreference]);
+
+  // Welcome copy comes from the live catalog; if /api/status is unavailable we
+  // keep generic copy rather than showing counts that can drift.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/status", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { totals?: { entries?: number; unique?: number; apps?: number } } | null) => {
+        const totals = data?.totals;
+        if (!totals) return;
+        const tools = totals.entries ?? totals.unique;
+        if (typeof tools === "number" && tools > 0 && typeof totals.apps === "number" && totals.apps > 0) {
+          setCatalog({ tools, apps: totals.apps });
+        }
+      })
+      .catch(() => {
+        // Quiet fallback: keep the generic welcome copy.
+      });
+    return () => controller.abort();
+  }, []);
+
+  const welcomeDescription = catalog
+    ? `${catalog.tools} tools · ${catalog.apps} apps · Superagent & Autonomy-Anything rendered with OpenUI`
+    : "Superagent & Autonomy-Anything rendered with OpenUI";
+
   return (
     <ThemeProvider mode={mode}>
-      <div className="sa-shell" data-mode={mode}>
+      <div
+        className={`sa-shell${right ? " sa-has-right" : ""}`}
+        data-mode={mode}
+        onClickCapture={(e) => {
+          // Using the Studio's own sidebar (new chat, history, threads) leaves the harness panel.
+          const t = e.target as HTMLElement;
+          if (panel && t.closest(".openui-agent-sidebar-container") && !t.closest(".sa-harness-menu")) setPanel(null);
+        }}
+      >
         <div className="sa-ambient-bg" aria-hidden="true" />
         <div className="sa-ambient-grid" aria-hidden="true" />
 
-        <div className="sa-top-switcher">
+        <a
+          href="#sa-main"
+          style={{
+            position: "fixed",
+            top: 10,
+            left: 10,
+            zIndex: 100,
+            padding: "8px 12px",
+            borderRadius: 8,
+            background: "var(--sa-signal)",
+            color: "#06120c",
+            fontSize: 13,
+            fontWeight: 600,
+            transform: "translateY(-200%)",
+            transition: "transform 120ms ease",
+          }}
+          onFocus={(event) => {
+            event.currentTarget.style.transform = "translateY(0)";
+          }}
+          onBlur={(event) => {
+            event.currentTarget.style.transform = "translateY(-200%)";
+          }}
+        >
+          Skip to chat
+        </a>
+
+        <nav className="sa-top-switcher" aria-label="Studio views">
           <button
             type="button"
-            className={`sa-switch-btn ${view === "chat" ? "is-active" : ""}`}
-            onClick={() => setView("chat")}
+            className={`sa-switch-btn ${view === "chat" && !panel ? "is-active" : ""}`}
+            onClick={() => { setPanel(null); setView("chat"); }}
+            aria-pressed={view === "chat" && !panel}
+            aria-label="AI Studio chat"
           >
-            <MessageSquare size={13} /> AI Studio
+            <MessageSquare size={13} aria-hidden="true" /> AI Studio
           </button>
           <button
             type="button"
             className={`sa-switch-btn ${view === "deck" ? "is-active" : ""}`}
-            onClick={() => setView("deck")}
+            onClick={() => { setPanel(null); setView("deck"); }}
+            aria-pressed={view === "deck"}
+            aria-label="Command Deck"
           >
-            <LayoutGrid size={13} /> Command Deck
+            <LayoutDashboard size={13} aria-hidden="true" /> Command Deck
           </button>
-        </div>
+          <button
+            type="button"
+            className={`sa-switch-btn ${right ? "is-active" : ""}`}
+            onClick={() => setRight((r) => !r)}
+            aria-pressed={right}
+            aria-label="Terminal, browser and files sidebar"
+          >
+            <PanelRight size={13} aria-hidden="true" /> Terminal · Browser · Files
+          </button>
+        </nav>
 
-        {view === "deck" ? (
-          <main className="sa-deck-shell">
-            <header className="sa-deck-header">
-              <AnythingWordmark mode={mode} />
-              <StatusPill />
-            </header>
+        {panel ? <PanelHost panel={panel} onClose={() => setPanel(null)} /> : null}
+
+        <main id="sa-main" tabIndex={-1}>
+          {view === "deck" ? (
             <ImmersiveCommandDeck onAskAgent={handleAskAgent} />
-          </main>
-        ) : (
+          ) : (
           <AgentInterface
             llm={llm}
             componentLibrary={library}
+            storage={appStorage}
             logoUrl={ANYTHING_LOGO}
             theme={{ mode }}
             starters={
               pendingPrompt
-                ? [
-                    { displayText: "Continue from Command Deck", prompt: pendingPrompt },
-                    ...STARTERS,
-                  ]
+                ? [{ displayText: "Continue from your last request", prompt: pendingPrompt }, ...STARTERS]
                 : STARTERS
             }
           >
             <AgentInterface.SidebarHeader agentName={<AnythingWordmark mode={mode} />} />
             <AgentInterface.SidebarFooter>
-              <AgentInterface.ThemeModeToggle mode={mode} onModeChange={setPreference} />
+              <StudioSidebarFooter
+                mode={mode}
+                onModeChange={setPreference}
+                onOpen={(id) => setPanel(id === "new-chat" ? null : id)}
+              />
             </AgentInterface.SidebarFooter>
             <AgentInterface.ThreadHeader>
               <StatusPill />
+              <ChatModelPicker />
+              <TokenMeter />
+              <SubagentDock />
+              <ThreadPersistence />
             </AgentInterface.ThreadHeader>
             <AgentInterface.Welcome
               image={
@@ -105,12 +227,16 @@ export default function Home() {
                 />
               }
               title="One call. Every capability."
-              description="650 tools · 16 apps · Superagent & Autonomy-Anything rendered with OpenUI"
+              description={welcomeDescription}
               starterVariant="card"
               glowAnimation
             />
+            {/* Rendered as a child slot so its tabs sit inside the chat
+                provider: they read the selected thread/session from it. */}
+            {right ? <RightSidebar onClose={() => setRight(false)} /> : null}
           </AgentInterface>
-        )}
+          )}
+        </main>
       </div>
     </ThemeProvider>
   );

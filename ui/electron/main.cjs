@@ -19,12 +19,14 @@ const devUrl = devUrlArg ? devUrlArg.slice("--dev-url=".length) : process.env.EL
 const isDev = Boolean(devUrl);
 let serverProcess = null;
 let mainWindow = null;
+let quitting = false;
 
 const configPath = () => path.join(app.getPath("userData"), "config.json");
 
 function readConfig() {
   try {
-    return JSON.parse(fs.readFileSync(configPath(), "utf8"));
+    const cfg = JSON.parse(fs.readFileSync(configPath(), "utf8"));
+    return cfg && typeof cfg === "object" && !Array.isArray(cfg) ? cfg : {};
   } catch {
     return {};
   }
@@ -46,9 +48,10 @@ async function resolveRepoRoot() {
     process.env.SUPER_ANYTHING_ROOT,
     readConfig().superAnythingRoot,
     path.resolve(__dirname, "..", ".."),
-  ];
+  ].filter((dir) => typeof dir === "string" && dir.length > 0);
   for (const dir of candidates) {
-    if (isSuperAnythingRoot(dir)) return dir;
+    const resolved = path.resolve(dir);
+    if (isSuperAnythingRoot(resolved)) return resolved;
   }
 
   const picked = await dialog.showOpenDialog({
@@ -81,14 +84,34 @@ function freePort() {
   });
 }
 
-function waitForServer(url, timeoutMs = 30000) {
+function waitForServer(url, proc, timeoutMs = 30000) {
   const started = Date.now();
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = () => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    };
+    const fail = (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    };
+    if (!proc) return fail(new Error("Server process was not started"));
+    proc.once("error", fail);
+    proc.once("exit", (code, signal) =>
+      fail(new Error(`Server exited before it was ready (${signal || code})`)),
+    );
     const attempt = () => {
+      if (settled) return;
       fetch(url)
-        .then(() => resolve())
+        .then(done)
         .catch(() => {
-          if (Date.now() - started > timeoutMs) reject(new Error(`Server did not start at ${url}`));
+          if (settled) return;
+          if (Date.now() - started > timeoutMs) fail(new Error(`Server did not start at ${url}`));
           else setTimeout(attempt, 300);
         });
     };
@@ -96,14 +119,31 @@ function waitForServer(url, timeoutMs = 30000) {
   });
 }
 
-/** Optional .env.local next to the repo's ui/ folder (OPENAI_API_KEY etc.). */
+/**
+ * Optional .env.local next to the repo's ui/ folder (OPENAI_API_KEY etc.).
+ * Quoted values keep their content; unquoted values drop a trailing "# comment".
+ */
 function loadEnvFile(repoRoot) {
-  const file = path.join(repoRoot, "ui", ".env.local");
   const env = {};
-  if (!fs.existsSync(file)) return env;
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  let text;
+  try {
+    text = fs.readFileSync(path.join(repoRoot, "ui", ".env.local"), "utf8");
+  } catch {
+    return env;
+  }
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const m = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!m) continue;
+    let value = m[2].trim();
+    const quote = value[0];
+    if ((quote === '"' || quote === "'") && value.endsWith(quote)) {
+      value = value.slice(1, -1);
+    } else {
+      value = value.replace(/\s+#.*$/, "").trim();
+    }
+    env[m[1]] = value;
   }
   return env;
 }
@@ -122,13 +162,16 @@ async function startServer(repoRoot) {
   serverProcess = spawn(process.execPath, [serverJs], {
     cwd: standaloneDir,
     env: {
-      ...process.env,
       ...loadEnvFile(repoRoot),
+      ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
       NODE_ENV: "production",
       HOSTNAME: "127.0.0.1",
       PORT: String(port),
       SUPER_ANYTHING_ROOT: repoRoot,
+      // Threads, messages and artifacts live in the per-user data folder, which
+      // is writable when packaged and survives app updates.
+      STUDIO_DATA_DIR: path.join(app.getPath("userData"), "data"),
     },
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
@@ -137,13 +180,13 @@ async function startServer(repoRoot) {
   serverProcess.stderr.on("data", (d) => process.stderr.write(`[server] ${d}`));
   serverProcess.on("exit", (code) => {
     serverProcess = null;
-    if (code && mainWindow) {
+    if (code && mainWindow && !quitting) {
       dialog.showErrorBox("Server stopped", `The OpenUI server exited with code ${code}.`);
     }
   });
 
   const url = `http://127.0.0.1:${port}`;
-  await waitForServer(url);
+  await waitForServer(url, serverProcess);
   return url;
 }
 
@@ -185,11 +228,17 @@ async function createWindow() {
 }
 
 function stopServer() {
-  if (serverProcess) {
-    serverProcess.kill();
-    serverProcess = null;
+  const proc = serverProcess;
+  serverProcess = null;
+  if (!proc || proc.exitCode !== null || proc.killed) return;
+  try {
+    proc.kill();
+  } catch {
+    // Already gone.
   }
 }
+// Safety net for exits that skip before-quit (plain process.exit, signals).
+process.on("exit", stopServer);
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -212,5 +261,8 @@ if (!app.requestSingleInstanceLock()) {
     stopServer();
     app.quit();
   });
-  app.on("before-quit", stopServer);
+  app.on("before-quit", () => {
+    quitting = true;
+    stopServer();
+  });
 }

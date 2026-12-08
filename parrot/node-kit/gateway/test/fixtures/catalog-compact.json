@@ -1,0 +1,38 @@
+{
+  "v": 2,
+  "host": "test",
+  "count": 4,
+  "dirs": [
+    "/usr/bin"
+  ],
+  "categories": [
+    "general",
+    "network"
+  ],
+  "tools": [
+    [
+      "jq",
+      0,
+      0,
+      0
+    ],
+    [
+      "nmap",
+      0,
+      1,
+      0
+    ],
+    [
+      "wipe-test",
+      0,
+      0,
+      1
+    ],
+    [
+      "burpsuite",
+      0,
+      0,
+      0
+    ]
+  ]
+}
