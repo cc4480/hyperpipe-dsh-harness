@@ -9,6 +9,7 @@ import ChatModelPicker from "@/components/harness/ChatModelPicker";
 import SubagentDock from "@/components/harness/SubagentDock";
 import TokenMeter from "@/components/harness/TokenMeter";
 import LiveTokenCounter from "@/components/harness/LiveTokenCounter";
+import TokenLab from "@/components/harness/TokenLab";
 import { liveTokensFetch } from "@/lib/liveTokens";
 import { RightSidebar } from "@/components/harness/right/RightSidebar";
 import { PanelHost } from "@/components/harness/PanelHost";
@@ -219,6 +220,7 @@ export default function Home() {
               <ChatModelPicker />
               <TokenMeter />
               <LiveTokenCounter />
+              <TokenLab />
               <SubagentDock />
               <ThreadPersistence />
             </AgentInterface.ThreadHeader>

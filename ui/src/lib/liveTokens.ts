@@ -16,7 +16,17 @@
  * (chars / 4, shown with "~" and labelled est). When a call's usage_metadata
  * lands, that call's count reconciles to the real number; the settled turn
  * shows real prompt/completion/total when every call in the turn reported.
+ *
+ * Token Lab extension (Agent N): the tap also keeps high-resolution
+ * (performance.now) timestamps — request sent / first chunk / last chunk —
+ * and on settle derives TTFT, prefill and decode rates via tokenRuns'
+ * deriveMetrics, exposes the settled turn as `lastTurn`, and appends it to
+ * the persisted run history at /api/token-runs (fire-and-forget; a failed
+ * append never affects chat). Records carry real usage only — estimates
+ * never reach history.
  */
+
+import { deriveMetrics, type TokenRunRecord } from "./tokenRuns";
 
 export interface LiveTokenState {
   status: "idle" | "streaming" | "done" | "error";
@@ -35,6 +45,12 @@ export interface LiveTokenState {
   totalTokens: number | null;
   /** Distinct model invocations seen this turn (tool calls add more). */
   calls: number;
+  /** Provider/route from stream metadata when the stream reports one. */
+  provider: string | null;
+  /** Time to first chunk (ms, high-resolution) once the first chunk lands. */
+  ttftMs: number | null;
+  /** The most recent settled turn, with derived Token Lab metrics. */
+  lastTurn: TokenRunRecord | null;
 }
 
 const CHARS_PER_TOKEN = 4;
@@ -51,6 +67,9 @@ const idleState: LiveTokenState = {
   inputTokens: null,
   totalTokens: null,
   calls: 0,
+  provider: null,
+  ttftMs: null,
+  lastTurn: null,
 };
 
 let state: LiveTokenState = { ...idleState };
@@ -118,9 +137,22 @@ function recompute() {
   state.calls = calls.size;
 }
 
+// High-resolution turn timing (performance.now, ms): request sent, first
+// chunk, last chunk. Kept beside the Date.now fields the chip already uses.
+let perfStart = 0;
+let perfFirst: number | null = null;
+let perfLast: number | null = null;
+let turnStartedIso: string | null = null;
+
 function begin() {
   calls = new Map();
-  state = { ...idleState, status: "streaming", startedAt: Date.now() };
+  perfStart = performance.now();
+  perfFirst = null;
+  perfLast = null;
+  turnStartedIso = new Date().toISOString();
+  // lastTurn survives into the next turn so the Token Lab panel can keep
+  // showing the latest settled detail while a new turn streams.
+  state = { ...idleState, status: "streaming", startedAt: Date.now(), lastTurn: state.lastTurn };
   commit(true);
   // Keep elapsed time ticking through tool-call pauses (no chunks arriving).
   if (heartbeat) clearInterval(heartbeat);
@@ -137,7 +169,48 @@ function finish(status: "done" | "error") {
     clearInterval(heartbeat);
     heartbeat = null;
   }
+  if (status === "done" && calls.size > 0) settleTurn();
   commit(true);
+}
+
+/**
+ * Build the settled TokenRunRecord from real usage only, expose it as
+ * state.lastTurn, and append it to the persisted history. Fire-and-forget:
+ * any failure is swallowed so logging can never break chat.
+ */
+function settleTurn() {
+  const complete = state.usageComplete;
+  const timing = deriveMetrics({
+    input: complete ? state.inputTokens : null,
+    output: complete ? state.outputTokens : null,
+    usageComplete: complete,
+    t0: perfStart,
+    tFirst: perfFirst,
+    tEnd: perfLast ?? performance.now(),
+  });
+  const record: TokenRunRecord = {
+    timestamp: turnStartedIso ?? new Date().toISOString(),
+    model: state.model,
+    provider: state.provider,
+    input: complete ? state.inputTokens : null,
+    output: complete ? state.outputTokens : null,
+    total: complete ? state.totalTokens : null,
+    usageComplete: complete,
+    ...timing,
+    calls: state.calls,
+  };
+  state.lastTurn = record;
+  state.ttftMs = timing.ttft_ms;
+  try {
+    void fetch("/api/token-runs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(record),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    // History is best-effort by design.
+  }
 }
 
 function deltaChars(chunk: Record<string, unknown>): number {
@@ -191,6 +264,16 @@ function onMessagesFrame(data: string) {
       : null);
   if (modelName) state.model = modelName;
 
+  const providerName =
+    (typeof meta?.ls_provider === "string" ? (meta.ls_provider as string) : null) ??
+    (typeof (chunk.response_metadata as { model_provider?: unknown } | undefined)?.model_provider === "string"
+      ? ((chunk.response_metadata as { model_provider: string }).model_provider as string)
+      : null) ??
+    (typeof (chunk.response_metadata as { ls_provider?: unknown } | undefined)?.ls_provider === "string"
+      ? ((chunk.response_metadata as { ls_provider: string }).ls_provider as string)
+      : null);
+  if (providerName) state.provider = providerName;
+
   const id = typeof chunk.id === "string" && chunk.id ? chunk.id : "anon";
   let track = calls.get(id);
   if (!track) {
@@ -216,6 +299,12 @@ function onMessagesFrame(data: string) {
     };
   }
 
+  const nowPerf = performance.now();
+  if (perfFirst == null) {
+    perfFirst = nowPerf;
+    state.ttftMs = Math.max(0, Math.round(nowPerf - perfStart));
+  }
+  perfLast = nowPerf;
   if (state.firstChunkAt == null) state.firstChunkAt = Date.now();
   recompute();
   commit();
