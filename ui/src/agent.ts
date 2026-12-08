@@ -8,6 +8,7 @@ import {
   runHarnessTurn,
   studioSessionId,
 } from "@/lib/harness";
+import { getSessionPermission, getSessionRoute } from "@/lib/sessionRoutes";
 import {
   describeTool,
   executeCode,
@@ -502,7 +503,44 @@ function harnessStream(
   const runId = randomUUID();
   let messageIndex = 0;
 
-  const messageFrame = (id: string, content: string) =>
+  // Phase-2 convergence (Agent AR): served-model + usage stamping. The
+  // runtime's assistant/message events carry the provider/model that
+  // served and the provider-reported usage (see runHarnessTurn's
+  // onAssistantMeta); Token Lab's stream tap reads ls_model_name and
+  // usage_metadata off the chat stream, so this lane stamps both from
+  // those events — the runtime's record, never an estimate.
+  let servedProvider: string | undefined;
+  let servedModel: string | undefined;
+  let pendingUsage:
+    | { inputTokens: number; outputTokens: number; totalTokens: number }
+    | undefined;
+  let usageStamped = false;
+  type UsageMetadata = {
+    input_tokens: number;
+    output_tokens: number;
+    total_tokens: number;
+  };
+  // The current message's usage rides its FIRST frame only (text or tool
+  // call); the tap counts usage once per message/call id.
+  const takeUsage = (): UsageMetadata | undefined => {
+    if (!pendingUsage || usageStamped) return undefined;
+    usageStamped = true;
+    return {
+      input_tokens: pendingUsage.inputTokens,
+      output_tokens: pendingUsage.outputTokens,
+      total_tokens: pendingUsage.totalTokens,
+    };
+  };
+  const servedMeta = () => ({
+    ...(servedModel ? { ls_model_name: servedModel } : {}),
+    ...(servedProvider ? { ls_provider: servedProvider } : {}),
+  });
+
+  const messageFrame = (
+    id: string,
+    content: string,
+    usage?: UsageMetadata,
+  ) =>
     encoder.encode(
       `event: messages\ndata: ${JSON.stringify([
         {
@@ -512,9 +550,18 @@ function harnessStream(
           tool_calls: [],
           invalid_tool_calls: [],
           additional_kwargs: {},
-          response_metadata: {},
+          response_metadata: {
+            ...servedMeta(),
+            ...(servedModel ? { model_name: servedModel } : {}),
+          },
+          ...(usage ? { usage_metadata: usage } : {}),
         },
-        { langgraph_node: "harness", langgraph_step: 1, run_id: runId },
+        {
+          langgraph_node: "harness",
+          langgraph_step: 1,
+          run_id: runId,
+          ...servedMeta(),
+        },
       ])}\n\n`,
     );
 
@@ -523,6 +570,7 @@ function harnessStream(
     toolCallId: string,
     name: string,
     args: string,
+    usage?: UsageMetadata,
   ) =>
     encoder.encode(
       `event: messages\ndata: ${JSON.stringify([
@@ -533,9 +581,18 @@ function harnessStream(
           tool_calls: [{ name, args, id: toolCallId, type: "tool_call" }],
           invalid_tool_calls: [],
           additional_kwargs: {},
-          response_metadata: {},
+          response_metadata: {
+            ...servedMeta(),
+            ...(servedModel ? { model_name: servedModel } : {}),
+          },
+          ...(usage ? { usage_metadata: usage } : {}),
         },
-        { langgraph_node: "harness", langgraph_step: 1, run_id: runId },
+        {
+          langgraph_node: "harness",
+          langgraph_step: 1,
+          run_id: runId,
+          ...servedMeta(),
+        },
       ])}\n\n`,
     );
 
@@ -605,12 +662,24 @@ function harnessStream(
         await runHarnessTurn({
           sessionId,
           text: lastUser?.content ?? "",
+          route: getSessionRoute(sessionId),
+          permissionMode: getSessionPermission(sessionId),
+          onAssistantMeta: (meta) => {
+            if (meta.provider) servedProvider = meta.provider;
+            if (meta.model) servedModel = meta.model;
+            pendingUsage = meta.usage;
+            usageStamped = false;
+          },
           onAssistantText: (text) => {
             const id = `studio-${sessionId}-${messageIndex++}`;
             // Line-split burst: progressive rendering, one frame per line,
             // all sharing the message id so the client accumulates them.
+            let firstFrame = true;
             for (const line of text.split(/(?<=\n)/)) {
-              if (line) send(messageFrame(id, line));
+              if (line) {
+                send(messageFrame(id, line, firstFrame ? takeUsage() : undefined));
+                firstFrame = false;
+              }
             }
           },
           // Tool activity is forwarded in the same LangGraph "messages"
@@ -619,7 +688,7 @@ function harnessStream(
           onToolCall: ({ id, name, arguments: toolArgs }) => {
             if (!id || answeredToolCalls.has(id)) return;
             pendingToolCalls.add(id);
-            send(toolCallFrame(`studio-${sessionId}-call-${id}`, id, name, toolArgs));
+            send(toolCallFrame(`studio-${sessionId}-call-${id}`, id, name, toolArgs, takeUsage()));
           },
           onToolResult: ({ id, content, isError }) => {
             if (!id || answeredToolCalls.has(id)) return;

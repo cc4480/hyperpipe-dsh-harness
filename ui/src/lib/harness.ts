@@ -40,6 +40,14 @@
  *                         (default /home/celos/hyperpipe-dsh/deepseek-harness/packages/sdk/client/lib/index.js)
  */
 import { getLlmConfig } from "@/lib/llm-config";
+import { harnessRpc, type RpcResult } from "@/lib/harnessRpc";
+import {
+  getSessionPermission,
+  getSessionRoute,
+  setSessionPermission,
+  setSessionRoute,
+  type SessionRoute,
+} from "@/lib/sessionRoutes";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -64,9 +72,17 @@ interface HarnessSessionLike {
 interface DeepSeekHarnessLike {
   start(): Promise<void>;
   session(id: string): HarnessSessionLike;
-  resumeSession(id: string): Promise<HarnessSessionLike>;
+  resumeSession(
+    id: string,
+    options?: { permissionMode?: string },
+  ): Promise<HarnessSessionLike>;
   close(): Promise<void>;
 }
+
+/** A provider route for the SDK child: the initialize route is what every
+ * session the child creates or resumes is stamped with (see
+ * applySessionModelPick). */
+export type HarnessRoute = SessionRoute;
 
 export function harnessWorkspaceDir(): string {
   return (
@@ -92,7 +108,7 @@ export function harnessProfile(): string {
  * model: "deepseek-v4.1-flash-free" }`. A model without a provider prefix
  * keeps the SDK's provider default.
  */
-export function studioHarnessRoute(): { provider: string; model: string } | undefined {
+export function studioHarnessRoute(): HarnessRoute | undefined {
   const raw = (process.env.STUDIO_DSH_MODEL ?? getLlmConfig().model ?? "").trim();
   if (!raw) return undefined;
   const slash = raw.indexOf("/");
@@ -100,8 +116,10 @@ export function studioHarnessRoute(): { provider: string; model: string } | unde
   return { provider: raw.slice(0, slash), model: raw.slice(slash + 1) };
 }
 
-const routeKeyOf = (route: { provider: string; model: string } | undefined): string =>
-  route ? `${route.provider}/${route.model}` : "";
+const routeKeyOf = (route: HarnessRoute | undefined): string =>
+  route
+    ? `${route.provider}/${route.model}#${route.reasoningEffort ?? ""}`
+    : "";
 
 /**
  * Flatten a chat message's content to text. Studio sends plain strings today,
@@ -152,6 +170,9 @@ export function studioSessionId(firstUserContent: unknown): string {
 let harnessPromise: Promise<DeepSeekHarnessLike> | undefined;
 let activeHarness: DeepSeekHarnessLike | undefined;
 let activeRouteKey: string | undefined;
+/** Per-session route recorded by a seat pick; overrides the env route for
+ * the next child build. Set explicitly by every turn and pick. */
+let routeOverride: HarnessRoute | undefined;
 let routeSwitch: Promise<void> | undefined;
 let inFlightTurns = 0;
 let shutdownHooked = false;
@@ -200,7 +221,7 @@ function hookShutdown(): void {
  * would kill it): the first turn after it settles applies the new route.
  */
 async function ensureHarnessRoute(): Promise<void> {
-  const wanted = routeKeyOf(studioHarnessRoute());
+  const wanted = routeKeyOf(routeOverride ?? studioHarnessRoute());
   if (!harnessPromise || activeRouteKey === wanted || inFlightTurns > 0) return;
   routeSwitch ??= (async () => {
     const old = activeHarness;
@@ -215,7 +236,7 @@ async function ensureHarnessRoute(): Promise<void> {
 async function getHarness(): Promise<DeepSeekHarnessLike> {
   hookShutdown();
   await ensureHarnessRoute();
-  const route = studioHarnessRoute();
+  const route = routeOverride ?? studioHarnessRoute();
   const wantedKey = routeKeyOf(route);
   const attempt = (harnessPromise ??= (async () => {
     // Absolute-path file URL on purpose: the SDK client is loaded at
@@ -265,7 +286,7 @@ async function getHarness(): Promise<DeepSeekHarnessLike> {
       }
     }
     const workspace = harnessWorkspaceDir();
-    const build = (r: { provider: string; model: string } | undefined) =>
+    const build = (r: HarnessRoute | undefined) =>
       new mod.DeepSeekHarness({
         profile: harnessProfile(),
         dshHome: harnessDshHome(),
@@ -273,7 +294,13 @@ async function getHarness(): Promise<DeepSeekHarnessLike> {
         processCwd: workspace,
         initializeTimeoutMs: Number(process.env.STUDIO_DSH_INIT_TIMEOUT_MS ?? 120000),
         ...(r
-          ? { provider: r.provider, model: r.model }
+          ? {
+              provider: r.provider,
+              model: r.model,
+              ...(r.reasoningEffort
+                ? { reasoningEffort: r.reasoningEffort }
+                : {}),
+            }
           : process.env.STUDIO_DSH_MODEL
             ? { model: process.env.STUDIO_DSH_MODEL }
             : {}),
@@ -367,6 +394,86 @@ function assistantTextOf(event: unknown): string {
     .join("");
 }
 
+/** Provider-reported facts about one `assistant/message` event: the model
+ * that actually served it and its real usage, exactly as the runtime
+ * recorded them. Phase-2 convergence (Agent AR): the chat stream's Token
+ * Lab tap reads the served model and usage off the stream, and this is
+ * their source — the runtime's own record, never an estimate. Usage is
+ * normalized to the token-meter's accounting: input includes cache
+ * read/write tokens, total is input + output. */
+export interface HarnessAssistantMeta {
+  provider?: string;
+  model?: string;
+  usage?: { inputTokens: number; outputTokens: number; totalTokens: number };
+}
+
+function assistantMetaOf(event: unknown): HarnessAssistantMeta | null {
+  const e = event as {
+    type?: string;
+    data?: {
+      usage?: Record<string, unknown>;
+      provider?: unknown;
+      model?: unknown;
+      message?: {
+        provider?: unknown;
+        model?: unknown;
+        usage?: Record<string, unknown>;
+        source?: { provider?: unknown; model?: unknown };
+      };
+    };
+  };
+  if (e?.type !== "assistant/message") return null;
+  const message = e.data?.message;
+  const rawUsage =
+    e.data?.usage && typeof e.data.usage === "object"
+      ? e.data.usage
+      : message?.usage;
+  let usage: HarnessAssistantMeta["usage"];
+  if (rawUsage && typeof rawUsage === "object") {
+    const num = (...keys: string[]) => {
+      for (const k of keys) {
+        const v = rawUsage[k];
+        if (typeof v === "number" && Number.isFinite(v)) return v;
+      }
+      return undefined;
+    };
+    const input = num("inputTokens", "input");
+    const output = num("outputTokens", "output");
+    if (input !== undefined || output !== undefined) {
+      const cache =
+        (num("cacheReadTokens", "cacheRead") ?? 0) +
+        (num("cacheWriteTokens", "cacheWrite") ?? 0);
+      const inputTokens = (input ?? 0) + cache;
+      const outputTokens = output ?? 0;
+      usage = {
+        inputTokens,
+        outputTokens,
+        totalTokens: inputTokens + outputTokens,
+      };
+    }
+  }
+  // The served model is recorded on the message's source (the runtime's
+  // own per-message serving record); direct fields are fallbacks.
+  const provider =
+    typeof message?.source?.provider === "string"
+      ? message.source.provider
+      : typeof message?.provider === "string"
+        ? message.provider
+        : typeof e.data?.provider === "string"
+          ? (e.data.provider as string)
+          : undefined;
+  const model =
+    typeof message?.source?.model === "string"
+      ? message.source.model
+      : typeof message?.model === "string"
+        ? message.model
+        : typeof e.data?.model === "string"
+          ? (e.data.model as string)
+          : undefined;
+  if (!provider && !model && !usage) return null;
+  return { provider, model, usage };
+}
+
 /** Flatten a tool result's content blocks into displayable text. */
 function toolContentText(content: unknown): string {
   if (typeof content === "string") return content;
@@ -386,16 +493,267 @@ function toolContentText(content: unknown): string {
 const MAX_TOOL_RESULT_CHARS = 32_000;
 
 /**
+ * Serialize child-lifecycle work — turns and pick applications. The SDK
+ * child has ONE initialize route, so a route change for one session must
+ * never land while another session's turn is running on the old child:
+ * that turn would be served (and its session stamped) by the wrong
+ * model, silently. Turns are user-paced in this app; serializing them
+ * is the honest cost of per-session routes on this runtime.
+ */
+let turnChain: Promise<unknown> = Promise.resolve();
+function enqueueChildWork<T>(fn: () => Promise<T>): Promise<T> {
+  const run = turnChain.then(fn, fn);
+  turnChain = run.catch(() => undefined);
+  return run;
+}
+
+/** Find one model entry in the gateway's models/catalog value. */
+function findCatalogEntry(
+  catalog: unknown,
+  provider: string,
+  model: string,
+): { reasoning?: { efforts?: { id?: string }[] } } | undefined {
+  const groups =
+    (catalog as { groups?: unknown[] } | null)?.groups ?? [];
+  for (const g of groups) {
+    const group = g as {
+      provider?: string;
+      id?: string;
+      models?: { id?: string; reasoning?: { efforts?: { id?: string }[] } }[];
+    };
+    if ((group.provider ?? group.id) !== provider) continue;
+    return (group.models ?? []).find((m) => m.id === model);
+  }
+  return undefined;
+}
+
+/**
+ * Apply one seat model pick to a chat session (Phase-2 convergence).
+ *
+ * Why not session/selectModel: the SDK protocol has no such method, and
+ * the gateway refuses writes to a session this child owns
+ * (session/writer-held) — both proven live. What the SDK runtime DOES
+ * honor is its initialize route: the SDK server replaces a session's
+ * model selection with the client's route on every create/resume
+ * (packages/sdk/server: "The initialized route replaces the restored
+ * Session's model selection"). So a pick is validated against the
+ * harness catalog, recorded in the app's session-bindings table, and
+ * applied by rebuilding the child on the picked route and resuming the
+ * session — the runtime then stamps the selection itself, before any
+ * further turn. Unroutable picks (not in the catalog, or an effort the
+ * model does not advertise) fail loudly and change nothing.
+ */
+export async function applySessionModelPick(pick: {
+  sessionId: string;
+  provider: string;
+  model: string;
+  reasoningEffort?: string;
+}): Promise<RpcResult<unknown>> {
+  if (!pick.sessionId || !pick.provider || !pick.model) {
+    return {
+      ok: false,
+      error: {
+        code: "studio/bad-pick",
+        message:
+          "A model pick needs a session, a provider and a model — nothing was changed.",
+      },
+    };
+  }
+  const cat = await harnessRpc("models/catalog");
+  if (!cat.ok) {
+    return {
+      ok: false,
+      error: {
+        code: "studio/catalog-unreadable",
+        message:
+          "The harness model catalog could not be read — nothing was changed.",
+      },
+    };
+  }
+  const entry = findCatalogEntry(cat.value, pick.provider, pick.model);
+  if (!entry) {
+    return {
+      ok: false,
+      error: {
+        code: "studio/no-route",
+        message: `${pick.provider}/${pick.model} is not in the harness model catalog — the session was left unchanged.`,
+      },
+    };
+  }
+  if (pick.reasoningEffort) {
+    const efforts = (entry.reasoning?.efforts ?? [])
+      .map((e) => e.id)
+      .filter((id): id is string => typeof id === "string");
+    if (efforts.length > 0 && !efforts.includes(pick.reasoningEffort)) {
+      return {
+        ok: false,
+        error: {
+          code: "studio/effort-unsupported",
+          message: `${pick.provider}/${pick.model} does not offer reasoning effort "${pick.reasoningEffort}" (it offers: ${efforts.join(", ")}) — nothing was changed.`,
+        },
+      };
+    }
+  }
+  const route: HarnessRoute = {
+    provider: pick.provider,
+    model: pick.model,
+    ...(pick.reasoningEffort
+      ? { reasoningEffort: pick.reasoningEffort }
+      : {}),
+  };
+  setSessionRoute(pick.sessionId, route);
+  await enqueueChildWork(async () => {
+    routeOverride = route;
+    const old = activeHarness;
+    resetHarness();
+    await old?.close().catch(() => undefined);
+    const harness = await getHarness();
+    await harness.start();
+    const permission = getSessionPermission(pick.sessionId);
+    const resumed = await harness
+      .resumeSession(
+        pick.sessionId,
+        permission ? { permissionMode: permission } : undefined,
+      )
+      .then(() => true)
+      .catch(() => false);
+    if (resumed) liveSessions.add(pick.sessionId);
+  });
+  return { ok: true, value: { selection: route } };
+}
+
+/**
+ * Apply one permission-preset pick to a chat session. The SDK protocol's
+ * only permission write is session/resume's permissionMode ("Configured
+ * permission preset to persist before execution"), so the pick is
+ * recorded in the bindings table and applied by resuming the session on
+ * the child that owns it (rebuilding the child on the session's own
+ * route first if a plain re-resume is refused — a resume also re-stamps
+ * the model selection, so the child must be on the session's route
+ * before any resume happens).
+ */
+export async function applySessionPermissionPick(pick: {
+  sessionId: string;
+  preset: string;
+}): Promise<RpcResult<unknown>> {
+  if (!pick.sessionId || !pick.preset) {
+    return {
+      ok: false,
+      error: {
+        code: "studio/bad-pick",
+        message:
+          "A permission pick needs a session and a preset — nothing was changed.",
+      },
+    };
+  }
+  const cat = await harnessRpc("permissionPresets/catalog");
+  if (!cat.ok) {
+    return {
+      ok: false,
+      error: {
+        code: "studio/catalog-unreadable",
+        message:
+          "The permission preset catalog could not be read — nothing was changed.",
+      },
+    };
+  }
+  const value = cat.value as {
+    options?: { value?: string }[];
+    defaultOptions?: { value?: string }[];
+  } | null;
+  const ids = [...(value?.options ?? []), ...(value?.defaultOptions ?? [])]
+    .map((o) => o.value)
+    .filter((v): v is string => typeof v === "string");
+  if (ids.length > 0 && !ids.includes(pick.preset)) {
+    return {
+      ok: false,
+      error: {
+        code: "studio/no-preset",
+        message: `Unknown permission preset "${pick.preset}" (the catalog offers: ${[...new Set(ids)].join(", ")}) — nothing was changed.`,
+      },
+    };
+  }
+  setSessionPermission(pick.sessionId, pick.preset);
+  const outcome = await enqueueChildWork(async () => {
+    routeOverride = getSessionRoute(pick.sessionId);
+    let lastError = "";
+    const attempt = async (h: DeepSeekHarnessLike) =>
+      h
+        .resumeSession(pick.sessionId, { permissionMode: pick.preset })
+        .then(() => true)
+        .catch((e) => {
+          lastError = e instanceof Error ? e.message : String(e);
+          return false;
+        });
+    const harness = await getHarness();
+    await harness.start();
+    if (await attempt(harness)) {
+      liveSessions.add(pick.sessionId);
+      return { applied: true, lastError };
+    }
+    const old = activeHarness;
+    resetHarness();
+    await old?.close().catch(() => undefined);
+    const fresh = await getHarness();
+    await fresh.start();
+    if (await attempt(fresh)) {
+      liveSessions.add(pick.sessionId);
+      return { applied: true, lastError };
+    }
+    return { applied: false, lastError };
+  });
+  if (!outcome.applied) {
+    return {
+      ok: false,
+      error: {
+        code: "studio/permission-unapplied",
+        message: `The permission preset "${pick.preset}" was recorded for this session, but the runtime refused to apply it on resume (${outcome.lastError || "no reason given"}); it is retried on the session's next turn.`,
+      },
+    };
+  }
+  return { ok: true, value: { preset: pick.preset } };
+}
+
+/**
+ * Run one user turn on a harness Session (the exported entry point).
+ * Serialized through the child-work chain and bound to the session's
+ * recorded route: the child is (re)built on that route before the turn,
+ * so the model that serves is the model the session's seat pick named —
+ * or the app's configured default route when the session has no pick.
+ */
+export async function runHarnessTurn(args: {
+  sessionId: string;
+  text: unknown;
+  route?: HarnessRoute;
+  permissionMode?: string;
+  onAssistantText: (text: string) => void;
+  onAssistantMeta?: (meta: HarnessAssistantMeta) => void;
+  onToolCall?: (call: { id: string; name: string; arguments: string }) => void;
+  onToolResult?: (result: { id: string; content: string; isError: boolean }) => void;
+}): Promise<{ finalResponse: string; finishReason: string | null }> {
+  return enqueueChildWork(async () => {
+    routeOverride = args.route;
+    return runHarnessTurnOnChild(args);
+  });
+}
+
+/**
  * Run one user turn on a harness Session, forwarding each completed
  * assistant message's text to `onAssistantText` as it is recorded. Falls
  * back to the run's finalResponse when no message event streamed (e.g. a
  * native command turn). Throws on transport/protocol failure — the caller
  * turns that into the SSE error frame.
  */
-export async function runHarnessTurn(args: {
+async function runHarnessTurnOnChild(args: {
   sessionId: string;
   text: unknown;
+  route?: HarnessRoute;
+  permissionMode?: string;
   onAssistantText: (text: string) => void;
+  /** Fired for every assistant/message event, in order, BEFORE
+   * onAssistantText for the same event, so the caller can stamp that
+   * message's frames with the served model + real usage. */
+  onAssistantMeta?: (meta: HarnessAssistantMeta) => void;
   onToolCall?: (call: { id: string; name: string; arguments: string }) => void;
   onToolResult?: (result: { id: string; content: string; isError: boolean }) => void;
 }): Promise<{ finalResponse: string; finishReason: string | null }> {
@@ -460,6 +818,8 @@ export async function runHarnessTurn(args: {
           );
           return;
         }
+        const meta = assistantMetaOf(event);
+        if (meta) emit(() => args.onAssistantMeta?.(meta));
         const assistantText = assistantTextOf(event);
         if (assistantText) {
           streamed = true;
@@ -483,7 +843,14 @@ export async function runHarnessTurn(args: {
     // it must be resumed before it accepts prompts. A new thread has nothing to
     // resume (the call rejects) and is simply created on its first prompt.
     if (!liveSessions.has(args.sessionId)) {
-      await harness.resumeSession(args.sessionId).catch(() => undefined);
+      await harness
+        .resumeSession(
+          args.sessionId,
+          args.permissionMode
+            ? { permissionMode: args.permissionMode }
+            : undefined,
+        )
+        .catch(() => undefined);
       liveSessions.add(args.sessionId);
     }
     try {
@@ -494,7 +861,14 @@ export async function runHarnessTurn(args: {
         // Session exists on disk but is not live in the runtime: resume, retry
         // once. A resume can itself reject when the session is already live
         // ("already exists"), in which case the retry below still works.
-        await harness.resumeSession(args.sessionId).catch(() => undefined);
+        await harness
+        .resumeSession(
+          args.sessionId,
+          args.permissionMode
+            ? { permissionMode: args.permissionMode }
+            : undefined,
+        )
+        .catch(() => undefined);
         return await once(harness);
       }
       if (/closed|EPIPE|exited|not started|ECONNRESET|spawn/i.test(msg)) {
