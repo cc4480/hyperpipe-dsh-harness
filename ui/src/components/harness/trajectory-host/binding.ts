@@ -7,7 +7,7 @@
 // port of the original assembler (./assembler.ts) and the cloned
 // TrajectorySnapshotBuilder.
 import { useSyncExternalStore } from 'react'
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType, FC, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Context } from '../trajectory/contract/cordis.d.ts'
 import type {
@@ -21,6 +21,7 @@ import type { SessionEventLikeEntry, SessionSnapshot } from '../trajectory/contr
 import type { SessionEvent } from '../trajectory/contract/session.d.ts'
 import type { UseSessions, UseSessionRetainInfo } from '../trajectory/contract/ui-session.d.ts'
 import type { WorkspaceSnapshot } from '../trajectory/contract/workspace.d.ts'
+import type { SessionStatus, SessionStatusSnapshot, UseSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client'
 
 /* Contract-gap types the clone's services.d.ts references without declaring
  * (same class of gap as ToolSchema in inspect-request-prompt.ts), vendored
@@ -266,7 +267,11 @@ const UNAVAILABLE_INPUT_ACTIONS: InputActions = {
 }
 
 /* Seat completion (Agent AM, 2026-12-08): the standard kit's responsive members, which the seat clones' PropsRuntime picks from the same SessionStandardProps this binding assembles. This host is a desktop surface: not mobile, no media-query variance, and the document portal is the body portal. */
-const HostDocumentPortal: ComponentType<{ children?: ReactNode }> = ({ children }) => createPortal(children, document.body)
+const HostDocumentPortal: FC<{
+      readonly children?: ReactNode;
+      readonly onKeyDown?: (event: KeyboardEvent) => void;
+      readonly onKeyDownCapture?: (event: KeyboardEvent) => void;
+    }> = ({ children }) => createPortal(children, document.body)
 
 const useProjectionAbsent: UseProjection = ((key: string, selector?: (value: undefined) => unknown) =>
   selector !== undefined ? selector(undefined) : undefined) as UseProjection
@@ -309,6 +314,7 @@ export async function refreshSessionList(): Promise<void> {
   const ids: SessionId[] = []
   const byId: Record<SessionId, SessionSummary> = {}
   const projectionsBySession: Record<SessionId, unknown> = {}
+  const statuses = new Map<SessionId, SessionStatus>()
   for (const item of items) {
     const id = item.sessionId as SessionId
     ids.push(id)
@@ -324,9 +330,13 @@ export async function refreshSessionList(): Promise<void> {
       updatedAt: item.updatedAt ?? 0,
     }
     if (item.projections !== undefined) projectionsBySession[id] = item.projections
+    statuses.set(id, { running: item.running ?? false, pendingInteraction: undefined, completionUnread: false, completionFailed: false })
   }
+  statusSource.set(statuses)
   sessionsSource.set({ ids, byId, phase: 'ready', projectionsBySession })
 }
+
+const statusSource = createSource<SessionStatusSnapshot>(new Map())
 
 const workspacesSource = createSource<WorkspaceSnapshot>({
   items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'pending', error: null,
@@ -349,12 +359,14 @@ export function trajectoryGlobalProps(): {
   useSessionRetainInfo: UseSessionRetainInfo
   useSessionAccess: (sessionId: SessionId, action: RemoteEndpoint) => boolean
   useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>
+  useSessionStatus: UseSessionStatus
 } {
   return {
     useSessions: selectorHook(sessionsSource) as UseSessions,
     useSessionRetainInfo: useSessionRetainInfoImpl,
     useSessionAccess: () => true,
     useWorkspaces: selectorHook(workspacesSource),
+    useSessionStatus: selectorHook(statusSource) as UseSessionStatus,
   }
 }
 
@@ -507,7 +519,11 @@ export class TrajectoryBinding {
     inputActions: InputActions
     useMobile: () => boolean
     useMediaQuery: (query: string) => boolean
-    useDocumentPortal: () => ComponentType<{ children?: ReactNode }>
+    useDocumentPortal: () => FC<{
+      readonly children?: ReactNode;
+      readonly onKeyDown?: (event: KeyboardEvent) => void;
+      readonly onKeyDownCapture?: (event: KeyboardEvent) => void;
+    }>
   } {
     return {
       sessionId: this.sessionId,

@@ -613,6 +613,8 @@ export interface RemoteStreamOptions<Item> {
    definitions trajectory-host/binding.ts carries locally. */
 import type { SnapshotSelectorHook } from '../seam/store.ts'
 import type { SessionProjectionMap } from '@deepseek-ai/dsh-session-projection/types'
+import type { SubagentTimingProjection } from '@deepseek-ai/dsh-subagent/projection-types'
+import type { SessionProjectionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 
 /** Remote endpoint name an access check names. */
 export type RemoteEndpoint = string
@@ -627,6 +629,7 @@ export interface SessionSummary {
   readonly origin?: string
   readonly projectionValues?: {
     readonly agentPreset?: string | null
+    readonly subagentTiming?: SubagentTimingProjection
     readonly [key: string]: unknown
   }
   readonly formatStatus?: string
@@ -650,8 +653,8 @@ export type UseProjection = {
 export interface SessionListState {
   readonly ids: readonly SessionId[]
   readonly byId: Readonly<Record<string, SessionSummary>>
-  readonly phase: string
-  readonly projectionsBySession: Readonly<Record<string, unknown>>
+  readonly phase: 'pending' | 'ready'
+  readonly projectionsBySession: Readonly<Record<SessionId, SessionProjectionSnapshot>>
 }
 
 

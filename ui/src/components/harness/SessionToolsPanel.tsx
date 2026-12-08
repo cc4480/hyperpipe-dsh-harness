@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Loader2, RefreshCw } from "lucide-react";
 import { harness, useHarness } from "./useHarness";
+import { SharedTasksPanelSection, SubagentsPanelSection } from "./session-panel-host/panel-sections";
 
 type Thread = { id: string; title: string; createdAt: string };
 
@@ -469,6 +470,8 @@ export default function SessionToolsPanel({ section }: { section?: string }) {
       {s === "goal" && <GoalSection sessionId={sessionId} />}
       {s === "plan" && <PlanSection sessionId={sessionId} />}
       {s === "compact" && <CompactSection sessionId={sessionId} />}
+      {s === "subagents" && <SubagentsPanelSection sessionId={sessionId} />}
+      {s === "shared-tasks" && <SharedTasksPanelSection sessionId={sessionId} />}
       {s === "export" && <ExportSection sessionId={sessionId} />}
     </div>
   );

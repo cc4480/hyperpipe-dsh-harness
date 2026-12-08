@@ -67,6 +67,8 @@ const GROUPS: Group[] = [
       mk("Plan", "tools-plan"),
       mk("Compact", "tools-compact"),
       mk("Permission", "tools-permission"),
+      mk("Subagents", "tools-subagents"),
+      mk("Shared tasks", "tools-shared-tasks"),
       mk("Export session (ZIP)", "tools-export"),
     ],
   },

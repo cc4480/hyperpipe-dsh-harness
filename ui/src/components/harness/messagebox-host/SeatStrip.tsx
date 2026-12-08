@@ -78,6 +78,7 @@ import {
 } from "./catalog.ts";
 import { modelT, permissionT, planT, presetT, teamT } from "./locales.ts";
 import { SEAT_TOKENS_CSS } from "./tokens.ts";
+import { useSessionStatus as panelUseSessionStatus } from "../session-panel-host/binding.tsx";
 import css from "./seat.module.css";
 
 /* ------------------------------------------------------------------ */
@@ -471,6 +472,10 @@ export default function SeatStrip() {
     useSessionRetainInfo: useSessionRetainInfo as never,
     useSessionAccess: useSessionAccess as never,
     useWorkspaces: inertUseWorkspaces as never,
+    useSessionStatus: panelUseSessionStatus as never,
+    useDocumentPortal,
+    useMobile,
+    useMediaQuery,
   };
   const developerToolsSource = useMemo<ObservableSnapshot<boolean>>(
     () => ({

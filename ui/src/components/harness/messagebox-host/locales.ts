@@ -8,6 +8,8 @@ import { en as teamEn } from "../messagebox/agent-team/src/client/locales.ts";
 import { en as presetEn } from "../agent-preset/src/client/locales.ts";
 import { accessEn } from "../permission-presets/src/client/locales.ts";
 import { en as planEn } from "../plan/src/client/locales.ts";
+import { en as subagentEn } from "../subagent/src/client/locales.ts";
+import { en as teamBoardEn } from "../agent-team/src/client/locales.ts";
 
 type Dict = Readonly<Record<string, string>>;
 export type Translate = (
@@ -29,3 +31,5 @@ export const teamT: Translate = makeT(teamEn as Dict);
 export const presetT: Translate = makeT(presetEn as unknown as Dict);
 export const permissionT: Translate = makeT(accessEn as Dict);
 export const planT: Translate = makeT(planEn as Dict);
+export const subagentT: Translate = makeT(subagentEn as Dict);
+export const teamBoardT: Translate = makeT(teamBoardEn as unknown as Dict);

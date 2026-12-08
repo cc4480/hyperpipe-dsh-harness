@@ -68,8 +68,8 @@
   ],
   "exclude": [
     "node_modules",
-    "src/components/harness/agent-team",
-    "src/components/harness/subagent",
-    "src/components/harness/remote-connection"
+    "src/components/harness/remote-connection",
+    "src/components/harness/subagent/src/client/index.ts",
+    "src/components/harness/subagent/src/client/sidebar-chat"
   ]
 }

@@ -16,7 +16,7 @@
 //    so the clones type-check unmodified. None of these slots is hosted
 //    by the app yet — they are stage-2 surfaces, declared here so the
 //    cloned packages compile whole.
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, FC, ReactNode } from "react";
 import type { SessionId } from "../trajectory/contract/session";
 import type {
   BakedActions,
@@ -52,12 +52,20 @@ declare module "@deepseek-ai/dsh-client-ui-slots/client" {
   export interface SessionStandardProps {
     useMobile: () => boolean;
     useMediaQuery: (query: string) => boolean;
-    useDocumentPortal: () => ComponentType<{ children?: ReactNode }>;
+    useDocumentPortal: () => FC<{
+      readonly children?: ReactNode;
+      readonly onKeyDown?: (event: KeyboardEvent) => void;
+      readonly onKeyDownCapture?: (event: KeyboardEvent) => void;
+    }>;
   }
   export interface SessionMaybeStandardProps {
     useMobile: () => boolean;
     useMediaQuery: (query: string) => boolean;
-    useDocumentPortal: () => ComponentType<{ children?: ReactNode }>;
+    useDocumentPortal: () => FC<{
+      readonly children?: ReactNode;
+      readonly onKeyDown?: (event: KeyboardEvent) => void;
+      readonly onKeyDownCapture?: (event: KeyboardEvent) => void;
+    }>;
   }
 
   export interface SidebarTabOwnerProps {
@@ -92,7 +100,14 @@ declare module "@deepseek-ai/dsh-client-ui-slots/client" {
     "conversation.session.panel.section": {
       kind: "list";
       scope: "session";
-      owner: { children?: never };
+      // Verbatim SessionPanelSectionOwnerProps from
+      // packages/client/ui-session-panel/src/client/slots.ts (Agent AP
+      // alignment, 2026-12-08; the seat-era placeholder declared no owner
+      // values, which the cloned Subagents section cannot compile against).
+      owner: {
+        presentation: "docked" | "overlay";
+        dismissOverlay: () => void;
+      };
     };
     "conversation.session.panel.section.actions": {
       kind: "keyed";
@@ -157,9 +172,16 @@ declare module "@deepseek-ai/dsh-client-ui-slots/client" {
     "conversation.session.panel.details": {
       scope: "session";
       props: {
-        title: string;
-        lines: readonly string[];
-        status: { state: string; label: string };
+        // Verbatim PanelDetailsProps from
+        // packages/client/ui-session-panel/src/client/slots.ts (Agent AP
+        // alignment, 2026-12-08).
+        title?: string | undefined;
+        lines?: readonly string[] | undefined;
+        status?: {
+          state: "done" | "warning" | "ongoing" | "error" | "idle";
+          label: string;
+        } | undefined;
+        facts?: readonly { kind: "tokens" | "duration"; label: string }[] | undefined;
       };
       inject: object;
     };

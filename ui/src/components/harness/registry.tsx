@@ -55,6 +55,8 @@ export const PANELS: Record<string, PanelDef> = {
   "tools-plan": { id: "tools-plan", title: "Plan", Component: SessionToolsPanel, section: "plan" },
   "tools-compact": { id: "tools-compact", title: "Compact", Component: SessionToolsPanel, section: "compact" },
   "tools-permission": { id: "tools-permission", title: "Permission", Component: SessionToolsPanel, section: "permission" },
+  "tools-subagents": { id: "tools-subagents", title: "Subagents", Component: SessionToolsPanel, section: "subagents" },
+  "tools-shared-tasks": { id: "tools-shared-tasks", title: "Shared tasks", Component: SessionToolsPanel, section: "shared-tasks" },
   "tools-export": { id: "tools-export", title: "Export session", Component: SessionToolsPanel, section: "export" },
   skills: { id: "skills", title: "Skills & capabilities", Component: SkillsPanel },
   hyperpipe: { id: "hyperpipe", title: "HyperPipe", Component: HyperPipePanel },

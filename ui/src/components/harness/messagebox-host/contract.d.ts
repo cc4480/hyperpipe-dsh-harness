@@ -23,6 +23,9 @@ declare module "@deepseek-ai/cordis" {
   import type {
     SessionAddress,
   } from "@deepseek-ai/dsh-api-session-controller/types";
+  import type {
+    SessionListState,
+  } from "@deepseek-ai/dsh-api-session-controller/client";
   export interface RemoteErrorShape {
     code: string;
     message: string;
@@ -137,10 +140,11 @@ declare module "@deepseek-ai/cordis" {
     remote: RemoteFace;
     sessions: {
       list: {
-        getSnapshot(): {
-          byId: Record<string, SessionSummaryLike>;
-          order: readonly string[];
-        };
+        // The monorepo list snapshot is the one SessionListState
+        // (Agent AP alignment, 2026-12-08: the seat-era {byId, order}
+        // shape hid projectionsBySession from the cloned subagent
+        // package's own registration).
+        getSnapshot(): SessionListState;
         subscribe(listener: () => void): () => void;
       };
       binding(id: string): SessionBindingLike | undefined;
@@ -361,6 +365,7 @@ declare module "@deepseek-ai/dsh-api-settings-controller/types" {
 
 declare module "@deepseek-ai/dsh-api-session-controller/client" {
   import type { SessionId } from "@deepseek-ai/dsh-session/types";
+  import type { SessionProjectionSummaryValues } from "@deepseek-ai/dsh-session-projection/types";
   export interface SessionControllerClient {
     [key: string]: any;
   }
@@ -371,15 +376,23 @@ declare module "@deepseek-ai/dsh-api-session-controller/client" {
     id: SessionId;
     [key: string]: any;
   }
+  // Verbatim from packages/api/session-controller/src/client/sessions/service.ts
+  // (Agent AP alignment, 2026-12-08: the seat-era shape omitted the row
+  // fields and carried an index signature the cloned section/catalog
+  // cannot type against).
   export interface SessionSummary {
     id: SessionId;
+    title?: string;
+    displayTitle: string;
+    cwd?: string;
+    parentId?: SessionId;
+    origin?: string;
+    formatStatus?: string;
+    running: boolean;
+    retainedBy: Readonly<Record<string, number>>;
     blank: boolean;
-    retainedBy: Record<string, number>;
-    projectionValues?: {
-      agentPreset?: string | null;
-      [key: string]: unknown;
-    };
-    [key: string]: unknown;
+    updatedAt: number;
+    projectionValues?: Readonly<Partial<SessionProjectionSummaryValues>>;
   }
   export type { SessionId };
 }
@@ -428,14 +441,19 @@ declare module "@deepseek-ai/dsh-agent/types" {
 
 declare module "@deepseek-ai/dsh-subagent/client" {
   import type { SessionId } from "@deepseek-ai/dsh-session/types";
-  export interface SubagentAddress {
-    kind?: string;
-    sessionId: SessionId;
-    mode?: string;
-    parentSessionId?: SessionId;
-    childSessionId?: SessionId;
-    [key: string]: unknown;
-  }
+  // Verbatim from packages/subagent/subagent/src/control-types.ts
+  // (Agent AP alignment, 2026-12-08: the seat-era loose shape required a
+  // sessionId the source type does not carry and left the address fields
+  // optional, which the cloned sidebar-chat and catalog cannot compile
+  // against).
+  export type SubagentAddress = {
+    parentSessionId: SessionId;
+    childSessionId: SessionId;
+  } & (
+    | { mode: "one-shot" }
+    | { mode: "continuable" }
+    | { mode: "unknown" }
+  );
 }
 
 declare module "@deepseek-ai/dsh-client-connection/client" {
