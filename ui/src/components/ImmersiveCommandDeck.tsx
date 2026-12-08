@@ -626,6 +626,16 @@ export function ImmersiveCommandDeck({
             <span>Queued</span>
           </div>
         </div>
+        {/* Newcomer guide link (Agent AL follow-up, 2026-12-08) */}
+        <div style={{ textAlign: "center", marginTop: 16 }}>
+          <a
+            href="/guide"
+            className="sa-btn-ghost"
+            style={{ display: "inline-flex", textDecoration: "none" }}
+          >
+            New here? Read the 2-minute guide →
+          </a>
+        </div>
       </div>
 
       {loadErrors.length > 0 && (

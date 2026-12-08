@@ -7,7 +7,6 @@ import {
   CalendarClock,
   ChevronUp,
   Cpu,
-  ExternalLink,
   FolderPlus,
   Keyboard,
   LogIn,
@@ -78,7 +77,6 @@ const GROUPS: Group[] = [
       mk("HyperPipe", "hyperpipe", <Cpu size={S} />),
       mk("Self-check", "self-check", <Activity size={S} />),
       mk("Keyboard shortcuts", "shortcuts", <Keyboard size={S} />),
-      mk("Harness UI (everything)", "harness-ui", <ExternalLink size={S} />),
     ],
   },
   {

@@ -10,7 +10,6 @@ import SettingsModels from "./SettingsModels";
 import SettingsPlugins from "./SettingsPlugins";
 import SettingsPresets from "./SettingsPresets";
 import SettingsRemote from "./SettingsRemote";
-import HarnessEmbedPanel from "./HarnessEmbedPanel";
 import HyperPipePanel from "./HyperPipePanel";
 import SelfCheckPanel from "./SelfCheckPanel";
 import ShortcutsPanel from "./ShortcutsPanel";
@@ -62,5 +61,4 @@ export const PANELS: Record<string, PanelDef> = {
   "self-check": { id: "self-check", title: "Self-check", Component: SelfCheckPanel },
   superagent: { id: "superagent", title: "Superagent", Component: SuperagentPanel },
   shortcuts: { id: "shortcuts", title: "Keyboard shortcuts", Component: ShortcutsPanel },
-  "harness-ui": { id: "harness-ui", title: "DeepSeek Harness UI", Component: HarnessEmbedPanel, wide: true },
 };

@@ -140,6 +140,16 @@ export default function Home() {
     }
   }, [setPreference]);
 
+  // Entering the chat view brings the right sidebar (guide dock) with it:
+  // it belongs to the chat view default layout (owner order 2026-12-08).
+  // This runs only on view transitions, never on re-renders within a
+  // view, so closing the sidebar from inside the chat view sticks for
+  // the rest of that chat stay. The deck view is untouched: the sidebar
+  // only ever renders inside the chat branch below.
+  useEffect(() => {
+    if (view === "chat") setRight(true);
+  }, [view]);
+
   // Welcome copy comes from the live catalog; if /api/status is unavailable we
   // keep generic copy rather than showing counts that can drift.
   useEffect(() => {
