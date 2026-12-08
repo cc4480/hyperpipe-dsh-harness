@@ -34,6 +34,29 @@ export {
   IconUsersOutlineRegular,
   IconWarningOutlineRegular,
   IconWarningOutlineMedium,
+  IconArchiveCheckOutlineRegular,
+  IconArchiveOffOutlineRegular,
+  IconArchiveOutlineRegular,
+  IconBranchOutlineRegular,
+  IconChevronsUpDownOutlineRegular,
+  IconClockOutlineRegular,
+  IconCopyOutlineRegular,
+  IconEditOutlineRegular,
+  IconFlatListOutlineRegular,
+  IconFolderCloseRegular,
+  IconFolderOpenRegular,
+  IconMailReadOutlineRegular,
+  IconMailUnreadOutlineRegular,
+  IconNewChatOutlineRegular,
+  IconPinFillRegular,
+  IconPinOutlineRegular,
+  IconProjectAddOutlineRegular,
+  IconQueueOutlineRegular,
+  IconSlidersTwoOutlineRegular,
+  IconTrashOutlineRegular,
+  IconTriangleRightFillRegular,
+  IconUnarchiveOutlineRegular,
+  IconWorkspaceTreeOutlineRegular,
 } from "../../../right/guide/primitives/icons/index.tsx";
 export { writeClipboard } from "./clipboard.ts";
 
@@ -74,3 +97,9 @@ export type {
   MarkdownPlainTextMode,
   MarkdownPlainTextOptions,
 } from "./markdown/plain-text.ts";
+export { MarqueeText, useHoverMarquee } from "./Marquee.tsx";
+export { useRowDragPreview } from "./useRowDragPreview.ts";
+export { relativeTime } from "./relative-time.ts";
+export type { RelativeTime, RelativeTimeUnit } from "./relative-time.ts";
+export { AnimatedRows } from "./AnimatedRows.tsx";
+export type { AnimatedRowsProps } from "./AnimatedRows.tsx";

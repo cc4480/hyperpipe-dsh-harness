@@ -187,6 +187,10 @@ export function TrajectoryHost() {
       <style>{TRAJECTORY_TOKENS_CSS}</style>
       <TrajectoryView
         useSession={useSession}
+        usePanelInfo={(undefined as unknown) as never}
+        useContextMenu={(undefined as unknown) as never}
+        useContextMenuOpener={(undefined as unknown) as never}
+        useWorkspaceAccess={(undefined as unknown) as never}
         useTrajectory={useTrajectory}
         useDuration={useDuration}
         watchToolResult={binding.watchToolResult}

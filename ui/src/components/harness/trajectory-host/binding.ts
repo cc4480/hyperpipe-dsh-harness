@@ -358,7 +358,7 @@ const useSessionRetainInfoImpl: UseSessionRetainInfo = ((
 export function trajectoryGlobalProps(): {
   useSessions: UseSessions
   useSessionRetainInfo: UseSessionRetainInfo
-  useSessionAccess: (sessionId: SessionId, action: RemoteEndpoint) => boolean
+  useSessionAccess: (sessionId: string, action: RemoteEndpoint) => boolean
   useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>
   useSessionStatus: UseSessionStatus
   useResource: typeof useResourceNone
