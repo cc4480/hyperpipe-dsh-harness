@@ -66,6 +66,12 @@ strong {
   --sa-chat-column: 760px;
   --sa-chat-gutter: var(--sa-space-4);
 
+  /* Sidebar widths, mirroring the library's agentInterface.css: expanded is
+     var(--openui-agent-sidebar-width, 272px) (never overridden in this app)
+     and the collapsed rail is calc(32px + 18px + 18px) = 68px. */
+  --sa-sidebar-width: 272px;
+  --sa-sidebar-width-collapsed: 68px;
+
   /* semantic aliases, mapped onto the palette above (no parallel scheme) */
   --sa-surface: var(--sa-panel);
   --sa-surface-2: var(--sa-panel-2);
@@ -655,11 +661,35 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
     linear-gradient(90deg, rgba(15, 23, 32, 0.05) 1px, transparent 1px);
 }
 
-/* Top switcher */
+/* The chat column's centre axis: the content column starts after the
+   sidebar and, while the right sidebar is open, ends before the padding it
+   reserves (.sa-has-right .openui-agent-container), so the column centre
+   sits offset from the viewport centre by the amounts below. The fixed top
+   switcher consumes the same offset, so both top rows share one axis in
+   every sidebar state. The collapsed state is the stylesheet's existing
+   signal: the sidebar toggle reads "Expand sidebar". */
+.sa-shell {
+  --sa-main-axis-offset: calc(var(--sa-sidebar-width) / 2);
+}
+
+.sa-shell:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+  --sa-main-axis-offset: calc(var(--sa-sidebar-width-collapsed) / 2);
+}
+
+.sa-shell.sa-has-right {
+  --sa-main-axis-offset: calc((var(--sa-sidebar-width) - min(520px, 45vw)) / 2);
+}
+
+.sa-shell.sa-has-right:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+  --sa-main-axis-offset: calc((var(--sa-sidebar-width-collapsed) - min(520px, 45vw)) / 2);
+}
+
+/* Top switcher: fixed, but centred on the chat column's axis (viewport
+   centre + --sa-main-axis-offset), not on the viewport itself. */
 .sa-top-switcher {
   position: fixed;
   top: 10px;
-  left: 50%;
+  left: calc(50% + var(--sa-main-axis-offset));
   transform: translateX(-50%);
   z-index: 50;
   display: inline-flex;
@@ -1893,9 +1923,31 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   .sa-has-right .openui-agent-container {
     padding-right: 0;
   }
+
+  /* The right sidebar reserves no container padding at this width, so it
+     contributes nothing to the centre-axis offset; the sidebar's half
+     remains. Same selectors as the desktop offset rules, later in the
+     file, so these win inside this breakpoint. */
+  .sa-shell.sa-has-right {
+    --sa-main-axis-offset: calc(var(--sa-sidebar-width) / 2);
+  }
+
+  .sa-shell.sa-has-right:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+    --sa-main-axis-offset: calc(var(--sa-sidebar-width-collapsed) / 2);
+  }
 }
 
 @media (max-width: 760px) {
+  /* Mobile: the sidebar is an overlay, not a layout column, so the chat
+     column's centre axis is the viewport centre again. Same selectors as
+     the desktop offset rules, later in the file, so these win here. */
+  .sa-shell,
+  .sa-shell.sa-has-right,
+  .sa-shell:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]),
+  .sa-shell.sa-has-right:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+    --sa-main-axis-offset: 0px;
+  }
+
   /* Mobile: the library draws its menu/new-chat buttons in the top bar,
      so drop the switcher below them. */
   .sa-top-switcher {

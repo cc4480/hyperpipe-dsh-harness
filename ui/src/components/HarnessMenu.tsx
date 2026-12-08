@@ -108,6 +108,10 @@ const GROUPS: Group[] = [
 const POPOVER_WIDTH = 280;
 const POPOVER_GAP = 8;
 const VIEWPORT_EDGE = 12;
+/** The popover may use at most this share of the viewport height, however
+ *  tall the space above the trigger is; the remaining items scroll inside
+ *  the popover (.sa-harness-pop has overflow-y: auto). */
+const POPOVER_MAX_HEIGHT_FRACTION = 0.6;
 
 type PopoverPosition = { left: number; bottom: number; maxHeight: number };
 
@@ -136,10 +140,10 @@ export function HarnessMenu({ onOpen }: { onOpen: (panel: string) => void }) {
     buttonRef.current?.focus();
   }
 
-  // Anchor the popover to the trigger: left-aligned with the rail row and
-  // opening upward, so it reads as a flyout of the sidebar footer rather than
-  // a floating window. Position is measured because the rail can be collapsed
-  // (32px) or expanded (full width).
+  // Anchor the popover to the trigger: it opens upward, but its left edge
+  // starts past the rail's right edge, so it flies out BESIDE the sidebar
+  // instead of covering it. Position is measured because the rail can be
+  // collapsed (68px) or expanded (272px).
   useEffect(() => {
     if (!open) return;
     const button = buttonRef.current;
@@ -151,13 +155,27 @@ export function HarnessMenu({ onOpen }: { onOpen: (panel: string) => void }) {
     const place = () => {
       const rect = button.getBoundingClientRect();
       const width = Math.min(POPOVER_WIDTH, window.innerWidth - VIEWPORT_EDGE * 2);
+      // Beside, not over: the left edge is the rail's right edge + gap
+      // (280px expanded, 76px collapsed), clamped only so the popover stays
+      // on-screen on narrow viewports where that no longer fits.
+      const railEl = button.closest(".openui-agent-sidebar-container");
+      const railRight = railEl ? railEl.getBoundingClientRect().right : rect.right;
       setPos({
-        left: Math.min(
-          Math.max(VIEWPORT_EDGE, Math.round(rect.left)),
-          window.innerWidth - width - VIEWPORT_EDGE,
+        left: Math.max(
+          VIEWPORT_EDGE,
+          Math.min(
+            Math.round(railRight) + POPOVER_GAP,
+            window.innerWidth - width - VIEWPORT_EDGE,
+          ),
         ),
         bottom: Math.max(VIEWPORT_EDGE, Math.round(window.innerHeight - rect.top + POPOVER_GAP)),
-        maxHeight: Math.max(120, Math.round(rect.top - POPOVER_GAP - VIEWPORT_EDGE)),
+        maxHeight: Math.max(
+          120,
+          Math.min(
+            Math.round(rect.top - POPOVER_GAP - VIEWPORT_EDGE),
+            Math.round(window.innerHeight * POPOVER_MAX_HEIGHT_FRACTION),
+          ),
+        ),
       });
     };
 
