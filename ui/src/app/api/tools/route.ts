@@ -6,7 +6,7 @@ const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 50;
 const MAX_CODE_LENGTH = 200_000;
 const MIN_TIMEOUT_MS = 1_000;
-const MAX_TIMEOUT_MS = 60_000;
+const MAX_TIMEOUT_MS = 600_000;
 
 function json(data: unknown, status = 200) {
   return Response.json(data, {
