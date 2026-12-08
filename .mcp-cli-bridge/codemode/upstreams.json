@@ -120,7 +120,7 @@
       ],
       "cwd": "${CODEMODE_ROOT}/../..",
       "env": {
-        "PC_AGENT_PYTHON": "/home/celos/parrot-ai/venv/bin/python"
+        "PC_AGENT_PYTHON": "/home/celos/alterego/.venv/bin/python"
       },
       "enabled": true,
       "startupTimeoutMs": 60000,
