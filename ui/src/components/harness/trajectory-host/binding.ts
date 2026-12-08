@@ -6,6 +6,7 @@
 // events come from the app's session/page RPC; assembly runs the batch
 // port of the original assembler (./assembler.ts) and the cloned
 // TrajectorySnapshotBuilder.
+import { useResourceNone } from "../resource-seam";
 import { useSyncExternalStore } from 'react'
 import type { ComponentType, FC, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -360,6 +361,7 @@ export function trajectoryGlobalProps(): {
   useSessionAccess: (sessionId: SessionId, action: RemoteEndpoint) => boolean
   useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>
   useSessionStatus: UseSessionStatus
+  useResource: typeof useResourceNone
 } {
   return {
     useSessions: selectorHook(sessionsSource) as UseSessions,
@@ -367,6 +369,7 @@ export function trajectoryGlobalProps(): {
     useSessionAccess: () => true,
     useWorkspaces: selectorHook(workspacesSource),
     useSessionStatus: selectorHook(statusSource) as UseSessionStatus,
+    useResource: useResourceNone,
   }
 }
 

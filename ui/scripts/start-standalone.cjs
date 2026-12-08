@@ -1,7 +1,8 @@
 /**
  * Runs the self-contained server that `next build` writes to .next/standalone
- * (the same server the Electron shell runs). Listens on all interfaces so the
- * UI is reachable from other machines on the LAN.
+ * (the same server the Electron shell runs). The app server itself binds
+ * loopback only; network access goes through the paired-access gate in
+ * app-gate.cjs (spawned below), so the app is never an open LAN service.
  *
  * The standalone server changes its working directory, so the repo root and the
  * data folder are passed as absolute paths before it starts.
@@ -41,11 +42,27 @@ try {
   }
 } catch {}
 process.env.PORT = process.env.PORT || "3456";
-process.env.HOSTNAME = process.env.HOSTNAME || "0.0.0.0";
+process.env.HOSTNAME = process.env.HOSTNAME || "127.0.0.1";
 process.env.SUPER_ANYTHING_ROOT = process.env.SUPER_ANYTHING_ROOT || path.resolve(uiRoot, "..");
 process.env.STUDIO_DATA_DIR = process.env.STUDIO_DATA_DIR || path.join(uiRoot, ".data");
 
 require(path.join(uiRoot, ".next", "standalone", "server.js"));
+// Paired-access gate for phones (see app-gate.cjs). Listens on the app port
+// on this machine's network addresses and proxies only requests carrying a
+// valid paired session; everything else is refused. Skip with APP_GATE=off.
+if (process.env.APP_GATE !== "off") {
+  const gate = spawn(process.execPath, [path.join(__dirname, "app-gate.cjs")], {
+    stdio: "inherit",
+    env: process.env,
+  });
+  gate.on("error", (err) => console.error("[app-gate] could not start:", err.message));
+  gate.unref();
+  const stopGate = () => {
+    if (gate.exitCode === null && !gate.killed) gate.kill();
+  };
+  process.on("exit", stopGate);
+}
+
 
 // Embeddable harness UI (see harness-proxy.cjs). Skip with HARNESS_PROXY=off.
 // Exactly one proxy per server process: it is stopped when this process exits,

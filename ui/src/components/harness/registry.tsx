@@ -9,7 +9,7 @@ import SettingsGeneral from "./SettingsGeneral";
 import SettingsModels from "./SettingsModels";
 import SettingsPlugins from "./SettingsPlugins";
 import SettingsPresets from "./SettingsPresets";
-import SettingsRemote from "./SettingsRemote";
+import RemoteConnectionPanel from "./remote-connection-host/host";
 import HyperPipePanel from "./HyperPipePanel";
 import SelfCheckPanel from "./SelfCheckPanel";
 import ShortcutsPanel from "./ShortcutsPanel";
@@ -44,7 +44,7 @@ export const PANELS: Record<string, PanelDef> = {
   "settings-subagent": { id: "settings-subagent", title: "Settings · Subagent", Component: SettingsPlugins, section: "subagent" },
   "settings-web-search": { id: "settings-web-search", title: "Settings · Web search & fetch", Component: SettingsPlugins, section: "web" },
   "settings-presets": { id: "settings-presets", title: "Settings · Agent presets", Component: SettingsPresets },
-  "settings-remote": { id: "settings-remote", title: "Settings · Remote connection", Component: SettingsRemote },
+  "settings-remote": { id: "settings-remote", title: "Settings · Remote connection", Component: RemoteConnectionPanel },
   feedback: { id: "feedback", title: "Feedback", Component: AccountPanel, section: "feedback" },
   "sign-in": { id: "sign-in", title: "Sign in", Component: AccountPanel, section: "sign-in" },
   "api-key": { id: "api-key", title: "Add API Key", Component: AccountPanel, section: "api-key" },

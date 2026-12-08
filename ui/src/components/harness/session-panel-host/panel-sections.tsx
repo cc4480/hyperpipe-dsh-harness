@@ -16,6 +16,7 @@
  * design and the host shows one factual muted line instead — no roster
  * or board is ever fabricated.
  */
+import { useResourceNone } from "../resource-seam";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { SessionId } from "@deepseek-ai/dsh-session/types";
 import type {
@@ -170,6 +171,7 @@ function usePanelKits(current: SessionId | null) {
     useSessionAccess: usePanelSessionAccess as never,
     useWorkspaces: inertHook,
     useSessionStatus: useSessionStatus as never,
+    useResource: useResourceNone,
     useDocumentPortal,
     useMobile,
     useMediaQuery,

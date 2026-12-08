@@ -15,6 +15,7 @@ import { ConversationViewTabs, TrajectoryHost, TrajectorySessionBridge, useConvT
 import { liveTokensFetch } from "@/lib/liveTokens";
 import { RightSidebar } from "@/components/harness/right/RightSidebar";
 import { PanelHost } from "@/components/harness/PanelHost";
+import { RemoteConnectionOverlays } from "@/components/harness/remote-connection-host/host";
 import { ThreadPersistence } from "@/components/ThreadPersistence";
 import { appStorage } from "@/lib/appStorage";
 import { library } from "@/lib/library";
@@ -248,6 +249,7 @@ export default function Home() {
         ) : null}
 
         {panel ? <PanelHost panel={panel} onClose={() => setPanel(null)} /> : null}
+        <RemoteConnectionOverlays />
 
         <main id="sa-main" tabIndex={-1}>
           {view === "deck" ? (

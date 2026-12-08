@@ -29,6 +29,7 @@
 //   index.ts (`/permission <preset>` via commands/execute).
 // - PlanChip: exitPlanMode mirrors the plan package's index.ts
 //   (`/plan off` via commands/execute).
+import { useResourceNone } from "../resource-seam";
 import {
   createElement,
   useCallback,
@@ -473,6 +474,7 @@ export default function SeatStrip() {
     useSessionAccess: useSessionAccess as never,
     useWorkspaces: inertUseWorkspaces as never,
     useSessionStatus: panelUseSessionStatus as never,
+    useResource: useResourceNone,
     useDocumentPortal,
     useMobile,
     useMediaQuery,

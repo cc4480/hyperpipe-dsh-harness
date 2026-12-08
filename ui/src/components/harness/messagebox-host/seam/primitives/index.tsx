@@ -33,7 +33,9 @@ export {
   IconSearchOutlineRegular,
   IconUsersOutlineRegular,
   IconWarningOutlineRegular,
+  IconWarningOutlineMedium,
 } from "../../../right/guide/primitives/icons/index.tsx";
+export { writeClipboard } from "./clipboard.ts";
 
 export { Input } from "./Input.tsx";
 export { Tag } from "./Tag.tsx";
