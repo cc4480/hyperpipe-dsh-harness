@@ -114,9 +114,15 @@ export default function Home() {
   const [right, setRight] = useState(false);
   const [panel, setPanel] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CatalogCounts | null>(null);
-  // The Command Deck is the landing page: the app opens on the start page,
-  // and the AI Studio chat is one click away via the top switcher.
+  // The Command Deck is the landing page: the app opens on the start page.
+  // The view switcher is not rendered on the deck (owner's order 2026-12-08):
+  // chat is reached from the deck via the "Open in AI" handoffs, and the
+  // switcher remains available in the chat view.
   const [view, setView] = useState<"chat" | "deck">("deck");
+  // Alias for the switcher's own active-state checks: the switcher renders
+  // only when view !== "deck", where a direct view === "deck" comparison
+  // trips TS control-flow narrowing (TS2367).
+  const viewForSwitcher = view;
   const [convTab] = useConvTab();
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
@@ -198,6 +204,7 @@ export default function Home() {
           Skip to chat
         </a>
 
+        {view !== "deck" ? (
         <nav className="sa-top-switcher" aria-label="Studio views">
           <button
             type="button"
@@ -210,9 +217,9 @@ export default function Home() {
           </button>
           <button
             type="button"
-            className={`sa-switch-btn ${view === "deck" ? "is-active" : ""}`}
+            className={`sa-switch-btn ${viewForSwitcher === "deck" ? "is-active" : ""}`}
             onClick={() => { setPanel(null); setView("deck"); }}
-            aria-pressed={view === "deck"}
+            aria-pressed={viewForSwitcher === "deck"}
             aria-label="Command Deck"
           >
             <LayoutDashboard size={13} aria-hidden="true" /> Command Deck
@@ -227,6 +234,7 @@ export default function Home() {
             <PanelRight size={13} aria-hidden="true" /> Terminal · Browser · Files
           </button>
         </nav>
+        ) : null}
 
         {panel ? <PanelHost panel={panel} onClose={() => setPanel(null)} /> : null}
 
