@@ -1,6 +1,7 @@
 "use client";
-import { Bot, FileText, Files, Globe, ListChecks, ListTree, PackageOpen, Terminal as TermIcon, Timer, Waypoints, X } from "lucide-react";
+import { Bot, FileText, Files, Globe, LayoutGrid, ListChecks, ListTree, PackageOpen, Terminal as TermIcon, Timer, Waypoints, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import StartTab, { type StartTabProps } from "./StartTab";
 import AgentsTab from "./AgentsTab";
 import BrowserTab from "./BrowserTab";
 import DeliverablesTab from "./DeliverablesTab";
@@ -15,9 +16,10 @@ import { TabErrorBoundary } from "./TabErrorBoundary";
 import { rightSidebarCss, tabButtonStyle, tabStripMask, tabStripStyle, useRightTab } from "./tabStyle";
 import { PanelHeader } from "../ui";
 
-type Tab = { id: string; label: string; icon: ReactNode; Component: ComponentType };
+type Tab = { id: string; label: string; icon: ReactNode; Component: ComponentType<StartTabProps> };
 const S = 14;
 export const RIGHT_TABS: Tab[] = [
+  { id: "start", label: "Start", icon: <LayoutGrid size={S} />, Component: StartTab },
   { id: "terminal", label: "Terminal", icon: <TermIcon size={S} />, Component: TerminalTab },
   { id: "browser", label: "Browser", icon: <Globe size={S} />, Component: BrowserTab },
   { id: "files", label: "Files", icon: <Files size={S} />, Component: FilesTab },
@@ -141,8 +143,16 @@ const rightSidebarPolishCss = `
 `;
 
 /** Harness right sidebar, native in the Studio: tabbed docked panel (Terminal, Browser, Files, ...). */
-export function RightSidebar({ onClose }: { onClose: () => void }) {
-  const [active, selectTab] = useRightTab(TAB_IDS, "terminal");
+export function RightSidebar({
+  onClose,
+  onOpenPanel,
+  onOpenDeck,
+}: {
+  onClose: () => void;
+  onOpenPanel: (id: string) => void;
+  onOpenDeck: () => void;
+}) {
+  const [active, selectTab] = useRightTab(TAB_IDS, "start");
   const tab = RIGHT_TABS.find((t) => t.id === active) ?? RIGHT_TABS[0];
   const C = tab.Component;
 
@@ -378,7 +388,11 @@ export function RightSidebar({ onClose }: { onClose: () => void }) {
       >
         <div style={{ display: "flex", flexDirection: "column", minHeight: 220 }}>
           <TabErrorBoundary key={tab.id} tabId={tab.id} label={tab.label}>
-            <C />
+            <C
+              onNavigate={(id) => select(id)}
+              onOpenPanel={onOpenPanel}
+              onOpenDeck={onOpenDeck}
+            />
           </TabErrorBoundary>
         </div>
       </div>

@@ -147,6 +147,47 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   --openui-chat-user-response-text: var(--sa-fog);
 }
 
+/* Same remap for theme scopes whose class attribute does not START with the
+   prefix (the [class^=...] selectors above miss those), plus the sidebar
+   surface itself: the library paints the sidebar container transparent and
+   still owns purple tokens, so the sidebar gets the Anything logo palette —
+   dark navy surface, teal/green accent, no purple or magenta. */
+.sa-shell[data-mode="dark"] [class*="openui-theme-"],
+html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
+  --openui-background: var(--sa-ink);
+  --openui-foreground: var(--sa-panel);
+  --openui-popover-background: var(--sa-panel-2);
+  --openui-text-neutral-primary: var(--sa-fog);
+  --openui-text-neutral-secondary: color-mix(in srgb, var(--sa-fog) 62%, transparent);
+  --openui-text-neutral-tertiary: color-mix(in srgb, var(--sa-fog) 30%, transparent);
+  --openui-border-default: var(--sa-line);
+  --openui-border-interactive: rgba(255, 255, 255, 0.14);
+  --openui-border-interactive-emphasis: var(--sa-accent-line);
+  --openui-highlight-subtle: rgba(255, 255, 255, 0.02);
+  --openui-highlight: var(--sa-hover);
+  --openui-highlight-strong: rgba(255, 255, 255, 0.1);
+  --openui-highlight-intense: rgba(255, 255, 255, 0.22);
+  --openui-sunk-light: rgba(255, 255, 255, 0.02);
+  --openui-sunk: var(--sa-line);
+  --openui-sunk-deep: rgba(255, 255, 255, 0.08);
+  --openui-elevated-light: rgba(255, 255, 255, 0.04);
+  --openui-elevated: rgba(255, 255, 255, 0.08);
+  --openui-elevated-strong: rgba(255, 255, 255, 0.16);
+  --openui-elevated-intense: rgba(255, 255, 255, 0.32);
+  --openui-chat-user-response-bg: var(--sa-panel-2);
+  --openui-chat-user-response-text: var(--sa-fog);
+}
+
+.sa-shell .openui-agent-sidebar-container {
+  background: linear-gradient(180deg, var(--sa-panel) 0%, var(--sa-ink) 100%);
+  --openui-background: var(--sa-ink);
+  --openui-foreground: var(--sa-panel);
+  --openui-inverted-background: var(--sa-panel-2);
+  --openui-purple-background: var(--sa-signal-dim);
+  --openui-text-purple-primary: var(--sa-accent);
+  --openui-text-purple-inverted: var(--sa-ink);
+}
+
 /* ══ Shared components ══ */
 
 /* Wordmark */
@@ -684,11 +725,14 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   --sa-main-axis-offset: calc((var(--sa-sidebar-width-collapsed) - min(520px, 45vw)) / 2);
 }
 
-/* Top switcher: fixed, but centred on the chat column's axis (viewport
-   centre + --sa-main-axis-offset), not on the viewport itself. */
+/* View switcher: fixed, centred on the chat column's axis (viewport
+   centre + --sa-main-axis-offset), not on the viewport itself. It lives at
+   the BOTTOM of the screen so the top of the chat stays clean; on the
+   new-chat screen it sits directly under the quick-link cards instead
+   (see the :has welcome rule below). */
 .sa-top-switcher {
   position: fixed;
-  top: 10px;
+  bottom: 12px;
   left: calc(50% + var(--sa-main-axis-offset));
   transform: translateX(-50%);
   z-index: 50;
@@ -708,6 +752,23 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   background: rgba(255, 255, 255, 0.85);
   border-color: var(--sa-line);
   box-shadow: 0 12px 32px rgba(15, 23, 32, 0.12);
+}
+
+/* New chat: the switcher goes directly under the quick-link cards, not at
+   the very bottom of the screen. The welcome block (logo, headline,
+   composer, starter cards) is vertically centred; with the 136px logo its
+   lower edge lands ~359px below the viewport centre, so anchor there.
+   Short windows fall back to the plain bottom placement. */
+.sa-shell:has(.openui-agent-welcome-screen) .sa-top-switcher {
+  top: calc(50dvh + 359px);
+  bottom: auto;
+}
+
+@media (max-height: 840px) {
+  .sa-shell:has(.openui-agent-welcome-screen) .sa-top-switcher {
+    top: auto;
+    bottom: 12px;
+  }
 }
 
 .sa-switch-btn {
@@ -1387,9 +1448,10 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
 
 /* ══ Chat ══ */
 
-/* Chat header: title row first, then one compact toolbar row. The header is a
-   normal flex child instead of an overlay, so the message list always starts
-   below it; the fixed top switcher keeps its 56px clearance. */
+/* Chat header: title row first, then one contained toolbar bar. The header
+   is a normal flex child instead of an overlay, so the message list always
+   starts below it; the view switcher lives at the bottom of the screen
+   now, so the header needs no top clearance. */
 .openui-agent-thread-header {
   position: relative !important;
   inset: auto !important;
@@ -1400,12 +1462,19 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   align-items: stretch;
   justify-content: flex-start;
   gap: var(--sa-space-2);
-  padding: 56px max(var(--sa-chat-gutter), calc((100% - var(--sa-chat-column)) / 2 + var(--sa-chat-gutter))) var(--sa-space-2) !important;
+  padding: 14px max(var(--sa-chat-gutter), calc((100% - var(--sa-chat-column)) / 2 + var(--sa-chat-gutter))) var(--sa-space-2) !important;
 }
 
-.openui-agent-thread-header__start:empty,
-.openui-agent-thread-header__center:empty {
+.openui-agent-thread-header__start:empty {
   display: none;
+}
+
+/* The title row keeps its height even when empty (29px = title line +
+   padding + hairline), so selecting a thread never grows the header and
+   shoves the chat down. */
+.openui-agent-thread-header__center:empty {
+  display: flex;
+  min-height: 29px;
 }
 
 .openui-agent-thread-header__center {
@@ -1441,6 +1510,8 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   box-shadow: 0 0 8px var(--sa-signal-dim);
 }
 
+/* One contained bar: the toolbar chips sit on a single bordered surface
+   inside the chat column instead of two loose rows floating on the chat. */
 .openui-agent-thread-header__end {
   order: 2;
   flex: 0 0 auto;
@@ -1451,6 +1522,10 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   gap: var(--sa-space-1) var(--sa-space-2);
   min-height: 0;
   max-width: 100%;
+  background: var(--sa-chip);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-card);
+  padding: 6px 8px;
 }
 
 .openui-agent-thread-header__end > * {
@@ -1520,6 +1595,32 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
 
 .sa-shell .openui-agent-welcome-screen__desktop-starters .openui-agent-conversation-starter--card {
   padding-inline: 0;
+}
+
+/* New-chat logo: a real centerpiece, ~2x the library's 64px cap. */
+.sa-shell .openui-agent-welcome-screen__image {
+  width: 136px;
+  height: 136px;
+  border-radius: 28px;
+}
+
+/* Quick links: wrap into a tidy grid so every starter card is fully
+   visible inside the chat column, and let card labels render complete
+   instead of the library's 2-line clamp. */
+.sa-shell .openui-agent-conversation-starter--card {
+  flex-wrap: wrap;
+}
+
+.sa-shell .openui-agent-conversation-starter-item-card {
+  flex: 1 1 200px;
+}
+
+.sa-shell .openui-agent-conversation-starter-item-card__text {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
 }
 
 /* Error card: one danger surface, title and body on the shared type scale. */
@@ -1734,7 +1835,8 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   flex-direction: column;
   background: var(--sa-panel-bg);
   backdrop-filter: blur(12px);
-  padding-top: 56px;
+  /* The view switcher sits at the bottom now: no top clearance needed. */
+  padding-top: 0;
 }
 
 .sa-hpanel-head {
@@ -1823,7 +1925,8 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   flex-direction: column;
   background: var(--sa-panel-bg);
   border-left: 1px solid var(--sa-line);
-  padding-top: 56px;
+  /* The view switcher sits at the bottom now: no top clearance needed. */
+  padding-top: 0;
   backdrop-filter: blur(12px);
 }
 
@@ -1948,10 +2051,10 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
     --sa-main-axis-offset: 0px;
   }
 
-  /* Mobile: the library draws its menu/new-chat buttons in the top bar,
-     so drop the switcher below them. */
+  /* Mobile: the switcher stays at the bottom (the top of the chat stays
+     clean on every screen size); it just gets tighter. */
   .sa-top-switcher {
-    top: 58px;
+    bottom: 8px;
     max-width: calc(100vw - 16px);
     gap: 2px;
     padding: 3px;
@@ -1964,12 +2067,12 @@ html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
   }
 
   .openui-agent-thread-header {
-    padding-top: 96px !important;
+    padding-top: 14px !important;
   }
 
   .sa-hpanel,
   .sa-right {
-    padding-top: 96px;
+    padding-top: 0;
   }
 
   .sa-hpanel {

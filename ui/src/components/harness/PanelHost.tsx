@@ -81,12 +81,14 @@ function PanelShell({
   title,
   subtitle,
   onClose,
+  wide,
   children,
 }: {
   left: number;
   title: string;
   subtitle?: string;
   onClose: () => void;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -145,7 +147,11 @@ function PanelShell({
             padding: "var(--sa-space-4) clamp(16px, 3vw, 24px) var(--sa-space-6)",
           }}
         >
-          <div style={{ width: "100%", maxWidth: CONTENT_MAX, margin: "0 auto", minWidth: 0 }}>{children}</div>
+          <div
+            style={{ width: "100%", maxWidth: wide ? "none" : CONTENT_MAX, margin: "0 auto", minWidth: 0 }}
+          >
+            {children}
+          </div>
         </div>
         {edges.top ? <div aria-hidden="true" style={fadeTop} /> : null}
         {edges.bottom ? <div aria-hidden="true" style={fadeBottom} /> : null}
@@ -253,6 +259,7 @@ export function PanelHost({ panel, onClose }: { panel: string; onClose: () => vo
       title={def.title}
       subtitle={def.section ? humanize(def.section) : undefined}
       onClose={onClose}
+      wide={def.wide}
     >
       <PanelErrorBoundary key={panel} panel={panel} onClose={onClose}>
         <C section={def.section} />

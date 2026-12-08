@@ -261,9 +261,9 @@ export default function Home() {
                 <Image
                   src={ANYTHING_LOGO}
                   alt="Anything"
-                  width={68}
-                  height={68}
-                  style={{ borderRadius: 16 }}
+                  width={136}
+                  height={136}
+                  style={{ borderRadius: 28 }}
                 />
               }
               title="One call. Every capability."
@@ -273,7 +273,17 @@ export default function Home() {
             />
             {/* Rendered as a child slot so its tabs sit inside the chat
                 provider: they read the selected thread/session from it. */}
-            {right ? <RightSidebar onClose={() => setRight(false)} /> : null}
+            {right ? (
+              <RightSidebar
+                onClose={() => setRight(false)}
+                onOpenPanel={(id) => setPanel(id)}
+                onOpenDeck={() => {
+                  setPanel(null);
+                  setView("deck");
+                  setRight(false);
+                }}
+              />
+            ) : null}
           </AgentInterface>
           )}
         </main>

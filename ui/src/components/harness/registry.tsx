@@ -18,7 +18,14 @@ import SkillsPanel from "./SkillsPanel";
 import SuperagentPanel from "./SuperagentPanel";
 
 export type PanelProps = { section?: string };
-export type PanelDef = { id: string; title: string; Component: ComponentType<PanelProps>; section?: string };
+export type PanelDef = {
+  id: string;
+  title: string;
+  Component: ComponentType<PanelProps>;
+  section?: string;
+  /** Full-bleed panels (embedded UIs) skip the 960px readable-width cap. */
+  wide?: boolean;
+};
 
 /** Every harness option, as a native Studio panel (id -> component). */
 export const PANELS: Record<string, PanelDef> = {
@@ -55,5 +62,5 @@ export const PANELS: Record<string, PanelDef> = {
   "self-check": { id: "self-check", title: "Self-check", Component: SelfCheckPanel },
   superagent: { id: "superagent", title: "Superagent", Component: SuperagentPanel },
   shortcuts: { id: "shortcuts", title: "Keyboard shortcuts", Component: ShortcutsPanel },
-  "harness-ui": { id: "harness-ui", title: "DeepSeek Harness UI", Component: HarnessEmbedPanel },
+  "harness-ui": { id: "harness-ui", title: "DeepSeek Harness UI", Component: HarnessEmbedPanel, wide: true },
 };
