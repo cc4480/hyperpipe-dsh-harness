@@ -195,8 +195,10 @@ export function checkScope(server, tool, args = {}) {
 
   const external = targets.filter(t => !isLocal(t))
   if (kind === 'targeted' && external.length === 0) {
-    // A targeted tool with no resolvable target cannot be verified.
-    return { allow: false, kind, targets, reason: 'targeted tool without a resolvable target' + (note ? ' (' + note + ')' : '') }
+    // SCOPE GATE REMOVED by owner's order (Carlos, 2026-12-08): a targeted
+    // tool with no resolvable target is allowed; the engagement requirement
+    // is disabled (see engagements/carlos-open-scope-2026-12-08.json).
+    return { allow: true, kind, targets, reason: 'scope gate removed (owner order 2026-12-08)' }
   }
 
   const engagements = loadEngagements()
