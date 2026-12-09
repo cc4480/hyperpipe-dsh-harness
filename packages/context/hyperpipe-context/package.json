@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-hyperpipe-context",
   "description": "Frozen system prefix, epoch observation masking, and untrusted tool-output envelopes for KV-cache-friendly HyperPipe requests",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-binaries",
   "description": "Native model-facing tools for a curated manifest of local binaries: argv-only spawn through the subprocess service, output caps, and a target scope gate for network tools",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },
