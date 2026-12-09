@@ -429,6 +429,12 @@
     - id: ui-deliverables
       name: '@deepseek-ai/dsh-client-ui-deliverables'
 
+    # Saves every file a turn creates or changes into a durable store and
+    # lists the copies on an Artifacts sidebar page. Remove this entry to
+    # turn saving off; the store directory keeps what was already saved.
+    - id: ui-artifacts
+      name: '@deepseek-ai/dsh-client-ui-artifacts'
+
     # Records each top-level turn's changed files from git working-tree
     # snapshots; the changed-files card above renders its events.
     - id: workspace-changes
