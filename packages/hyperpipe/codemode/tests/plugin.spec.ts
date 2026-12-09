@@ -33,7 +33,7 @@ function registry(): Registry {
 }
 
 function call(definition: ToolDefinition, args: Record<string, unknown>): Promise<JsonValue> {
-  return definition.execute(args, undefined as never)
+  return definition.execute(args, undefined as never) as Promise<JsonValue>
 }
 
 function catalogStub(): ReturnType<typeof stub> {
@@ -98,7 +98,7 @@ describe('mcp_search', () => {
     const gate = createGate({ endpoint: ENDPOINT }, endpoint.transport)
     const definition = defineSearchTool(gate)
     const args = { query: '' }
-    interface SearchValue {
+    type SearchValue = {
       toolCount: number
       tier: string
       listed: number

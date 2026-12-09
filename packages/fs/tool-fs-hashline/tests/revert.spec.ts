@@ -8,7 +8,7 @@ import { HashlineSnapshots } from '../src/snapshots.ts'
 import type { SnapshotId } from '../src/snapshots.ts'
 import { setup, text } from './fixture.ts'
 
-interface EditValue {
+type EditValue = {
   path: string
   changed: boolean
   diagnostics: string[]
@@ -17,7 +17,7 @@ interface EditValue {
   preview: string
 }
 
-interface RevertValue {
+type RevertValue = {
   restored: string[]
   unchanged: string[]
   paths: string[]
