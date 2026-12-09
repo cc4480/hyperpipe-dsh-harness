@@ -4,7 +4,9 @@ import {
   createAssistantMessage, createSystemMessage, createToolResultMessage, createUserMessage,
   type ContentBlock, type ToolCallId,
 } from '@deepseek-ai/dsh-llm'
-import { foldSurface, Session, type SessionId, type SessionMessageProjection } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, SessionLogOffset, type Session, type SessionId, type SessionMessageProjection } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { foldSurface, Session as SessionClass } from '@deepseek-ai/dsh-session-store'
 import {
   applyEpochMask, hyperpipeMaskProjection, maskPlaceholder, maskedObservationCount, messagesChars,
   observationHandle, planEpochMask, type ResolvedConfig,
@@ -25,7 +27,11 @@ const TOOL_CHARS = 5_000
 const SYSTEM_CHARS = 800
 
 function createSession(id: string, projections: readonly SessionMessageProjection[] = []): Session {
-  return Session.create(brandString<SessionId>(id), undefined, undefined, undefined, projections)
+  const sessionId = brandString<SessionId>(id)
+  return SessionClass.fromData(
+    new ArraySessionData({ header: buildSessionHeader(sessionId), inheritedEventCount: SessionLogOffset(0), events: [] }),
+    { mode: 'create', projections },
+  )
 }
 
 function textBlock(text: string): ContentBlock {
@@ -127,7 +133,11 @@ describe('epoch observation masking', () => {
     const events = session.snapshotEvents()
     const replayed = createSession('between-boundaries-replay', [hyperpipeMaskProjection])
     // Rebuilding a session from the same seed must produce the same byte size.
-    const seeded = Session.create(brandString<SessionId>('seeded'), events, undefined, undefined, [hyperpipeMaskProjection])
+    const seededId = brandString<SessionId>('seeded')
+    const seeded = SessionClass.fromData(
+      new ArraySessionData({ header: buildSessionHeader(seededId), inheritedEventCount: SessionLogOffset(0), events: [...events] }),
+      { mode: 'create', projections: [hyperpipeMaskProjection] },
+    )
     expect(messagesChars(seeded.deriveMessages())).toBe(live)
     expect(replayed.deriveMessages()).toEqual([])
     const fold = foldSurface(events, [hyperpipeMaskProjection])
