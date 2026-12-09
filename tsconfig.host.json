@@ -632,6 +632,7 @@
     { "path": "./packages/fs/fs-sandbox" },
     { "path": "./packages/fs/tool-fs" },
     { "path": "./packages/fs/tool-fs-search" },
+    { "path": "./packages/fs/tool-fs-hashline" },
     { "path": "./packages/hyperpipe/tool-binaries" },
     { "path": "./packages/hyperpipe/codemode" },
     { "path": "./packages/hyperpipe/sandbox" },
