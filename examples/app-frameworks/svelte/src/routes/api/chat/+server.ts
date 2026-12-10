@@ -23,6 +23,7 @@ import {
 } from "ai";
 import { checkProgram, explainProgram, insightsFromData, extractAttachedData, componentDiff, normalizeProgramText } from "$lib/server/check";
 import { autofixGeneration, autofixTransform, type AutofixResult } from "$lib/server/autofix";
+import { compatConfig, zenBaseURL } from "$lib/server/lanes";
 import {
   HARNESS_ADDENDUM,
   ensureOpenUiWorkspace,
@@ -108,14 +109,14 @@ const museLane = createOpenAI({
 // are the $0-priced chat models from the live Zen catalog.
 const zen = createOpenAI({
   apiKey: "opencode-local",
-  baseURL: "http://localhost:8093/v1",
+  baseURL: zenBaseURL(),
 });
 const ZEN_MODELS: Record<string, string> = {
   "zen-pickle": "big-pickle",
   "zen-deepseek": "deepseek-v4.1-flash-free",
   "zen-mimo": "mimo-v2.6-flash-free",
   "zen-iceman": "iceman-free",
-  "zen-flint": "flint-40b-free",
+  "zen-flint": "flint-v1.1-free",
   "zen-nemotron-vl": "nemotron-3.5-super-vl-free",
   "zen-nemotron": "nemotron-3.5-lightning-free",
   "zen-hy4": "hy4-flash-free",
@@ -129,9 +130,26 @@ interface ResolvedModel {
   profile: ModelProfile;
 }
 
+// Generic OpenAI-compatible lane (owner's own endpoint; unconfigured = null).
+const compatCfg = compatConfig();
+const compat = compatCfg ? createOpenAI({ apiKey: compatCfg.apiKey, baseURL: compatCfg.baseURL }) : null;
+
+// Model-agnostic default: the hosted Thesys lane only when its key is
+// seated; otherwise the owner's compatible endpoint, otherwise the free
+// opencode lane. The client picker may still send "flash" — POST below
+// reroutes it through the same rule so a keyless box never dead-ends.
+function effectiveDefault(): string {
+  if (env.THESYS_API_KEY) return DEFAULT_MODEL;
+  if (compat) return "compat";
+  return "zen-deepseek";
+}
+
 function resolveLlm(id: string): ResolvedModel {
   const info = modelInfo(id);
   const zenId = ZEN_MODELS[info.id];
+  if (info.id === "compat" && compat && compatCfg) {
+    return { id: info.id, llm: compat.chat(compatCfg.model), profile: info.profile };
+  }
   if (info.id === "ember" && emberToken) {
     return { id: info.id, llm: ember.chat("muse-ember"), profile: info.profile };
   }
@@ -144,11 +162,15 @@ function resolveLlm(id: string): ResolvedModel {
   if (zenId) {
     return { id: info.id, llm: zen.chat(zenId), profile: info.profile };
   }
-  return {
-    id: DEFAULT_MODEL,
-    llm: openai.chat("google/gemini-3.6-flash-free"),
-    profile: modelInfo(DEFAULT_MODEL).profile,
-  };
+  const fallbackId = effectiveDefault();
+  const fallbackInfo = modelInfo(fallbackId);
+  if (fallbackId === "compat" && compat && compatCfg) {
+    return { id: fallbackId, llm: compat.chat(compatCfg.model), profile: fallbackInfo.profile };
+  }
+  if (fallbackId === DEFAULT_MODEL) {
+    return { id: fallbackId, llm: openai.chat("google/gemini-3.6-flash-free"), profile: fallbackInfo.profile };
+  }
+  return { id: fallbackId, llm: zen.chat(ZEN_MODELS[fallbackId] ?? "deepseek-v4.1-flash-free"), profile: fallbackInfo.profile };
 }
 
 // Some reasoning-capable free lanes reject an explicit temperature; only
@@ -302,7 +324,9 @@ async function harnessTurn({
     // Last gate before render: the same Autofix repair the other lanes get.
     let autofixed: AutofixResult | null = null;
     try {
-      const coreMessages = await convertToModelMessages(messages);
+      // harnessTurn receives loosely-typed JSON messages; the converter wants
+      // UIMessage[] — the shape is validated by the SDK at runtime.
+      const coreMessages = await convertToModelMessages(messages as unknown as import("ai").UIMessage[]);
       autofixed = await autofixGeneration({
         generation: text,
         messages: coreMessages,
@@ -379,7 +403,10 @@ async function harnessTurn({
 
 export async function POST({ request }: { request: Request }) {
   const { messages, model, verify } = await request.json();
-  const requested = typeof model === "string" && model ? model : DEFAULT_MODEL;
+  let requested = typeof model === "string" && model ? model : effectiveDefault();
+  // The picker's stock default is the hosted lane; on a keyless box reroute
+  // it to the effective default instead of failing on an unconfigured lane.
+  if (requested === DEFAULT_MODEL && !env.THESYS_API_KEY) requested = effectiveDefault();
   // Harness lane: real hyperpipe-dsh SDK sessions (profile "codemode") —
   // the agent sees only the gateway's search + execute. Bypasses the
   // AI-SDK model resolution entirely.

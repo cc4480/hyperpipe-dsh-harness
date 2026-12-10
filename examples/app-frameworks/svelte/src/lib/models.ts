@@ -36,9 +36,23 @@ export const MODELS: ModelInfo[] = [
     profile: "rich",
     temperature: 0.35,
     maxOutputTokens: 8000,
-    fallback: ["zen-deepseek", "local"],
+    fallback: ["compat", "zen-deepseek", "local"],
     quality: 3,
     speed: 3,
+  },
+  {
+    id: "compat",
+    label: "Custom · OpenAI-compatible",
+    short: "Custom",
+    group: "Hosted",
+    description: "Your own OpenAI-compatible endpoint (env-configured; e.g. Qwen token-plan)",
+    strength: "Model-agnostic: whatever provider the owner seats, no OpenAI account needed.",
+    profile: "rich",
+    temperature: 0.35,
+    maxOutputTokens: 8000,
+    fallback: ["zen-deepseek", "local"],
+    quality: 3,
+    speed: 2,
   },
   {
     id: "flash-x2",
@@ -322,9 +336,10 @@ export function modelBadge(id: string): string {
 }
 
 /** Which backend lane serves this model — used for the health dot. */
-export function laneForModel(id: string): "thesys" | "zen" | "muse" | "ember" | "local" | "harness" {
+export function laneForModel(id: string): "thesys" | "zen" | "muse" | "ember" | "local" | "harness" | "compat" {
   const info = modelInfo(id);
   if (info.group === "OpenCode free") return "zen";
+  if (info.id === "compat") return "compat";
   if (info.id === "harness") return "harness";
   if (info.id === "muse-me") return "muse";
   if (info.id === "ember") return "ember";

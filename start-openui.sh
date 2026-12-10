@@ -1,7 +1,9 @@
 #!/bin/bash
 # Start the OpenUI Svelte app with its server-side keys loaded from their
-# on-box homes. Always launch the app through this script — a bare
-# "vite dev" has no THESYS_API_KEY and the app will ask for an API key.
+# on-box homes. Always launch the app through this script. Model-agnostic:
+# no OpenAI account is required — the app runs on the owner's own
+# OpenAI-compatible endpoint (Qwen token-plan), the free opencode models via
+# the local shim, or any optional hosted lane whose key is seated.
 # Node 24 is REQUIRED: the harness lane spawns its SDK child under
 # process.execPath, and the child dies instantly under Node 20.
 #
@@ -29,20 +31,57 @@ if [ -n "$PID" ] && tr '\0' ' ' < "/proc/$PID/cmdline" 2>/dev/null | grep -q 'vi
   kill "$PID"
   sleep 2
 fi
-KEY=$(grep -E "^OPENAI_API_KEY=" ~/super-anything/ui/.env.local | head -1 | cut -d= -f2-)
-TOK=$(cat ~/.config/ember-proxy/token)
-if [ -z "$KEY" ] || [ -z "$TOK" ]; then
-  echo "Missing key material — aborting launch" >&2
-  exit 1
+# --- Key material: every hosted lane is OPTIONAL (model-agnostic) -----------
+# Thesys: only from the app's own .env.local (vite also auto-loads it) or the
+# environment. An OpenAI key is NOT a Thesys key and is never used as one.
+THESYS_KEY="${THESYS_API_KEY:-}"
+APP_ENV="$HERE/examples/app-frameworks/svelte/.env.local"
+if [ -z "$THESYS_KEY" ] && [ -f "$APP_ENV" ]; then
+  THESYS_KEY=$(grep -E "^THESYS_API_KEY=" "$APP_ENV" | head -1 | cut -d= -f2-)
+fi
+# Ember proxy token: optional; the lane stays disabled when unseated.
+TOK=""
+if [ -f "$HOME/.config/ember-proxy/token" ]; then
+  TOK=$(cat "$HOME/.config/ember-proxy/token")
 fi
 # Optional: the user's own OpenCode Zen key, when they have seated one.
 ZENKEY=""
-if [ -f ~/.config/opencode-zen/key ]; then
-  ZENKEY=$(cat ~/.config/opencode-zen/key)
+if [ -f "$HOME/.config/opencode-zen/key" ]; then
+  ZENKEY=$(cat "$HOME/.config/opencode-zen/key")
+fi
+# Generic OpenAI-compatible lane: reuse the owner's existing provider env
+# (Qwen token-plan on this box). Values are exported, never printed.
+OWNER_ENV="$HOME/super-anything/ui/.env.local"
+if [ -f "$OWNER_ENV" ]; then
+  for var in QWEN_API_KEY QWEN_BASE_URL OPENAI_BASE_URL OPENAI_MODEL OPENAI_API_KEY; do
+    if [ -z "${!var:-}" ]; then
+      val=$(grep -E "^$var=" "$OWNER_ENV" | head -1 | cut -d= -f2-)
+      if [ -n "$val" ]; then export "$var=$val"; fi
+    fi
+  done
+fi
+# Zen lane: the hyperpipe opencode shim is the OpenAI-compatible bridge on
+# this box (same free models the standalone :8093 adapter served).
+export OPENUI_ZEN_BASE_URL="${OPENUI_ZEN_BASE_URL:-http://127.0.0.1:3460/v1}"
+# Harness lane wiring (optional lane; needs a dsh profile bundling dsh-sdk-app).
+export OPENUI_DSH_SDK_PATH="${OPENUI_DSH_SDK_PATH:-$HERE/../hyperpipe-dsh-harness/packages/sdk/client/lib/index.js}"
+export OPENUI_DSH_WORKSPACE="${OPENUI_DSH_WORKSPACE:-$HERE/../openui-workspace}"
+# Require at least ONE usable lane — never a specific vendor.
+COMPAT_OK=""
+if [ -n "${OPENUI_COMPAT_API_KEY:-${QWEN_API_KEY:-${OPENAI_API_KEY:-}}}" ] && [ -n "${OPENUI_COMPAT_BASE_URL:-${QWEN_BASE_URL:-${OPENAI_BASE_URL:-}}}" ]; then
+  COMPAT_OK=1
+fi
+ZEN_OK=""
+if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:3460/health"; then ZEN_OK=1; fi
+if [ -z "$THESYS_KEY" ] && [ -z "$TOK" ] && [ -z "$COMPAT_OK" ] && [ -z "$ZEN_OK" ]; then
+  echo "No usable model lane: seat a Thesys key (app .env.local), an ember token," >&2
+  echo "an OpenAI-compatible endpoint (QWEN_API_KEY+QWEN_BASE_URL or OPENUI_COMPAT_*)," >&2
+  echo "or start the opencode shim (hyperpipe-opencode-shim service)." >&2
+  exit 1
 fi
 LOG_DIR="$HERE/../logs"
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/openui-svelte.log"
 ( umask 077; : >> "$LOG" )
-THESYS_API_KEY="$KEY" EMBER_PROXY_TOKEN="$TOK" OPENCODE_API_KEY="$ZENKEY" setsid nohup ./node_modules/.bin/vite dev --host "$HOST" --port 5173 >> "$LOG" 2>&1 &
+THESYS_API_KEY="$THESYS_KEY" EMBER_PROXY_TOKEN="$TOK" OPENCODE_API_KEY="$ZENKEY" setsid nohup ./node_modules/.bin/vite dev --host "$HOST" --port 5173 >> "$LOG" 2>&1 &
 echo "OpenUI starting on http://$HOST:5173 (log: $LOG)"

@@ -1,5 +1,6 @@
 import { json } from "@sveltejs/kit";
 import { env } from "$env/dynamic/private";
+import { compatConfig, zenBaseURL } from "$lib/server/lanes";
 
 // Lightweight lane health for the model picker. Each lane is probed with a
 // short timeout and the result is cached briefly so the header can show a
@@ -7,7 +8,7 @@ import { env } from "$env/dynamic/private";
 export type LaneStatus = "up" | "configured" | "down" | "unconfigured";
 
 interface Lane {
-  key: "thesys" | "zen" | "muse" | "ember" | "local";
+  key: "thesys" | "zen" | "muse" | "ember" | "local" | "compat";
   label: string;
   url: string;
   auth: string | undefined;
@@ -15,6 +16,7 @@ interface Lane {
 }
 
 function lanes(): Lane[] {
+  const compat = compatConfig();
   return [
     {
       key: "thesys",
@@ -26,9 +28,16 @@ function lanes(): Lane[] {
     {
       key: "zen",
       label: "OpenCode",
-      url: "http://localhost:8093/v1/models",
+      url: zenBaseURL() + "/models",
       auth: "opencode-local",
       remote: false,
+    },
+    {
+      key: "compat",
+      label: "Custom endpoint",
+      url: (compat?.baseURL ?? "http://localhost:0/v1") + "/models",
+      auth: compat?.apiKey,
+      remote: true,
     },
     {
       key: "muse",
