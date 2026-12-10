@@ -1,6 +1,47 @@
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+// Audit U4: the pinned @openuidev/lang-core ships a telemetry chunk with a
+// hardcoded PostHog key/host. Its gates read process.env (defined to {} below),
+// so it never fires in a browser — but the dormant code still ships. Replace
+// the chunk with stubs that keep its export aliases: every gate false, every
+// endpoint empty, so rollup drops the capture/fetch code entirely. The stub
+// only touches telemetry helpers (project identity feeds getProjectHash, which
+// is node-only); parser/renderer functionality is untouched. An unrecognized
+// chunk shape fails the build loudly instead of silently shipping telemetry.
+function stripTelemetry(): Plugin {
+	const stubs: Record<string, string> = {
+		isTelemetryDisabled: "function () { return true; }",
+		isRuntimeTelemetryEnabled: "function () { return false; }",
+		isTruthyEnv: "function () { return false; }",
+		getPostHogConfig: 'function () { return { apiKey: "", captureUrl: "" }; }',
+		normalizeProjectIdentity: 'function () { return ""; }',
+		TELEMETRY_REQUEST_TIMEOUT_MS: "0",
+		PROJECT_ID_SALT: '""',
+	};
+	return {
+		name: "openui-strip-telemetry",
+		enforce: "pre",
+		transform(code, id) {
+			if (!/lang-core\/dist\/shared-[^/]*\.mjs$/.test(id) || !code.includes("phc_")) return null;
+			const exportMatch = /export\s*\{([^}]+)\}\s*;?\s*(?:\/\/[^\n]*\s*)*$/.exec(code);
+			if (exportMatch === null) throw new Error("strip-telemetry: export mapping not found");
+			const declarations: string[] = [];
+			const aliases: string[] = [];
+			for (const part of exportMatch[1]!.split(",")) {
+				const pair = /^\s*([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)\s*$/.exec(part);
+				if (pair === null) throw new Error(`strip-telemetry: unmapped export ${part}`);
+				const [, original, alias] = pair;
+				const stub = stubs[original!];
+				if (stub === undefined) throw new Error(`strip-telemetry: unknown telemetry export ${original}`);
+				declarations.push(`const stub_${alias} = ${stub};`);
+				aliases.push(`stub_${alias} as ${alias}`);
+			}
+			return { code: `${declarations.join("\n")}\nexport { ${aliases.join(", ")} };`, map: null };
+		},
+	};
+}
 
 // Standalone renderer bundle for the OpenUI-in-dsh plugin (Phase 2).
 // Built from the Svelte 112-component library in this app
@@ -10,7 +51,7 @@ import { defineConfig } from "vite";
 // Run via: bash build-openui-bundle.sh   (records sha256 + copies into the
 // harness tree at apps/web/public/openui/ with the stock filenames).
 export default defineConfig({
-	plugins: [tailwindcss(), svelte()],
+	plugins: [stripTelemetry(), tailwindcss(), svelte()],
 	// ECharts/zrender read process.env.NODE_ENV at module load (283 hits
 	// in the first build) and plain browsers have no `process` — the
 	// unreplaced reference threw at load and window.__OpenUI never got

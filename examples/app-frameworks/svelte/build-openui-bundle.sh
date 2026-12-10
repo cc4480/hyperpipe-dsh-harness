@@ -22,8 +22,9 @@
 # separate manual step on branch openui-dsh-plugin in the harness tree.
 set -euo pipefail
 export PATH="$HOME/.nvm/versions/node/v24.22.3/bin:$PATH"
-APP_DIR="$HOME/openui-standalone/examples/app-frameworks/svelte"
-HARNESS_DIR="$HOME/hyperpipe-dsh/deepseek-harness"
+# Resolve locations from this script instead of a fixed home layout.
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HARNESS_DIR="${HARNESS_DIR:-$(cd "$APP_DIR/../../../.." && pwd)/hyperpipe-dsh-harness}"
 cd "$APP_DIR"
 echo "== versions =="
 node --version

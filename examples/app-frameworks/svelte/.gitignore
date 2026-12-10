@@ -1,6 +1,9 @@
 node_modules
 .svelte-kit
 build
+# Bundle output: also keeps Tailwind's content scan from feeding on its own
+# previous output (which broke CSS build reproducibility).
+dist-openui-bundle
 .env
 .env.*
 !.env.example
