@@ -22,7 +22,16 @@ if [ ! -x ./node_modules/.bin/vite ]; then
   echo "Dependencies are not installed: run 'pnpm install' in $PWD first" >&2
   exit 1
 fi
-HOST="${OPENUI_HOST:-$(tailscale ip -4 2>/dev/null | head -1)}"
+# Wait briefly for tailscale at boot: a service start during a network flap
+# otherwise binds loopback forever and the GUI iframe cannot reach the app.
+HOST="${OPENUI_HOST:-}"
+if [ -z "$HOST" ]; then
+  for _ in $(seq 1 15); do
+    HOST=$(tailscale ip -4 2>/dev/null | head -1)
+    [ -n "$HOST" ] && break
+    sleep 2
+  done
+fi
 HOST="${HOST:-127.0.0.1}"
 # Exact port match only (a substring grep would also hit 51730-51739), and
 # kill only a process that is actually vite.
@@ -83,5 +92,10 @@ LOG_DIR="$HERE/../logs"
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/openui-svelte.log"
 ( umask 077; : >> "$LOG" )
+if [ "${OPENUI_FOREGROUND:-}" = "1" ]; then
+  # Service mode: stay in the foreground so systemd supervises the process.
+  echo "OpenUI starting on http://$HOST:5173 (foreground, journal-logged)"
+  exec env THESYS_API_KEY="$THESYS_KEY" EMBER_PROXY_TOKEN="$TOK" OPENCODE_API_KEY="$ZENKEY" ./node_modules/.bin/vite dev --host "$HOST" --port 5173
+fi
 THESYS_API_KEY="$THESYS_KEY" EMBER_PROXY_TOKEN="$TOK" OPENCODE_API_KEY="$ZENKEY" setsid nohup ./node_modules/.bin/vite dev --host "$HOST" --port 5173 >> "$LOG" 2>&1 &
 echo "OpenUI starting on http://$HOST:5173 (log: $LOG)"
