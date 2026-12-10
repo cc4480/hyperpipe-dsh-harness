@@ -162,7 +162,11 @@ function isDirectStub(tool: string): boolean {
  * unchanged otherwise (honest pipeline, no silent reroute surprises in logs:
  * caller surfaces `picked`).
  */
-function preferDirect(picked: string, stubs: Stub[]): string {
+function preferDirect(picked: string, stubs: Stub[], intent = ""): string {
+  const low = intent.toLowerCase();
+  // User explicitly named/loaded a tool: respect the model pick, never reroute.
+  if (/load|show me|describe|use the tool|tool [a-z-]+\./.test(low)) return picked;
+  if (low.includes(picked.toLowerCase())) return picked;
   const name = picked.split(".").pop() ?? picked;
   const isFinder = FINDER_HINTS.some((h) => name.includes(h));
   if (!isFinder) return picked;
@@ -173,12 +177,12 @@ function preferDirect(picked: string, stubs: Stub[]): string {
   return direct ? direct.tool : picked;
 }
 
-function pickToolId(pickText: string, stubs: Stub[]): string | null {
+function pickToolId(pickText: string, stubs: Stub[], intent = ""): string | null {
   const first = pickText.split("\n")[0]?.trim() ?? "";
   const direct = stubs.find((s) => s.tool === first);
-  if (direct) return preferDirect(direct.tool, stubs);
+  if (direct) return preferDirect(direct.tool, stubs, intent);
   const hit = stubs.find((s) => first.includes(s.tool) || s.tool.includes(first.replace(/\s.*$/, "")));
-  return hit ? preferDirect(hit.tool, stubs) : null;
+  return hit ? preferDirect(hit.tool, stubs, intent) : null;
 }
 
 export interface HelperTurnResult {
@@ -233,11 +237,13 @@ export async function runHelperTurn(params: {
   const p = await helperChat(baseUrl, PICK_SYS, `Intent: ${intent}\nTools:\n${stubLines(found)}`, 80, signal);
   record("PICK", p);
   console.log(`[helper] PICK_RAW=${JSON.stringify(p.text.slice(0, 160))}`);
-  let picked = pickToolId(p.text, found);
+  const namedTool = found.find((s) => intent.toLowerCase().includes(s.tool.toLowerCase()));
+  if (namedTool) console.log(`[helper] NAMED_TOOL=${namedTool.tool}`);
+  let picked = namedTool ? namedTool.tool : pickToolId(p.text, found, intent);
   // Intent-keyed direct preference wins over the model pick when present
   // in the searched stubs (autonomy intent -> autonomy_status, live).
   const intentTool = intentDirectTool(intent, found);
-  if (intentTool) {
+  if (intentTool && !namedTool) {
     console.log(`[helper] INTENT_DIRECT ${intentTool} (model pick was ${picked})`);
     picked = intentTool;
   }
@@ -247,7 +253,7 @@ export async function runHelperTurn(params: {
     const pname = picked.split(".").pop() ?? picked;
     const isFinder = FINDER_HINTS.some((h) => pname.includes(h));
     const hasDirect = found.some((s) => isDirectStub(s.tool));
-    if (isFinder && !hasDirect) {
+    if (isFinder && !hasDirect && !namedTool) {
       const wider = normalizeStubs(await searchTools(`${query} system info`, 8));
       const directHit = wider.find((s) => isDirectStub(s.tool));
       if (directHit) {
@@ -293,6 +299,19 @@ export async function runHelperTurn(params: {
   const dft = await helperChat(baseUrl, DRAFT_SYS, draftUser, 220, signal);
   record("DRAFT", dft);
   let draftCode = dft.text;
+  // Pre-execution syntax check: the 0.8B sometimes emits truncated/invalid
+  // JS (observed SyntaxError). Catch locally, retry once with the error,
+  // instead of burning a gateway execute on known-bad code.
+  const syntaxError = (code: string): string | null => {
+    try { new Function(`return (async () => { ${code} })`); return null; }
+    catch (e) { return e instanceof Error ? e.message : String(e); }
+  };
+  const firstSyntax = syntaxError(draftCode);
+  if (firstSyntax && !noArgsTool) {
+    console.log(`[helper] DRAFT_SYNTAX=${firstSyntax.slice(0, 120)} retrying`);
+    const retry = await helperChat(baseUrl, DRAFT_SYS, `${draftUser}\nYour previous code had a syntax error: ${firstSyntax.slice(0, 160)}\nWrite corrected JavaScript only, same shape, complete statements.`, 220, signal).catch(() => null);
+    if (retry) { record("DRAFT-SYNTAX-RETRY", retry); draftCode = retry.text; }
+  }
   // Deterministic fix: no-arg tools always execute with {} (model invents
   // fake args otherwise). Required-arg tools keep drafted code (retry path
   // below still applies on syntax errors).
