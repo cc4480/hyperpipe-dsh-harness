@@ -250,6 +250,10 @@ function onMessagesFrame(data: string) {
   if (!Array.isArray(parsed) || parsed.length === 0) return;
   const chunk = parsed[0] as Record<string, unknown> | null;
   if (!chunk || typeof chunk !== "object") return;
+  // The messages stream also carries the tools node's results ({ type: "tool" }).
+  // They are not model calls: counting them marked every tool-using turn as
+  // missing usage and added tool output to the model's output estimate.
+  if (typeof chunk.type === "string" && chunk.type !== "ai" && chunk.type !== "AIMessageChunk") return;
   const meta = (Array.isArray(parsed) && parsed.length > 1 ? parsed[1] : null) as
     | Record<string, unknown>
     | null;

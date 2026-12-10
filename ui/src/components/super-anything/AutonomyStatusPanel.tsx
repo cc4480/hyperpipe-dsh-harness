@@ -124,7 +124,7 @@ export const AutonomyStatusPanel = defineComponent({
   props: AutonomyStatusPanelSchema,
   description:
     "Interactive control panel for Autonomy-Anything & Superagent showing observe/armed gate, goal queue counts, loop state, and live arm/tick actions.",
-  component: ({ props }) => {
+  component: function AutonomyStatusPanelView({ props }) {
     const trigger = useTriggerAction();
     const streaming = useIsStreaming();
     const [busy, setBusy] = useState(false);

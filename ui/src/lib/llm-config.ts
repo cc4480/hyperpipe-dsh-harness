@@ -45,7 +45,7 @@ export const MODEL_PRESETS: ModelPreset[] = [
     label: "DeepSeek Official (DSH Key)",
     providerName: "DeepSeek Official",
     baseUrl: "https://api.deepseek.com/v1",
-    model: "deepseek-chat",
+    model: "deepseek-flash",
     requiresKey: true,
     description: "Auto-loads DEEPSEEK_API_KEY from .dsh-standalone/home/.credentials.yaml when present.",
   },
@@ -325,11 +325,11 @@ export const MODEL_PRESETS: ModelPreset[] = [
     description: "Free (zero cost) on OpenCode. Reasoning variants: low, high, max.",
   },
   {
-    id: "opencode-tinsel-alpha-free",
-    label: "Tinsel Alpha Free (OpenCode Free)",
+    id: "opencode-muse-ember-1.1-free",
+    label: "Muse Ember 1.1 Free (OpenCode Free)",
     providerName: "OpenCode Free",
     baseUrl: OPENCODE_BASE_URL,
-    model: "opencode/tinsel-alpha-free",
+    model: "opencode/muse-ember-1.1-free",
     requiresKey: true,
     description: "Free (zero cost) on OpenCode. Reasoning variants: max.",
   },
@@ -526,7 +526,7 @@ const ENV_LOCAL_PATH = existsSync(resolve(REPO_ROOT, "ui/package.json"))
 
 const DSH_CREDENTIALS_PATH = resolve(REPO_ROOT, ".dsh-standalone/home/.credentials.yaml");
 
-let runtimeOverride: Partial<{
+const runtimeOverride: Partial<{
   providerName: string;
   baseUrl: string;
   model: string;
@@ -693,7 +693,7 @@ export function getLlmConfig(): LlmConfig {
 
   const defaultModel =
     keySource === "dsh-credentials"
-      ? "deepseek-chat"
+      ? "deepseek-flash"
       : usingQwenKey
         ? "qwen-max"
         : usingOpenCodeKey

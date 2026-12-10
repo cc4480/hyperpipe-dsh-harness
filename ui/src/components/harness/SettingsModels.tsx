@@ -73,7 +73,7 @@ const PROVIDER_TEMPLATES: ProviderTemplate[] = [
     baseURL: "https://opencode.ai/inference/openai/v1",
     models: [
       "subq-savant-1.4-free",
-      "tinsel-alpha-free",
+      "muse-ember-1.1-free",
       "seaglass-alpha-free",
       "tidepool-alpha-free",
       "hy4-flash-free",

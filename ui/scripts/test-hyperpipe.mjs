@@ -1,14 +1,21 @@
 #!/usr/bin/env node
 /**
- * HyperPipe layer smoke test.
+ * HyperPipe layer smoke test: the harness profile this app launches under.
  *
- * Dependency-free (Node >= 22, builtins only). Checks:
- *   1. ~/.dsh/profiles/studio/cordis.patch.yml has the tool-binaries row with
- *      the expected binaries.
- *   2. Every configured binary path exists and is executable.
- *   3. The sandbox row is present, or SKIP with the reason.
- *   4. The MCP3 worker sidecar and bwrap exist.
- *   5. The UI check is SKIPped with a message (Chrome debug port probe).
+ * Dependency-free (Node >= 22, builtins only). Checks the profile's
+ * cordis.patch.yml:
+ *   1. It parses as the patch-entry YAML the loader reads.
+ *   2. The code-mode gateway row (mcp-server-codemode) is present, names the
+ *      dsh MCP manager server, speaks stdio, and its server file exists.
+ *   3. Its `command` is an executable Node binary on this machine.
+ *   4. The permission and approval rows pin the presets this app needs.
+ *   5. bwrap, when present; the UI check is SKIPped with a message (Chrome
+ *      debug port probe).
+ *
+ * The installed profile (~/.dsh/profiles/studio) is checked when it exists,
+ * otherwise the copy shipped in ui/harness-profile. HYPERPIPE_PROFILE points
+ * the test at another profile; a setup that has not been installed SKIPs
+ * instead of failing on someone else's paths.
  *
  * Prints PASS/FAIL/SKIP lines and exits non-zero when anything FAILs.
  *
@@ -19,11 +26,15 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const PROFILE_PATCH = path.join(os.homedir(), '.dsh', 'profiles', 'studio', 'cordis.patch.yml');
-const MCP3_SIDECAR =
-  '/home/celos/hyperpipe-dsh/deepseek-harness/services/hyperpipe-mcp3/hyperpipe_worker.py';
-const EXPECTED_BINARIES = ['file', 'jq', 'xxd', 'zstd']; // sorted
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(HERE, '..', '..');
+const INSTALLED_PROFILE = path.join(os.homedir(), '.dsh', 'profiles', 'studio', 'cordis.patch.yml');
+const REPO_PROFILE = path.join(HERE, '..', 'harness-profile', 'cordis.patch.yml');
+const PROFILE_PATCH =
+  process.env.HYPERPIPE_PROFILE ?? (fs.existsSync(INSTALLED_PROFILE) ? INSTALLED_PROFILE : REPO_PROFILE);
+const GATEWAY_SERVER = path.join(REPO_ROOT, '.mcp-cli-bridge', 'codemode', 'server.js');
 const CHROME_DEBUG_PORT = 9222;
 
 let passed = 0;
@@ -235,84 +246,91 @@ try {
   report('PASS', 'profile parsed', `${PROFILE_PATCH}`);
 } catch (error) {
   parseError = error;
-  report('FAIL', 'profile parsed', `${PROFILE_PATCH}: ${error.message}`);
+  if (error.code === 'ENOENT') {
+    report(
+      'SKIP',
+      'profile parsed',
+      `${PROFILE_PATCH} not found; set HYPERPIPE_PROFILE to a profile's cordis.patch.yml`,
+    );
+  } else {
+    report('FAIL', 'profile parsed', `${PROFILE_PATCH}: ${error.message}`);
+  }
 }
 
-// (1) tool-binaries row with the expected binaries.
-const toolRow = rows.find((row) => row.id === 'hyperpipe-tool-binaries');
-let configuredBinaries = [];
-if (toolRow) {
-  report('PASS', 'tool-binaries row present', `${PROFILE_PATCH}:${toolRow.__line} id=${toolRow.id}`);
-  if (toolRow.name === '@deepseek-ai/dsh-tool-binaries') {
-    report('PASS', 'tool-binaries plugin name', toolRow.name);
+// (1) The code-mode gateway row: the only tool surface this profile mounts.
+const gatewayRow = rows.find((row) => row.id === 'mcp-server-codemode');
+const gatewayConfig = gatewayRow?.config ?? {};
+if (gatewayRow) {
+  report('PASS', 'code-mode gateway row', `${PROFILE_PATCH}:${gatewayRow.__line} id=${gatewayRow.id}`);
+  if (gatewayRow.name === '@deepseek-ai/dsh-mcp-manager/server') {
+    report('PASS', 'gateway plugin name', gatewayRow.name);
   } else {
-    report('FAIL', 'tool-binaries plugin name', `expected @deepseek-ai/dsh-tool-binaries, got ${toolRow.name}`);
+    report('FAIL', 'gateway plugin name', `expected @deepseek-ai/dsh-mcp-manager/server, got ${gatewayRow.name}`);
   }
-  configuredBinaries = Array.isArray(toolRow.config?.binaries) ? toolRow.config.binaries : [];
-  const actual = configuredBinaries
-    .map((binary) => (binary && typeof binary.name === 'string' ? binary.name : String(binary)))
-    .sort();
-  if (JSON.stringify(actual) === JSON.stringify(EXPECTED_BINARIES)) {
-    report('PASS', 'tool-binaries binaries', actual.join(', '));
+  const transport = gatewayConfig.transport ?? '(default stdio)';
+  if (transport === 'stdio' || transport === '(default stdio)') {
+    report('PASS', 'gateway transport', String(transport));
   } else {
+    report('FAIL', 'gateway transport', `expected stdio, got ${String(transport)}`);
+  }
+} else if (parseError) {
+  report('SKIP', 'code-mode gateway row', `profile could not be read: ${parseError.message}`);
+} else {
+  report('FAIL', 'code-mode gateway row', `no insert row with id mcp-server-codemode in ${PROFILE_PATCH}`);
+}
+
+// (2) The stdio server that row launches must exist where it points.
+const gatewayArgs = Array.isArray(gatewayConfig.args) ? gatewayConfig.args : [];
+const serverPath =
+  typeof gatewayArgs[0] === 'string' && path.isAbsolute(gatewayArgs[0]) ? gatewayArgs[0] : GATEWAY_SERVER;
+if (fs.existsSync(serverPath)) {
+  report('PASS', 'gateway server file', serverPath);
+} else if (serverPath !== GATEWAY_SERVER) {
+  report('SKIP', 'gateway server file', `${serverPath} is outside this checkout; edit args[0] to ${GATEWAY_SERVER}`);
+} else {
+  report('FAIL', 'gateway server file', `missing ${serverPath}; the code-mode gateway is not installed here`);
+}
+
+// (3) The command the harness spawns must be an executable node binary.
+const gatewayCommand = gatewayConfig.command;
+if (typeof gatewayCommand !== 'string' || gatewayCommand === '') {
+  report(parseError ? 'SKIP' : 'FAIL', 'gateway command', 'no command configured');
+} else {
+  try {
+    fs.accessSync(gatewayCommand, fs.constants.X_OK);
+    report('PASS', 'gateway command', gatewayCommand);
+  } catch {
     report(
-      'FAIL',
-      'tool-binaries binaries',
-      `expected ${EXPECTED_BINARIES.join(', ')}, got ${actual.length ? actual.join(', ') : '(none)'}`,
+      'SKIP',
+      'gateway command',
+      `${gatewayCommand} is not executable here; edit it to your node binary (see ui/harness-profile/README.md)`,
     );
   }
+}
+
+// (4) The presets the Studio bridge depends on. It has no approval bridge, so
+// an "ask" policy would stall every turn.
+const permissionRow = rows.find((row) => row.id === 'permission');
+if (permissionRow) {
+  const preset = permissionRow.config?.defaultPreset ?? '(unset)';
+  report('PASS', 'permission row', `defaultPreset=${preset}`);
 } else {
-  report('FAIL', 'tool-binaries row present', `no row with id hyperpipe-tool-binaries in ${PROFILE_PATCH}`);
+  report(parseError ? 'SKIP' : 'FAIL', 'permission row', `no permission row in ${PROFILE_PATCH}`);
 }
-
-// (2) Every configured binary path exists and is executable.
-if (configuredBinaries.length === 0) {
-  report('FAIL', 'binary paths executable', 'no binaries configured to check');
-}
-for (const binary of configuredBinaries) {
-  const name = binary?.name ?? '(unnamed)';
-  const binaryPath = binary?.path;
-  if (typeof binaryPath !== 'string' || !path.isAbsolute(binaryPath)) {
-    report('FAIL', `binary ${name}`, `missing absolute path (${JSON.stringify(binaryPath)})`);
-    continue;
+const approvalRow = rows.find((row) => row.id === 'approval');
+if (approvalRow) {
+  const policy = approvalRow.config?.policy ?? '(unset)';
+  if (policy === 'never') {
+    report('PASS', 'approval policy', 'policy=never');
+  } else {
+    report('FAIL', 'approval policy', `expected never, got ${policy}; Studio sends no approvals`);
   }
-  try {
-    fs.accessSync(binaryPath, fs.constants.X_OK);
-    const stat = fs.statSync(binaryPath);
-    if (!stat.isFile()) throw new Error('not a regular file');
-    report('PASS', `binary ${name}`, `${binaryPath} exists and is executable`);
-  } catch (error) {
-    report('FAIL', `binary ${name}`, `${binaryPath}: ${error.message}`);
-  }
-}
-
-// (3) sandbox row present, otherwise SKIP with the reason.
-const sandboxRow = rows.find(
-  (row) => /sandbox/i.test(String(row.id ?? '')) || /sandbox/i.test(String(row.name ?? '')),
-);
-if (sandboxRow) {
-  report('PASS', 'sandbox row present', `id=${sandboxRow.id} name=${sandboxRow.name}`);
-} else if (parseError) {
-  report('SKIP', 'sandbox row', `profile could not be parsed: ${parseError.message}`);
 } else {
-  const permissionRow = rows.find((row) => row.id === 'permission');
-  const preset = permissionRow?.config?.defaultPreset ?? 'unknown';
-  report(
-    'SKIP',
-    'sandbox row',
-    `no sandbox row in ${PROFILE_PATCH}; permission preset is "${preset}" and no sandbox plugin is linked in the profile`,
-  );
+  report(parseError ? 'SKIP' : 'FAIL', 'approval row', `no approval row in ${PROFILE_PATCH}`);
 }
 
-// (4) MCP3 sidecar and bwrap exist.
-try {
-  const stat = fs.statSync(MCP3_SIDECAR);
-  if (!stat.isFile()) throw new Error('not a regular file');
-  report('PASS', 'mcp3 sidecar', MCP3_SIDECAR);
-} catch (error) {
-  report('FAIL', 'mcp3 sidecar', `${MCP3_SIDECAR}: ${error.message}`);
-}
-
+// (5) bwrap backs any sandbox preset; this profile runs unconstrained, so its
+// absence is informational rather than a failure.
 function findExecutable(name) {
   for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
     if (!dir) continue;
@@ -329,7 +347,7 @@ function findExecutable(name) {
 
 const bwrap = findExecutable('bwrap');
 if (!bwrap) {
-  report('FAIL', 'bwrap', 'not found on PATH');
+  report('SKIP', 'bwrap', 'not found on PATH (no sandbox preset is configured in this profile)');
 } else {
   let version = '';
   try {
@@ -340,7 +358,7 @@ if (!bwrap) {
   report('PASS', 'bwrap', `${bwrap}${version ? ` (${version})` : ''}`);
 }
 
-// (5) Chrome debug port probe -> UI check is SKIPped with a message.
+// (6) Chrome debug port probe -> UI check is SKIPped with a message.
 function probeChromeDebugPort() {
   return new Promise((resolve) => {
     const request = http.get(`http://127.0.0.1:${CHROME_DEBUG_PORT}/json/version`, { timeout: 1000 }, (response) => {

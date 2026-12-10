@@ -42,7 +42,7 @@
 import { getLlmConfig } from "@/lib/llm-config";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -58,6 +58,8 @@ interface HarnessSessionLike {
       }) => void;
     },
   ): Promise<{ finalResponse: string; finishReason: string | null }>;
+  getWorkingDirectory(): Promise<string>;
+  setWorkingDirectory(path: string): Promise<string>;
 }
 
 /** Minimal structural view of `@deepseek-ai/dsh-sdk-client`'s DeepSeekHarness. */
@@ -505,5 +507,97 @@ export async function runHarnessTurn(args: {
     }
   } finally {
     inFlightTurns--;
+  }
+}
+
+/**
+ * Whether a session id already has a persisted record in the shared harness
+ * store (DSH_HOME/sessions/<workspace-slug>/<session-id>/). The web gateway
+ * resumes persisted sessions on demand, so a record on disk is all the
+ * panels need \u2014 no runtime has to hold the session.
+ */
+async function studioSessionPersisted(sessionId: string): Promise<boolean> {
+  const root = join(harnessDshHome(), "sessions");
+  const slugs = await readdir(root).catch(() => [] as string[]);
+  for (const slug of slugs) {
+    const entries = await readdir(join(root, slug)).catch(() => [] as string[]);
+    if (entries.includes(sessionId)) return true;
+  }
+  return false;
+}
+
+/** Resolve a harness Workspace registry id to its absolute path. */
+async function workspacePathById(workspaceId: string): Promise<string | undefined> {
+  try {
+    const raw = await readFile(
+      join(harnessDshHome(), "storages", "workspace.json"),
+      "utf8",
+    );
+    const data = JSON.parse(raw) as {
+      tables?: { workspaces?: Record<string, { path?: unknown }> };
+    };
+    const entry = data.tables?.workspaces?.[workspaceId];
+    return entry && typeof entry.path === "string" && entry.path.length > 0
+      ? entry.path
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const materializing = new Map<
+  string,
+  Promise<{ materialized: boolean; workspace?: string }>
+>();
+
+/**
+ * Materialize a Studio thread's harness Session in the shared store.
+ *
+ * The id is derived (a hash of the thread's first user message), but until
+ * now nothing ever created the record: chat runs on the langgraph backend,
+ * so the turn path that creates sessions on first prompt never executes,
+ * and every panel bound to the id failed with session/not-found. The SDK
+ * runtime creates a session on a working-directory operation (no prompt,
+ * no model turn), which is the creation path used here: resume when a
+ * record exists, otherwise create \u2014 in the workspace staged by the seat's
+ * workspace pick when one is supplied (creation-time only; an existing
+ * session keeps the workspace it was created in), else the Studio
+ * workspace the SDK child runs in.
+ *
+ * The SDK child is released afterwards: the web gateway resumes the
+ * persisted session on demand, and a session held live by the SDK runtime
+ * would be occupied. In langgraph mode nothing else uses the child; the
+ * next materialization or harness turn restarts it.
+ */
+export async function ensureStudioSession(
+  sessionId: string,
+  workspaceId?: string | null,
+): Promise<{ materialized: boolean; workspace?: string }> {
+  if (await studioSessionPersisted(sessionId)) {
+    return { materialized: true };
+  }
+  const pending = materializing.get(sessionId);
+  if (pending) return pending;
+  const attempt = (async () => {
+    const target = workspaceId ? await workspacePathById(workspaceId) : undefined;
+    const harness = await getHarness();
+    try {
+      await harness.resumeSession(sessionId).catch(() => undefined);
+      const session = harness.session(sessionId);
+      if (target) {
+        const cwd = await session.setWorkingDirectory(target);
+        return { materialized: true, workspace: cwd };
+      }
+      const cwd = await session.getWorkingDirectory();
+      return { materialized: true, workspace: cwd };
+    } finally {
+      resetHarness(activeHarness);
+    }
+  })();
+  materializing.set(sessionId, attempt);
+  try {
+    return await attempt;
+  } finally {
+    materializing.delete(sessionId);
   }
 }

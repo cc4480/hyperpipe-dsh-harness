@@ -204,9 +204,7 @@ export default function GuidePage() {
           </h2>
           <p>
             Model connections live in <strong>Settings</strong>: that is
-            where providers, endpoints, and keys are managed. The card on the
-            Command Deck can also connect the chat to a model tunnel — DeepAI
-            Code, Ollama, or any OpenAI-compatible address. Day to day, you
+            where providers, endpoints, and keys are managed. Day to day, you
             can ignore all of it; it matters when you are adding a new model.
           </p>
         </section>

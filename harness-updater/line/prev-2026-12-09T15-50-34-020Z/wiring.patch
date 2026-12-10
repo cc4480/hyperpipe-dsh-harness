@@ -1,0 +1,323 @@
+diff --git a/profiles/codemode/AGENTS.md b/profiles/codemode/AGENTS.md
+new file mode 100644
+index 00000000..0aae24c8
+--- /dev/null
++++ b/profiles/codemode/AGENTS.md
+@@ -0,0 +1,25 @@
++# CodeMode session instructions
++
++You have exactly two tools: `mcp__parrot__search` and `mcp__parrot__execute`,
++the Code Mode gateway's surface over the full Parrot tool catalog
++(5,333 native tools, plus AlterEgo upstream tools when connected).
++
++Discipline:
++
++1. **Search first.** For any task that needs a capability, call
++   `mcp__parrot__search` with a plain-language query (e.g. "port scanner",
++   "uptime", "screenshot") and read the typed stubs it returns. Do not
++   guess tool names.
++2. **Execute second.** Call `mcp__parrot__execute` with a JavaScript
++   program that calls the tools search returned — native binaries as
++   `run("name", ["arg", ...])` or `tools["name"]([...])` — and returns
++   the value you need. Only the program's return value comes back to you;
++   intermediate results stay inside the program.
++3. **Report only real output.** Never claim a tool ran, and never invent
++   or round a result. Quote what `execute` actually returned. If a call
++   errors or times out, say so plainly and include the error text.
++4. **Active tools need named targets.** The gateway enforces a scope
++   gate: an active/scanning tool aimed at a target that is not verified
++   is denied before anything runs. Name the target explicitly in the
++   program's arguments (localhost / this host is fine) and report any
++   denial verbatim rather than working around it.
+diff --git a/profiles/codemode/README.md b/profiles/codemode/README.md
+new file mode 100644
+index 00000000..d21886ee
+--- /dev/null
++++ b/profiles/codemode/README.md
+@@ -0,0 +1,63 @@
++# dsh profile: codemode
++
++A DeepSeek Harness (hyperpipe-dsh build) profile whose sessions see
++exactly two tools — CodeMode `search` + `execute` from the Parrot Code
++Mode gateway (MCP3 surface, `http://127.0.0.1:8091/mcp`), mounted through
++dsh's MCP bridge gate (`@deepseek-ai/dsh-mcp-client`). Behind the gateway
++is the full catalog: 5,333 native tools measured live on 2026-12-04
++(`/status`: `catalogTools: 5333, nativeTools: 5333`), plus the AlterEgo
++upstream tools when the Windows bridge is connected (`upstreamTools`
++was 0 at wiring time).
++
++All built-in tool providers from `@deepseek-ai/dsh-base` are disabled in
++`cordis.patch.yml`; the session instructions (search-first discipline)
++ride in the profile's persona prefix and in `AGENTS.md` next to this
++file (loaded when sessions run with this directory as working dir).
++
++## Verified runner + credential notes (2026-12-04)
++
++- Verified runner: the packaged DeepAI Code CLI with
++  `ELECTRON_RUN_AS_NODE=1`, `DSH_HOME=/home/celos/.dsh`, run from
++  `~/.dsh/profiles/codemode`. The hyperpipe tsx CLI cannot boot
++  profiles (damaged pnpm store) and the parrot-ai clone tsx CLI
++  has a cordis export skew.
++- `DEEPSEEK_API_KEY` must be exported (value: `refs.DEEPSEEK_API_KEY`
++  in `~/.dsh/.credentials.yaml`): the packaged build reports
++  MISSING_CREDENTIAL for the deepseek-official route otherwise.
++- The Authorization header uses the mcp-client documented `!!js`
++  form: a plain `${PARROT_MCP_TOKEN}` string is NOT expanded by
++  this build and the gateway answers it 401 (measured).
++- Token file: `~/.parrot-ai/run/gateway-token.txt` (the LIVE
++  gateway's). `~/parrot-ai/run/gateway-token.txt` is stale.
++- The gateway audit log records `execute` / `native_call` events
++  only — it writes no `search` events; a search is proven by the
++  stub text it returns (byte-identical to a direct /search call).
++
++## Deploy
++
++Copy this directory to the harness home's profiles folder:
++
++```
++cp -r profiles/codemode ~/.dsh/profiles/codemode
++```
++
++No `pnpm install` is needed: the two bundles (`dsh-base`, `dsh-headless`)
++and the `dsh-mcp-client` plugin resolve from the harness installation
++itself (same pattern as the shipped `headless` profile template).
++
++## Run a one-shot session
++
++```
++export PARROT_MCP_TOKEN=$(cat ~/.parrot-ai/run/gateway-token.txt)
++cd ~/.dsh/profiles/codemode
++node --import tsx/esm /home/celos/hyperpipe-dsh/deepseek-harness/apps/cli/src/bin.ts codemode "<task>"
++```
++
++(Run node from the hyperpipe-dsh checkout, Node 24 via nvm — the same
++runtime as the live :3080/:3082 services, which this does not disturb:
++a headless run is a separate process and a new session.)
++
++Gateway-side evidence of a turn lives in the gateway's hash-chained
++audit log at `~/.parrot-ai/run/audit.log` (`execute` /
++`native_call` events with seq numbers and SHA-256 chain hashes;
++verify with `GET /audit/verify` on :8091).
+diff --git a/profiles/codemode/cordis.patch.yml b/profiles/codemode/cordis.patch.yml
+new file mode 100644
+index 00000000..792ca61e
+--- /dev/null
++++ b/profiles/codemode/cordis.patch.yml
+@@ -0,0 +1,116 @@
++# CodeMode-only profile for the hyperpipe-dsh harness.
++#
++# Sessions in this profile see exactly TWO tools: the Code Mode gateway's
++# `search` and `execute`, exposed by the gateway's MCP3 surface at
++# http://127.0.0.1:8091/mcp and mounted through dsh's MCP bridge gate
++# (@deepseek-ai/dsh-mcp-client / mcp-manager). Behind the gateway sits the
++# full tool catalog (5,333 native tools measured live 2026-12-04, plus the
++# AlterEgo upstream tools when the bridge is connected). No raw tool
++# schemas enter the model context — only the two gateway tools do.
++#
++# Every built-in tool provider from @deepseek-ai/dsh-base is disabled
++# below; what remains is the agent loop, the LLM route, and the gateway.
++#
++# The gateway requires a bearer token; the harness sends it from the
++# PARROT_MCP_TOKEN env var (on Parrot the token lives in
++# ~/.parrot-ai/run/gateway-token.txt — export it before launching, the
++# token itself never appears in this file).
++
++# The gateway, through the MCP bridge gate. `insert:` is required — a plain
++# `- id:` row only overrides an existing entry and is silently skipped.
++- insert:
++    - id: mcp-parrot
++      name: '@deepseek-ai/dsh-mcp-client'
++      config:
++        serverName: parrot
++        transport: streamable-http
++        url: http://127.0.0.1:8091/mcp
++        headers:
++          # NOTE: a plain ${VAR} string is NOT expanded by this dsh build
++          # (measured: the gateway answered 401 to the literal string).
++          # The !!js form is the mcp-client README's documented pattern.
++          Authorization: !!js '`Bearer ${process.env.PARROT_MCP_TOKEN}`'
++        toolCallTimeoutMs: 120000
++        startupTimeoutMs: 30000
++
++# agent-default-model REMOVED 2026-12-04 (slice 7): the explicit deepseek-official/deepseek-flash default broke credential lookup for SDK sessions (MISSING_CREDENTIAL); profiles without it resolve the key from the store. The lane bridge sets reasoningEffort low via DeepSeekHarnessOptions instead.
++# Headless one-shot runs cannot answer approval prompts; the gateway's own
++# scope gate (target verification inside the gateway) is the control for
++# active tools, and it is NOT touched by this profile.
++- id: permission
++  name: '@deepseek-ai/dsh-permission-presets'
++  config:
++    presets:
++      read-only:
++        sandbox: read-only
++        approval: ask
++      workspace-write:
++        sandbox: workspace-write
++        approval: ask
++      danger-full-access:
++        sandbox: danger-full-access
++        approval: never
++    defaultPreset: danger-full-access
++
++# Session instructions: the search-first discipline, carried in the persona
++# so every session in this profile starts with it.
++- id: system-prompt
++  config:
++    personaPrefix: 'You are an agent whose only tools are the Code Mode gateway tools mcp__parrot__search and mcp__parrot__execute. ALWAYS search first: call mcp__parrot__search with a plain-language query to find the right tool in the catalog, then call mcp__parrot__execute with a JavaScript program that calls what search returned (native tools via run("name", [args]) or tools["name"]([args])) and returns the result. Never claim a tool ran and never invent output: report only what execute actually returned. If a call errors or times out, say so plainly and include the error.'
++
++# --- Disable every built-in tool provider from @deepseek-ai/dsh-base ---
++# The MCP resource tools (list/read_mcp_resource) ride along with any MCP
++# mount; the gateway advertises no resources, and this profile's session
++# surface is search + execute ONLY.
++- id: mcp-resources
++  disabled: true
++- id: tool-bash
++  disabled: true
++- id: tool-pwsh
++  disabled: true
++- id: tool-jobs
++  disabled: true
++- id: tool-fs
++  disabled: true
++- id: tool-fs-search
++  disabled: true
++- id: tool-skill
++  disabled: true
++- id: tool-agent-team
++  disabled: true
++- id: tool-subagent
++  disabled: true
++- id: tool-subagent-control
++  disabled: true
++- id: tool-subagent-fork
++  disabled: true
++- id: tool-workflow
++  disabled: true
++- id: tool-web
++  disabled: true
++- id: tool-todo
++  disabled: true
++- id: tool-goal
++  disabled: true
++- id: tool-plugin-manager
++  disabled: true
++- id: plan-mode
++  disabled: true
++- id: user-questions
++  disabled: true
++
++# --- 2026-12-05: close the SDK-session surface to search + execute ---
++# SDK sessions (via dsh-sdk-app) also offer tools from providers this list
++# never disabled: schedule_* (tool-schedule), cordis_inspect (tool-cordis),
++# present (tool-present). None is needed by the OpenUI lane, so they are
++# disabled here. tool-fs-hashline is DELIBERATELY left enabled: its
++# pc_read_file is how sessions read the OpenUI schema file
++# (openui-library.json); pc_search_files rides along, and pc_edit_hashline
++# is constrained by instruction (the lane's addendum: read-only file use,
++# no edits, no schedules) rather than by provider disable.
++- id: tool-schedule
++  disabled: true
++- id: tool-cordis
++  disabled: true
++- id: tool-present
++  disabled: true
+diff --git a/profiles/codemode/cordis.yml b/profiles/codemode/cordis.yml
+new file mode 100644
+index 00000000..85a03702
+--- /dev/null
++++ b/profiles/codemode/cordis.yml
+@@ -0,0 +1,4 @@
++# dsh profile root — an empty entry list. The tree is composed as patches:
++# each bundle in package.json's dsh.profile.bundles, then cordis.patch.yml, then any
++# --patch overlays. Edit cordis.patch.yml, not this file.
++[]
+diff --git a/profiles/codemode/package.json b/profiles/codemode/package.json
+new file mode 100644
+index 00000000..622fe948
+--- /dev/null
++++ b/profiles/codemode/package.json
+@@ -0,0 +1,15 @@
++{
++  "dependencies": {
++    "@deepseek-ai/dsh-headless": "link:/home/celos/hyperpipe-dsh/deepseek-harness/packages/bundle/headless"
++  },
++  "dsh": {
++    "profile": {
++      "bundles": [
++        "@deepseek-ai/dsh-base",
++        "@deepseek-ai/dsh-sdk-app"
++      ]
++    }
++  },
++  "name": "dsh-profile-codemode",
++  "private": true
++}
+\ No newline at end of file
+diff --git a/profiles/codemode/proof-turn-2026-12-04.txt b/profiles/codemode/proof-turn-2026-12-04.txt
+new file mode 100644
+index 00000000..ce38578c
+--- /dev/null
++++ b/profiles/codemode/proof-turn-2026-12-04.txt
+@@ -0,0 +1,36 @@
++[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)
++dsh: reasoning:
++Now execute jq --version. Need to search for jq? The user said use execute to run jq tool with --version. jq may be in catalog; but I can just run("jq", ["--version"]). Let me search first per discipline? The stub name is likely "jq". I'll just execute and if error, search. Better: search "jq" in parallel? Execute depends on name. I'll do a search for jq and then execute. Actually parallel independent calls: search jq and execute run("jq"...). But if name wrong, error. Let me just execute.
++dsh: reasoning:
++The execute timed out. Report verbatim. Maybe retry? The instruction: if either step fails, report the error verbatim. I could try once more, but timeout likely repeat. Let me try a simpler program quickly? 30s timeout... maybe jq awaits stdin. Try with returning run directly. One retry is reasonable.
++dsh: reasoning:
++Both timed out. Report.
++
++Also search stub exact: the first line.
++Here are both results, reported exactly as returned.
++
++## Step 1 — `mcp__parrot__search` (query: `nmap port scanner`)
++
++The catalog returned 10 stubs. The nmap entry, verbatim:
++
++```
++run("nmap", argv)  // [network] recon-osint tool on this host - port scanner network discovery service detection os fingerprinting
++```
++
++(Others returned were `rtlsdr-scanner`, `sane-find-scanner`, `masscan`, `arp-scan`, `asysocks-portscan`, `clang-scan-deps-19/21/22`, `fc-scan`.)
++
++## Step 2 — `mcp__parrot__execute` running jq with `--version`
++
++This step **failed**. First attempt:
++
++```
++Error: Timeout: program exceeded 30000ms
++```
++
++I retried once with a minimal program (`return await run("jq", ["--version"], { stdin: "" });`), which failed identically:
++
++```
++Error: Timeout: program exceeded 30000ms
++```
++
++I did not obtain any version string, so I'm not reporting one. No jq output was ever returned — the program timed out before the gateway returned a value.
+diff --git a/profiles/codemode/proof-turn2-2026-12-04.txt b/profiles/codemode/proof-turn2-2026-12-04.txt
+new file mode 100644
+index 00000000..31a6cf32
+--- /dev/null
++++ b/profiles/codemode/proof-turn2-2026-12-04.txt
+@@ -0,0 +1,21 @@
++[llm-deepseek-api-key] model listing from https://api.deepseek.com/models loaded 2 model(s), skipped 0 row(s)
++dsh: reasoning:
++Just report the stub lines exactly.
++`mcp__parrot__search` with query `ss listening ports` returned these exact stub lines (`cap` defaulted to 10):
++
++```
++run("pyserial-ports", argv)  // [local] general tool on this host
++run("ss", argv)  // [local] network tool on this host
++run("ss_spike", argv)  // [local] network tool on this host
++run("asysocks-portscan", argv)  // [local] general tool on this host
++run("evil-ssdp", argv)  // [local] network tool on this host
++run("fc-list", argv)  // [local] general tool on this host
++run("fprintd-list", argv)  // [local] general tool on this host
++run("generic_listen_tcp", argv)  // [local] general tool on this host
++run("kcm-touchpad-list-devices", argv)  // [local] general tool on this host
++run("make-ssl-cert", argv)  // [local] network tool on this host
++```
++
++The two most relevant to your goal are `run("ss", argv)` (the standard socket-statistics tool) and `run("generic_listen_tcp", argv)`; `run("asysocks-portscan", argv)` is a scanner but, per the workspace scope gate, would need an explicit verified target such as localhost if you later run it.
++
++As instructed, I did not execute anything.

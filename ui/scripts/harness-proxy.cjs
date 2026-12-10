@@ -2,19 +2,100 @@
  * Reverse proxy that lets the Studio embed the DeepSeek Harness web UI in an iframe.
  * The harness sends `frame-ancestors 'none'`, binds its auth cookie to 127.0.0.1:3080
  * (SameSite=Strict) and checks Host/Origin, so a plain iframe cannot work. This proxy:
+ *  - requires the app session (see below) and refuses everyone else with 401,
  *  - signs in server-side with the harness token and injects that cookie itself,
  *  - rewrites Host/Origin to the harness' own authority,
  *  - relaxes only frame-ancestors / X-Frame-Options on responses (bodies untouched),
  *  - tunnels WebSocket upgrades.
- * Env: HARNESS_URL (tokened), HARNESS_WEB_LOG, HARNESS_PROXY_PORT (3457), HARNESS_PROXY_HOST (0.0.0.0).
+ * Env: HARNESS_URL (tokened), HARNESS_WEB_LOG, HARNESS_PROXY_PORT (3457),
+ * HARNESS_PROXY_HOST (127.0.0.1; set explicitly to expose beyond loopback).
+ *
+ * AUDIT H2: this proxy holds a signed-in harness session, so it must never
+ * hand that session to unauthenticated callers. A request is authenticated
+ * when it comes from loopback (this machine; the socket address, not a
+ * spoofable header) or carries a valid paired `anything-session` cookie —
+ * the same cookie scripts/app-gate.cjs issues and verifies (HMAC secret in
+ * <STUDIO_DATA_DIR>/app-remote-secret, live record in app-remote-access.json).
+ * Loopback needs no cookie because the gate only listens on LAN addresses,
+ * so no issuer ever runs there; when HARNESS_PROXY_HOST widens the bind,
+ * the cookie check is the only thing standing between the LAN and a
+ * signed-in harness. The app cookie itself is never forwarded upstream:
+ * upstreamHeaders replaces it with the harness cookie.
  */
 const http = require("node:http");
 const net = require("node:net");
 const fs = require("node:fs");
+const crypto = require("node:crypto");
+const path = require("node:path");
 
 const PORT = Number(process.env.HARNESS_PROXY_PORT || 3457);
-const HOST = process.env.HARNESS_PROXY_HOST || process.env.HOSTNAME || "0.0.0.0";
+// Loopback by default (AUDIT H2); HARNESS_PROXY_HOST still overrides.
+// HOSTNAME is deliberately not a fallback: a 0.0.0.0 HOSTNAME would widen
+// this bind as a side effect of configuring the app server.
+const HOST = process.env.HARNESS_PROXY_HOST || "127.0.0.1";
 const LOGS = [process.env.HARNESS_WEB_LOG, "/tmp/claude-1000/dsh-web.log", "/tmp/dsh-web.log"].filter(Boolean);
+
+// --- App-session check (mirrors app-gate.cjs hasValidSession) -----------
+const DATA_DIR = process.env.STUDIO_DATA_DIR || path.join(__dirname, "..", ".data");
+const STORE_PATH = path.join(DATA_DIR, "app-remote-access.json");
+const SECRET_PATH = path.join(DATA_DIR, "app-remote-secret");
+const APP_COOKIE_NAME = "anything-session";
+
+function sha256(text) {
+  return crypto.createHash("sha256").update(text).digest("hex");
+}
+
+function loadSecret() {
+  try {
+    const hex = fs.readFileSync(SECRET_PATH, "utf8").trim();
+    if (/^[0-9a-f]{64}$/.test(hex)) return Buffer.from(hex, "hex");
+  } catch { /* gate has not created the secret yet */ }
+  return null;
+}
+
+function signWith(secret, sessionId) {
+  return crypto.createHmac("sha256", secret).update(sessionId).digest("base64url");
+}
+
+/** Verify the paired-session cookie: HMAC signature + live session record. */
+function hasAppSession(req) {
+  const header = req.headers.cookie;
+  if (!header) return false;
+  const secret = loadSecret();
+  if (!secret) return false;
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq < 0) continue;
+    if (part.slice(0, eq).trim() !== APP_COOKIE_NAME) continue;
+    const value = part.slice(eq + 1).trim();
+    const dot = value.lastIndexOf(".");
+    if (dot <= 0) return false;
+    const sessionId = value.slice(0, dot);
+    const signature = Buffer.from(value.slice(dot + 1));
+    const expected = Buffer.from(signWith(secret, sessionId));
+    if (signature.length !== expected.length || !crypto.timingSafeEqual(signature, expected)) {
+      return false;
+    }
+    try {
+      const store = JSON.parse(fs.readFileSync(STORE_PATH, "utf8"));
+      const session = (store.sessions ?? {})[sha256(sessionId)];
+      return session !== undefined && session.expiresAt > Date.now();
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/** Loopback = the socket peer is this machine (never a forwarded header). */
+function isLoopbackSocket(req) {
+  const ip = (req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+  return ip === "127.0.0.1" || ip === "::1";
+}
+
+function isAuthenticated(req) {
+  return isLoopbackSocket(req) || hasAppSession(req);
+}
 
 function harnessUrl() {
   if (process.env.HARNESS_URL) return new URL(process.env.HARNESS_URL);
@@ -116,12 +197,27 @@ function proxy(req, res, retried) {
   else req.pipe(up);
 }
 
+function refuse401(res) {
+  res.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" });
+  res.end(JSON.stringify({ error: "unauthorized" }));
+}
+
 const server = http.createServer((req, res) => {
+  // AUDIT H2: never sign in or inject the harness cookie for callers that
+  // are neither loopback nor holders of a valid paired app session.
+  if (!isAuthenticated(req)) {
+    refuse401(res);
+    return;
+  }
   if (!cookie) signIn().then(() => proxy(req, res, false));
   else proxy(req, res, false);
 });
 
 server.on("upgrade", async (req, socket, head) => {
+  if (!isAuthenticated(req)) {
+    socket.destroy();
+    return;
+  }
   if (!cookie) await signIn();
   const u = harnessUrl();
   const up = net.connect(Number(u.port || 80), u.hostname, () => {

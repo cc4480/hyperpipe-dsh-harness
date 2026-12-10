@@ -98,17 +98,6 @@ interface AutonomyPayload {
   error?: string;
 }
 
-interface ConfigPayload {
-  providerName?: string;
-  baseUrl?: string;
-  model?: string;
-  keySource?: string;
-  hasApiKey?: boolean;
-  configured?: boolean;
-  ok?: boolean;
-  error?: string;
-}
-
 interface StatusPayload {
   llmConfigured?: boolean;
   providerName?: string;
@@ -256,8 +245,10 @@ function summarizeResult(result: unknown): string {
 
 export function ImmersiveCommandDeck({
   onAskAgent,
+  onOpenChat,
 }: {
   onAskAgent?: (prompt: string) => void;
+  onOpenChat?: () => void;
 }) {
   const [apps, setApps] = useState<AppSummary[]>([]);
   const [totals, setTotals] = useState<Totals>({
@@ -290,30 +281,15 @@ export function ImmersiveCommandDeck({
     output: string;
   } | null>(null);
   const [running, setRunning] = useState(false);
-  const [providerName, setProviderName] = useState("DeepAI Code Tunnel");
-  const [baseUrl, setBaseUrl] = useState("http://127.0.0.1:18080/v1");
-  const [modelName, setModelName] = useState("deepseek-chat");
-  const [apiKey, setApiKey] = useState("");
-  const [hasStoredKey, setHasStoredKey] = useState(false);
-  const [configNote, setConfigNote] = useState<{
-    ok: boolean;
-    text: string;
-  } | null>(null);
-  const [savingConfig, setSavingConfig] = useState(false);
   const [askHint, setAskHint] = useState<string | null>(null);
 
-  const busy = running || savingConfig || autonomyBusy;
+  
+
+  const busy = running || autonomyBusy;
 
   const applyToolsPayload = useCallback((data: ToolsPayload) => {
     if (data.apps) setApps(data.apps);
     if (data.totals) setTotals(data.totals);
-  }, []);
-
-  const applyConfigPayload = useCallback((data: ConfigPayload) => {
-    if (data.providerName) setProviderName(data.providerName);
-    if (data.baseUrl) setBaseUrl(data.baseUrl);
-    if (data.model) setModelName(data.model);
-    if (typeof data.hasApiKey === "boolean") setHasStoredKey(data.hasApiKey);
   }, []);
 
   const applySnapshot = useCallback((snapshot: unknown) => {
@@ -322,10 +298,9 @@ export function ImmersiveCommandDeck({
   }, []);
 
   const loadAll = useCallback(async () => {
-    const [toolsRes, autoRes, cfgRes, statusRes] = await Promise.allSettled([
+    const [toolsRes, autoRes, statusRes] = await Promise.allSettled([
       getJson<ToolsPayload>("/api/tools?limit=24"),
       getJson<AutonomyPayload>("/api/autonomy"),
-      getJson<ConfigPayload>("/api/config"),
       getJson<StatusPayload>("/api/status"),
     ]);
     const errors: string[] = [];
@@ -342,23 +317,16 @@ export function ImmersiveCommandDeck({
       errors.push(`autonomy: ${errorMessage(autoRes.reason)}`);
     }
 
-    if (cfgRes.status === "fulfilled") {
-      applyConfigPayload(cfgRes.value);
-    } else {
-      errors.push(`config: ${errorMessage(cfgRes.reason)}`);
-    }
-
     if (statusRes.status === "fulfilled") {
       const status = statusRes.value;
       if (status.totals) setTotals(status.totals);
       if (autoRes.status === "rejected") applySnapshot(status.autonomy);
-      if (cfgRes.status === "rejected") applyConfigPayload(status);
     } else {
       errors.push(`status: ${errorMessage(statusRes.reason)}`);
     }
 
     setLoadErrors(errors);
-  }, [applyToolsPayload, applySnapshot, applyConfigPayload]);
+  }, [applyToolsPayload, applySnapshot]);
 
   useEffect(() => {
     void loadAll();
@@ -556,43 +524,6 @@ export function ImmersiveCommandDeck({
     }
   }
 
-  function applyPreset(name: string, url: string, model: string) {
-    setProviderName(name);
-    setBaseUrl(url);
-    setModelName(model);
-    setConfigNote(null);
-  }
-
-  async function saveLlmConfig(e: FormEvent) {
-    e.preventDefault();
-    setSavingConfig(true);
-    setConfigNote(null);
-    try {
-      const data = await postJson<ConfigPayload>("/api/config", {
-        providerName,
-        baseUrl,
-        model: modelName,
-        apiKey,
-        persist: true,
-      });
-      if (data.providerName) setProviderName(data.providerName);
-      if (data.baseUrl) setBaseUrl(data.baseUrl);
-      if (data.model) setModelName(data.model);
-      if (typeof data.hasApiKey === "boolean") setHasStoredKey(data.hasApiKey);
-      setApiKey("");
-      setConfigNote({
-        ok: true,
-        text: `Connected to ${data.providerName ?? providerName} · ${
-          data.model ?? modelName
-        }${data.keySource ? ` (key: ${data.keySource})` : ""} — saved to runtime + ui/.env.local.`,
-      });
-    } catch (err) {
-      setConfigNote({ ok: false, text: errorMessage(err) });
-    } finally {
-      setSavingConfig(false);
-    }
-  }
-
   return (
     <div className="sa-deck">
       <div className="sa-deck-hero">
@@ -612,6 +543,13 @@ export function ImmersiveCommandDeck({
           Zero-login interactive workspace for {totals.apps} apps, {totals.entries} tools,
           Autonomy-Anything goal queue, and live code-mode execution.
         </p>
+        <button
+          type="button"
+          className="sa-btn sa-btn-primary sa-open-chat-btn"
+          onClick={onOpenChat}
+        >
+          Open Chat
+        </button>
         <div className="sa-hero-stats">
           <div className="sa-stat-box">
             <b>{totals.apps}</b>
@@ -809,108 +747,6 @@ export function ImmersiveCommandDeck({
           )}
         </section>
 
-        {/* Model & DeepAI Code Tunnel */}
-        <section className="sa-card sa-glass">
-          <div className="sa-card-head">
-            <div className="sa-card-title-row">
-              <span className="sa-icon-box">
-                <Sparkles size={16} />
-              </span>
-              <div>
-                <div className="sa-card-title">Model & DeepAI Code Tunnel</div>
-                <div className="sa-card-sub">
-                  Connect free models from DeepAI Code, Ollama, or any OpenAI-compatible tunnel
-                </div>
-              </div>
-            </div>
-            <span className="sa-pill sa-pill-signal">{providerName}</span>
-          </div>
-
-          <div className="sa-card-actions">
-            <button
-              type="button"
-              className="sa-btn sa-btn-ghost"
-              onClick={() =>
-                applyPreset(
-                  "DeepAI Code Tunnel",
-                  "http://127.0.0.1:18080/v1",
-                  "deepseek-chat",
-                )
-              }
-            >
-              DeepAI Code Preset
-            </button>
-            <button
-              type="button"
-              className="sa-btn sa-btn-ghost"
-              onClick={() =>
-                applyPreset(
-                  "Ollama Local",
-                  "http://127.0.0.1:11434/v1",
-                  "qwen2.5-coder:latest",
-                )
-              }
-            >
-              Ollama Preset
-            </button>
-          </div>
-
-          <form onSubmit={saveLlmConfig} className="sa-goal-form">
-            <input
-              className="sa-input"
-              aria-label="Provider name"
-              placeholder="Provider name (e.g. DeepAI Code Tunnel)"
-              value={providerName}
-              onChange={(e) => setProviderName(e.target.value)}
-            />
-            <input
-              className="sa-input"
-              aria-label="Base URL"
-              placeholder="Base URL (e.g. http://127.0.0.1:18080/v1)"
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-            />
-            <div className="sa-input-row">
-              <input
-                className="sa-input"
-                aria-label="Model ID"
-                placeholder="Model ID (e.g. deepseek-chat)"
-                value={modelName}
-                onChange={(e) => setModelName(e.target.value)}
-              />
-              <input
-                className="sa-input"
-                type="password"
-                aria-label="API key"
-                placeholder="API key (optional for local)"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-              />
-            </div>
-            {hasStoredKey && !apiKey && (
-              <div className="sa-inline-note">
-                A key is already configured; leave the field blank to keep it.
-              </div>
-            )}
-            {configNote && (
-              <div
-                className={`sa-inline-note ${configNote.ok ? "" : "sa-text-warn"}`}
-                role={configNote.ok ? "status" : "alert"}
-              >
-                {configNote.text}
-              </div>
-            )}
-            <div className="sa-card-actions">
-              <button
-                type="submit"
-                className="sa-btn sa-btn-primary"
-                disabled={busy}
-              >
-                {savingConfig ? "Saving…" : "Save & Connect"}
-              </button>
-            </div>
-          </form>
-        </section>
       </div>
 
       {/* 16 Apps Explorer */}

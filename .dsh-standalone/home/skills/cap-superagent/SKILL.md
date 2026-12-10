@@ -32,6 +32,6 @@ Inspect or steer the dsh-superagent loop: settings, tickets, evals, pause/requeu
 
 ## Wiring
 
-- upstream `superagent` — 14 tools, 14 unique names
+- upstream `superagent` — 15 tools, 15 unique names
 - docs: `/home/celos/anything-suite/dsh-superagent-prototype/README.md`
 - discover: `codemode.search("superagent")` -> `describe` -> `execute`

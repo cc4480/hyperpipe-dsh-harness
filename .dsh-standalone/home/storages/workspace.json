@@ -38,17 +38,13 @@
         "path": "/home/celos/Desktop",
         "title": "Desktop",
         "sessionIds": [
-          "session-883b8c06-0dbf-481a-8f61-ebfbbe3d624c",
-          "session-160c5f61-1eec-4874-a867-2661d970f3c1",
-          "session-4bbc1f9a-1254-487f-95b6-334502271afd",
-          "session-2b171ec2-054e-4f69-be50-db3f96f982c8",
-          "session-9b00c7e0-5074-49fb-8145-c920928dbf4a",
-          "session-dc9deabc-865e-4e88-8234-32057a4209f0",
-          "session-008ffb8f-b425-4475-889a-fa54f4328582",
-          "session-1b824114-1615-47bd-85de-93a3af7c0fcd"
+          "session-e3a32a2d-276f-482c-bf76-6512ce130be5",
+          "session-d9e7ce37-aab9-4359-add9-9206dc00e880",
+          "session-05e9a0b5-cbfa-4076-ae4d-538c9b8e1c1a",
+          "session-bdd9d029-8c4d-49ea-86d9-9a5f942a031b"
         ],
         "createdAt": "2026-12-01T01:54:58.661Z",
-        "updatedAt": "2026-12-08T17:00:07.304Z"
+        "updatedAt": "2026-12-10T06:47:24.575Z"
       },
       "a79c8bb1-8194-4613-b458-28a7fe217e4a": {
         "path": "/home/celos/anything-suite",
@@ -63,11 +59,9 @@
       "ca27feb8-d677-46a9-bc25-b080e842e8b2": {
         "path": "/home/celos/super-anything/.dsh-standalone/home/state/superagent",
         "title": "superagent",
-        "sessionIds": [
-          "orchestrator-ac962e9e106d8b5a31316f90fb3810b1"
-        ],
+        "sessionIds": [],
         "createdAt": "2026-12-08T10:13:29.097Z",
-        "updatedAt": "2026-12-08T10:13:29.280Z"
+        "updatedAt": "2026-12-10T07:21:16.537Z"
       }
     }
   }

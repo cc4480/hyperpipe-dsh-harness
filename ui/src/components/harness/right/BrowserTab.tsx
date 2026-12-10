@@ -1,11 +1,13 @@
 "use client";
 /**
  * Browser tab, mirroring the harness browser chrome (back, forward, reload,
- * address with go, open in system browser) over the local proxy viewport.
+ * address with go, open in system browser). Pages load directly in a
+ * sandboxed iframe, the way the harness sidebar browser does it
+ * (element.src = target URL, WEB_BROWSER_SANDBOX token set).
  */
 import { ArrowLeft, ArrowRight, ExternalLink, Globe, Link2, Loader2, RotateCw } from "lucide-react";
 import { useRef, useState } from "react";
-import { BLOCKED_LOOPBACK_PORTS, QUICK_PORTS, normalizeUserUrl, toProxyPath } from "./browserProxyShared";
+import { BLOCKED_LOOPBACK_PORTS, QUICK_PORTS, normalizeUserUrl } from "./browserProxyShared";
 
 type Entry = { url: string; key: number };
 
@@ -18,12 +20,11 @@ export default function BrowserTab() {
   const seq = useRef(0);
 
   const current = nav.index >= 0 ? nav.entries[nav.index] : null;
-  const src = current ? toProxyPath(current.url) : null;
+  const src = current ? current.url : null;
 
   const goTo = (raw: string) => {
     const parsed = normalizeUserUrl(raw);
     if (!parsed.url) { setError(parsed.error ?? "Invalid URL"); return; }
-    if (!toProxyPath(parsed.url)) { setError("Only http(s) URLs are supported"); return; }
     try {
       const target = new URL(parsed.url);
       const port = Number(target.port || (target.protocol === "https:" ? 443 : 80));
@@ -86,6 +87,7 @@ export default function BrowserTab() {
             key={`${current?.key}:${reloadKey}`}
             src={src}
             title="Browser preview"
+            sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             onLoad={() => setLoadingFrame(false)}
             onError={() => { setLoadingFrame(false); setError("The page could not be loaded"); }}
             style={{ width: "100%", height: "62vh", minHeight: 320, border: "1px solid rgba(128,128,128,.25)", borderRadius: 8, background: "#fff" }}

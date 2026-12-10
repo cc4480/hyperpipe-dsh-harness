@@ -8,12 +8,10 @@ import { StatusPill } from "@/components/StatusPill";
 import SeatStrip from "@/components/harness/messagebox-host/SeatStrip";
 import CurrentModelIndicator from "@/components/harness/CurrentModelIndicator";
 import SubagentDock from "@/components/harness/SubagentDock";
-import TokenMeter from "@/components/harness/TokenMeter";
-import LiveTokenCounter from "@/components/harness/LiveTokenCounter";
 import TokenLab from "@/components/harness/TokenLab";
-import { ConversationViewTabs, TrajectoryHost, TrajectorySessionBridge, useConvTab } from "@/components/harness/trajectory-host/TrajectoryHost";
+import { ConversationViewTabs, TrajectoryHost, TrajectorySessionBridge, showChatTab, useConvTab } from "@/components/harness/trajectory-host/TrajectoryHost";
 import { liveTokensFetch } from "@/lib/liveTokens";
-import { RightSidebar } from "@/components/harness/right/RightSidebar";
+import { RightSidebar, RightSidebarRail } from "@/components/harness/right/RightSidebar";
 import { PanelHost } from "@/components/harness/PanelHost";
 import { RemoteConnectionOverlays } from "@/components/harness/remote-connection-host/host";
 import { ThreadPersistence } from "@/components/ThreadPersistence";
@@ -33,7 +31,6 @@ import {
   type ThemeMode,
   type ThemeModePreference,
 } from "@openuidev/react-ui";
-import { LayoutDashboard, MessageSquare, PanelRight } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -41,7 +38,7 @@ const llm = fetchLLM({
   url: "/api/chat",
   streamAdapter: langGraphAdapter(),
   messageFormat: langGraphMessageFormat,
-  // Tee the SSE stream so LiveTokenCounter can count tokens as they arrive
+  // Tee the SSE stream so Token Lab can count tokens as they arrive
   // and name the model that actually served (see lib/liveTokens.ts).
   fetch: liveTokensFetch,
 });
@@ -111,28 +108,58 @@ function DeckPromptSender({
   return null;
 }
 
+/** Starts the chat store's standard new thread when the Command Deck's
+ * plain "Open Chat" button asks for a fresh conversation. Rendered inside
+ * AgentInterface so the chat store hooks resolve, like DeckPromptSender. */
+function PlainChatStarter({
+  request,
+  onStarted,
+}: {
+  request: number | null;
+  onStarted: () => void;
+}) {
+  const switchToNewThread = useThreadList((s) => s.switchToNewThread);
+  const startedRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (request === null || startedRef.current === request) return;
+    startedRef.current = request;
+    switchToNewThread();
+    onStarted();
+  }, [request, switchToNewThread, onStarted]);
+
+  return null;
+}
+
 export default function Home() {
   const { setPreference, mode } = useThemeModePreference();
   const [right, setRight] = useState(false);
   const [panel, setPanel] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<CatalogCounts | null>(null);
-  // The Command Deck is the landing page: the app opens on the start page.
-  // The view switcher is not rendered on the deck (owner's order 2026-12-08):
-  // chat is reached from the deck via the "Open in AI" handoffs, and the
-  // switcher remains available in the chat view.
+  // The Command Deck is the landing page: the app opens on the start page;
+  // chat is reached from the deck via the Open in AI handoffs.
   const [view, setView] = useState<"chat" | "deck">("deck");
-  // Alias for the switcher's own active-state checks: the switcher renders
-  // only when view !== "deck", where a direct view === "deck" comparison
-  // trips TS control-flow narrowing (TS2367).
-  const viewForSwitcher = view;
   const [convTab] = useConvTab();
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const [plainChatRequest, setPlainChatRequest] = useState<number | null>(null);
 
   // The Command Deck hands a prompt to the chat: switch back and let
   // DeckPromptSender send it as the first message of a fresh thread.
   function handleAskAgent(prompt: string) {
     setPendingPrompt(prompt);
     setView("chat");
+    showChatTab();
+  }
+
+  // The deck's plain chat entry: switch views, then let PlainChatStarter
+  // select the standard new-thread state inside the chat. No prompt is
+  // handed off and no deck capability is invoked.
+  function handleOpenChat() {
+    setPendingPrompt(null);
+    setPanel(null);
+    setPlainChatRequest((request) => (request ?? 0) + 1);
+    setView("chat");
+    showChatTab();
   }
 
   // Default to immersive dark mode on first visit if user hasn't explicitly chosen light
@@ -216,44 +243,12 @@ export default function Home() {
           Skip to chat
         </a>
 
-        {view !== "deck" ? (
-        <nav className="sa-top-switcher" aria-label="Studio views">
-          <button
-            type="button"
-            className={`sa-switch-btn ${view === "chat" && !panel ? "is-active" : ""}`}
-            onClick={() => { setPanel(null); setView("chat"); }}
-            aria-pressed={view === "chat" && !panel}
-            aria-label="AI Studio chat"
-          >
-            <MessageSquare size={13} aria-hidden="true" /> AI Studio
-          </button>
-          <button
-            type="button"
-            className={`sa-switch-btn ${viewForSwitcher === "deck" ? "is-active" : ""}`}
-            onClick={() => { setPanel(null); setView("deck"); }}
-            aria-pressed={viewForSwitcher === "deck"}
-            aria-label="Command Deck"
-          >
-            <LayoutDashboard size={13} aria-hidden="true" /> Command Deck
-          </button>
-          <button
-            type="button"
-            className={`sa-switch-btn ${right ? "is-active" : ""}`}
-            onClick={() => setRight((r) => !r)}
-            aria-pressed={right}
-            aria-label="Terminal, browser and files sidebar"
-          >
-            <PanelRight size={13} aria-hidden="true" /> Terminal · Browser · Files
-          </button>
-        </nav>
-        ) : null}
-
         {panel ? <PanelHost panel={panel} onClose={() => setPanel(null)} /> : null}
         <RemoteConnectionOverlays />
 
         <main id="sa-main" tabIndex={-1}>
           {view === "deck" ? (
-            <ImmersiveCommandDeck onAskAgent={handleAskAgent} />
+            <ImmersiveCommandDeck onAskAgent={handleAskAgent} onOpenChat={handleOpenChat} />
           ) : (
           <>
           <div className="sa-conv-wrap" style={convTab === "trajectory" ? { display: "none" } : undefined}>
@@ -266,7 +261,13 @@ export default function Home() {
             starters={STARTERS}
           >
             <DeckPromptSender prompt={pendingPrompt} onSent={() => setPendingPrompt(null)} />
-            <SeatStrip />
+            <PlainChatStarter request={plainChatRequest} onStarted={() => setPlainChatRequest(null)} />
+            <SeatStrip>
+              <StatusPill />
+              <CurrentModelIndicator />
+              {/* Token Lab holds the chat's token usage and the live turn readout. */}
+              <TokenLab />
+            </SeatStrip>
             <AgentInterface.SidebarHeader agentName={<AnythingWordmark mode={mode} />} />
             <AgentInterface.SidebarFooter>
               <StudioSidebarFooter
@@ -275,13 +276,11 @@ export default function Home() {
                 onOpen={(id) => setPanel(id === "new-chat" ? null : id)}
               />
             </AgentInterface.SidebarFooter>
+            {/* Status and token widgets sit with the composer (SeatStrip above). The view
+                tabs stay here: the Trajectory view hides the composer, so tabs placed there
+                could not switch back. SubagentDock floats and ThreadPersistence draws nothing. */}
             <AgentInterface.ThreadHeader>
               <ConversationViewTabs />
-              <StatusPill />
-              <CurrentModelIndicator />
-              <TokenMeter />
-              <LiveTokenCounter />
-              <TokenLab />
               <SubagentDock />
               <ThreadPersistence />
             </AgentInterface.ThreadHeader>
@@ -313,7 +312,9 @@ export default function Home() {
                   setRight(false);
                 }}
               />
-            ) : null}
+            ) : (
+              <RightSidebarRail onOpen={() => setRight(true)} />
+            )}
           </AgentInterface>
           </div>
           {convTab === "trajectory" ? <TrajectoryHost /> : null}

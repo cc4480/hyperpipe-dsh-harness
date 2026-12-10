@@ -1,5 +1,5 @@
 "use client";
-import { Bot, FileText, Files, Globe, LayoutGrid, ListChecks, ListTree, PackageOpen, Terminal as TermIcon, Timer, X } from "lucide-react";
+import { Bot, FileText, Files, Globe, LayoutGrid, ListChecks, ListTree, PackageOpen, PanelRight, Terminal as TermIcon, Timer, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import StartTab, { type StartTabProps } from "./StartTab";
 import { CompassGlyph } from "./guide/tabs/guide/GuideTitle";
@@ -33,7 +33,7 @@ export const RIGHT_TABS: Tab[] = [
 
 // ── Resizable dock ──────────────────────────────────────────────────────────
 const WIDTH_STORAGE_KEY = "sa-right-width";
-const MIN_WIDTH = 320;
+const MIN_WIDTH = 240;
 const MAX_WIDTH_RATIO = 0.8;
 const KEY_STEP = 16;
 const KEY_STEP_LARGE = 64;
@@ -68,6 +68,27 @@ function storeRightWidth(value: number): void {
   }
 }
 
+const ACTIVE_TAB_STORAGE_KEY = "sa-right-active-tab";
+
+/** Read the tab the dock last showed. Storage can be blocked and throw. */
+function readStoredActiveTab(): string | null {
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_TAB_STORAGE_KEY);
+    return raw !== null && RIGHT_TABS.some((t) => t.id === raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Persist the shown tab so a close -> reopen lands back on it. Failures are non-fatal. */
+function storeActiveTab(id: string): void {
+  try {
+    window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, id);
+  } catch {
+    /* Blocked or full storage: reopening just lands on the Start guide. */
+  }
+}
+
 /** Forget the stored dock width so the responsive default comes back. */
 function clearStoredRightWidth(): void {
   try {
@@ -75,6 +96,23 @@ function clearStoredRightWidth(): void {
   } catch {
     /* Blocked storage: nothing to clear. */
   }
+}
+
+/**
+ * Publish the dock width to the shell so the chat column follows the drag.
+ * globals.css reads --sa-right-width for BOTH the dock's own width and the
+ * chat container's right padding \u2014 one variable, two consumers, the left
+ * rail's pattern (--openui-agent-sidebar-width inside the library's flex
+ * container). The dock is position:fixed (pre-existing design, unchanged),
+ * so the var is published on .sa-shell: the nearest ancestor shared by the
+ * dock and the chat container. Null clears it back to the stylesheet
+ * default (var(--sa-sidebar-width)).
+ */
+function publishRightWidth(from: HTMLElement | null, value: number | null): void {
+  const shell = (from?.closest(".sa-shell") ?? document.querySelector(".sa-shell")) as HTMLElement | null;
+  if (!shell) return;
+  if (value === null) shell.style.removeProperty("--sa-right-width");
+  else shell.style.setProperty("--sa-right-width", `${Math.round(value)}px`);
 }
 
 /**
@@ -140,7 +178,7 @@ export function RightSidebar({
 }) {
   // The dock opens on the Start guide (the harness seeds a fresh pane with
   // the guide); picking a destination swaps the pane to that page.
-  const [active, setActive] = useState<string>("start");
+  const [active, setActive] = useState<string>(() => readStoredActiveTab() ?? "start");
   const tab = RIGHT_TABS.find((t) => t.id === active) ?? RIGHT_TABS[0];
   const C = tab.Component;
 
@@ -151,6 +189,13 @@ export function RightSidebar({
     setActive("terminal");
   }, []);
 
+  // Remember the shown tab: closing the dock unmounts it (page.tsx owns the
+  // open state), and the left sidebar this mirrors never loses its place
+  // because it stays mounted. The stored tab is the dock's equivalent.
+  useEffect(() => {
+    storeActiveTab(active);
+  }, [active]);
+
   // Resizable dock, like the left rail: drag the handle, width persisted and clamped to 320px..80vw.
   const [width, setWidth] = useState<number | null>(null);
   const [resizing, setResizing] = useState(false);
@@ -158,7 +203,9 @@ export function RightSidebar({
   const resizeCleanup = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    setWidth(readStoredRightWidth());
+    const stored = readStoredRightWidth();
+    setWidth(stored);
+    publishRightWidth(asideRef.current, stored);
     // Keep an explicit width inside the viewport when the window shrinks.
     const onWindowResize = () => setWidth((w) => (w === null ? w : clampRightWidth(w)));
     window.addEventListener("resize", onWindowResize);
@@ -192,6 +239,7 @@ export function RightSidebar({
     const move = (e: PointerEvent) => {
       latest = clampRightWidth(startWidth + (startX - e.clientX));
       setWidth(latest);
+      publishRightWidth(aside, latest);
     };
     const finish = () => {
       window.removeEventListener("pointermove", move);
@@ -201,6 +249,7 @@ export function RightSidebar({
       document.body.style.cursor = previousCursor;
       setResizing(false);
       storeRightWidth(latest);
+      publishRightWidth(aside, latest);
       resizeCleanup.current = null;
     };
     resizeCleanup.current = finish;
@@ -213,17 +262,19 @@ export function RightSidebar({
     const clamped = clampRightWidth(next);
     setWidth(clamped);
     storeRightWidth(clamped);
+    publishRightWidth(asideRef.current, clamped);
   }, []);
 
   const resetWidth = useCallback(() => {
     clearStoredRightWidth();
     setWidth(null);
+    publishRightWidth(asideRef.current, null);
   }, []);
 
   // Keyboard resizing mirrors the drag: left grows, right shrinks, Home/End hit the bounds.
   const onHandleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
-    const current = width ?? Math.round(asideRef.current?.getBoundingClientRect().width ?? 520);
+    const current = width ?? Math.round(asideRef.current?.getBoundingClientRect().width ?? 272);
     let next: number | null = null;
     if (event.key === "ArrowLeft") next = current + step;
     else if (event.key === "ArrowRight") next = current - step;
@@ -320,5 +371,57 @@ export function RightSidebar({
         </div>
       </div>
     </aside>
+  );
+}
+
+// ── Collapsed dock: the edge rail ───────────────────────────────────────────
+/**
+ * The left sidebar never unmounts when it collapses: it shrinks to a 68px
+ * rail (--sa-sidebar-width-collapsed, globals.css) and its header toggle
+ * stays on the rail as the reopen button. The dock's open state lives in
+ * page.tsx, which unmounts RightSidebar on close, so the mirror is a sibling
+ * component rendered in the closed state: a slim strip on the right edge,
+ * styled from the same tokens as .sa-right (fixed, full height, panel
+ * background, left hairline, same z-index), carrying one reopen button at
+ * the top where the open dock's header row sits.
+ */
+const rightSidebarRailCss = `
+.sa-right-rail {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: 68px; z-index: 25;
+  display: flex; flex-direction: column; align-items: center;
+  padding-top: 8px;
+  background: var(--sa-panel-bg);
+  border-left: 1px solid var(--sa-line);
+  backdrop-filter: blur(12px);
+}
+.sa-right-rail-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: var(--sa-radius-sm);
+  background: transparent; color: var(--sa-muted); font: inherit;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.sa-right-rail-btn:hover { background: var(--sa-hover); color: inherit; }
+.sa-right-rail-btn:focus-visible { outline: 2px solid var(--sa-accent); outline-offset: 1px; }
+.sa-right-rail-btn:active { transform: translateY(0.5px); }
+`;
+
+/** Slim right-edge strip shown while the dock is closed; its button reopens the dock. */
+export function RightSidebarRail({ onOpen }: { onOpen: () => void }) {
+  return (
+    <div className="sa-right-rail">
+      <style>{rightSidebarRailCss}</style>
+      <button
+        type="button"
+        className="sa-right-rail-btn"
+        onClick={onOpen}
+        aria-label="Open right sidebar"
+        title="Open right sidebar"
+      >
+        <PanelRight size={16} aria-hidden="true" />
+      </button>
+    </div>
   );
 }

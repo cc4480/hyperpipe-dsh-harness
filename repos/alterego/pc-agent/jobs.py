@@ -590,14 +590,17 @@ class JobManager:
             free = self.max_workers - len(self._workers)
             if free <= 0:
                 return
-            if self.estop() is not None:
-                # ESTOP: start nothing new. Jobs already running keep
-                # their threads (never interrupted); queued jobs wait
-                # in the journal until the sentinel disappears.
-                return
             for row in self.journal.queued_jobs():
                 if free <= 0:
                     break
+                # ESTOP: start nothing new. Jobs already running keep
+                # their threads (never interrupted); queued jobs wait
+                # in the journal until the sentinel disappears. Checked
+                # after the queue read and before every start, so a job
+                # submitted once ESTOP is engaged can never slip through
+                # the gap between a check and the read.
+                if self.estop() is not None:
+                    return
                 job_id = row["job_id"]
                 if job_id in self._workers:
                     continue

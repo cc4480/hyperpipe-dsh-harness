@@ -23,3 +23,22 @@
   gap: 6px;
   margin-left: auto;
 }
+
+/* Seat workspace (folder) button — host chrome for WorkspaceSeat. */
+.wsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 230px;
+  padding: 3px 9px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}

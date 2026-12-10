@@ -30,7 +30,7 @@ export default function CurrentModelIndicator() {
   if (!label) return null;
   return (
     <span
-      title="Model currently serving the chat — change it in the composer seat below"
+      title="Model currently serving the chat — change it in the model picker by the message box"
       style={{
         fontSize: 12,
         opacity: 0.65,

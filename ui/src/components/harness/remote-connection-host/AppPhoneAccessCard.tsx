@@ -3,9 +3,9 @@
  * NAMED ADDITION (Agent AQ stage 2, Phase 2C — not part of the alpha.4
  * clone): pair a phone with the ANYTHING APP itself.
  *
- * The cloned section above signs a device into the DeepSeek Harness gateway
- * (port 7777), because the original was built when the harness was the whole
- * product. The owner wants the phone to land on the Anything app (this app).
+ * The cloned section above was built to sign a device into the DeepSeek
+ * Harness gateway, because the original was built when the harness was the
+ * whole product. The owner wants the phone to land on the Anything app (this app).
  * This card mints a one-use pairing link (POST /api/remote-access, loopback
  * only); the app gate (scripts/app-gate.cjs) redeems it at the LAN address
  * for a one-year app session cookie and proxies the app to paired devices —
@@ -20,6 +20,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import card from "../remote-connection/src/client/RemoteConnectionSection.module.css";
 import { useRemoteConnectionHost } from "./state";
+import { isEngineAddress } from "./seam";
 
 interface SessionRow {
   id: string;
@@ -49,7 +50,10 @@ export function AppPhoneAccessCard() {
     (state) => state.deployment?.url ?? null,
   ) as string | null;
   const host = (() => {
-    if (deploymentUrl === null) return null;
+    // An engine (gateway listen) address is no deployment yet: the card waits
+    // for a real configured address instead of minting against loopback,
+    // which the app gate would refuse anyway.
+    if (deploymentUrl === null || isEngineAddress(deploymentUrl)) return null;
     try {
       return new URL(deploymentUrl).hostname;
     } catch {

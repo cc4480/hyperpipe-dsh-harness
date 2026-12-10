@@ -4,7 +4,13 @@ Rules live in %APPDATA%/pc-mcp-bridge/command_rules.json:
     {"allow": ["git *", "npm test"], "deny": ["rm -rf *", "format *"]}
 
 Deny patterns are checked first (deny wins). Then allow patterns.
-If no rules file exists, everything is allowed (backward compat).
+
+Fail closed (AUDIT H6): a missing, unreadable, invalid-JSON, or
+non-object rules file denies every shell command ("no rules configured
+- denied by default"). A valid file with empty allow/deny lists keeps
+the legacy explicit "no rules configured" semantics (everything
+allowed) — create command_rules.json with a deny or allow pattern to
+engage enforcement.
 Patterns use fnmatch (* wildcards), matched case-insensitively against
 the normalized command string.
 
@@ -22,22 +28,28 @@ def rules_path() -> Path:
     return base / "pc-mcp-bridge" / "command_rules.json"
 
 
-def load_rules() -> dict:
+def load_rules() -> dict | None:
     """Read the rules file. Returns {"allow": [...], "deny": [...]}.
 
-    Missing file or invalid JSON -> empty rules (allow everything).
+    Fail closed (AUDIT H6): missing/unreadable file, invalid JSON,
+    non-object top level, or non-list allow/deny -> None, which
+    check_command() turns into a deny. A valid file with empty lists
+    returns empty rules (explicit no-rules semantics, distinct from
+    a missing/invalid file).
     """
     try:
         raw = rules_path().read_text(encoding="utf-8")
         data = json.loads(raw)
-        if not isinstance(data, dict):
-            return {"allow": [], "deny": []}
-        allow = data.get("allow", []) or []
-        deny = data.get("deny", []) or []
-        return {"allow": [str(p) for p in allow],
-                "deny": [str(p) for p in deny]}
     except (OSError, ValueError):
-        return {"allow": [], "deny": []}
+        return None
+    if not isinstance(data, dict):
+        return None
+    allow = data.get("allow", []) or []
+    deny = data.get("deny", []) or []
+    if not isinstance(allow, list) or not isinstance(deny, list):
+        return None
+    return {"allow": [str(p) for p in allow],
+            "deny": [str(p) for p in deny]}
 
 
 def _normalize(cmd: str) -> str:
@@ -49,9 +61,12 @@ def check_command(cmd: str) -> tuple[bool, str]:
     """Check a command against the rules.
 
     Returns (allowed, reason). Deny patterns win over allow patterns.
-    No rules file -> (True, "no rules configured").
+    Missing/invalid rules file -> deny (fail closed, AUDIT H6).
+    Valid file with empty lists -> allow ("no rules configured").
     """
     rules = load_rules()
+    if rules is None:
+        return False, "no rules configured - denied by default"
     if not rules["allow"] and not rules["deny"]:
         return True, "no rules configured"
     norm = _normalize(cmd)

@@ -221,7 +221,7 @@ export default function TokenMeter() {
           role="dialog"
           aria-label="Harness token usage"
           style={{
-            position: "absolute", right: 0, top: "100%", zIndex: 60, width: 280, maxWidth: "calc(100vw - 24px)",
+            position: "absolute", right: 0, bottom: "100%", zIndex: 60, width: 280, maxWidth: "calc(100vw - 24px)",
             padding: 12, display: "flex", flexDirection: "column", gap: 10, borderRadius: 10,
             background: "var(--sa-panel, #1c1c1f)", color: "var(--sa-fog, #e8eef4)",
             border: "1px solid var(--sa-line, rgba(128,128,128,.3))", boxShadow: "0 8px 24px rgba(0,0,0,.35)",

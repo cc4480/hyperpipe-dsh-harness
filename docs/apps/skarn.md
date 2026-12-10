@@ -2,7 +2,7 @@
 
 # skarn
 
-**tool-discovery** · 3 tools (3 unique) · skill `cap-skarn`
+**tool-discovery** · 3 tools (2 unique) · skill `cap-skarn`
 
 **Trigger:** "skarn", "find a tool by name", "read tool schema"
 

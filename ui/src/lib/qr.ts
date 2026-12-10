@@ -355,7 +355,7 @@ function penaltyScore(modules: boolean[][], size: number): number {
 
   // Rule 4: deviation of the dark-module ratio from 50%.
   let dark = 0;
-  for (const row of modules) for (const module of row) if (module) dark++;
+  for (const row of modules) for (const cell of row) if (cell) dark++;
   const percent = (dark * 100) / (size * size);
   const low = Math.floor(percent / 5) * 5;
   score += Math.min(Math.abs(low - 50) / 5, Math.abs(low + 5 - 50) / 5) * 10;

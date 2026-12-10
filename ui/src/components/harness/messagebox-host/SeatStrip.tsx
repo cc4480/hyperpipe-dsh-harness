@@ -2,14 +2,15 @@
 
 // The composer model seat host: mounts the cloned DeepSeek-layout controls
 // (messagebox model selection, agent-team toggle, agent-preset chip,
-// permission select, plan chip) as ONE strip docked directly above the
+// permission select, plan chip) as ONE strip docked directly below the
 // OpenUI composer, replicating alpha.4's InputBar row — left cluster:
 // permission, plan, (agent-preset chip leading), right cluster: model
 // select with the send action staying the library's own far-right button.
 //
 // The OpenUI AgentInterface exposes no composer toolbar slot, so the strip
-// is portaled into the composer element's parent, immediately before the
-// composer element itself (host seam; the clones are untouched).
+// is portaled to immediately after the live message box: the welcome
+// hero composer in the new-chat state, the thread composer otherwise
+// (host seam; the clones are untouched).
 //
 // Bindings (all through the clones' own injected faces, wired the way the
 // packages' own index/mount files wire them in alpha.4):
@@ -71,6 +72,8 @@ import { AgentPresetSeatController } from "../agent-preset/src/client/seat-store
 import { PermissionSelect } from "../permission-presets/src/client/PermissionSelect.tsx";
 import { PermissionCatalogDirectory } from "../permission-presets/src/client/catalog.ts";
 import { PlanChip } from "../plan/src/client/PlanModeControl.tsx";
+import { WorkspaceSeat } from "./WorkspaceSeat.tsx";
+import { useWorkspaces as useHostWorkspaces } from "../workspace-host/binding.tsx";
 import type { ModelDirectory } from "../messagebox/model-selection/src/client/directory.ts";
 import {
   createModelDirectory,
@@ -192,7 +195,11 @@ const RETAIN_INFO = { retainedBy: { mainView: 1 } };
 /* The strip.                                                          */
 /* ------------------------------------------------------------------ */
 
-export default function SeatStrip() {
+/**
+ * @param children - chat status and token widgets shown as a second row under the
+ *   composer controls; they render inside AgentInterface, so the chat store reaches them.
+ */
+export default function SeatStrip({ children }: { children?: ReactNode } = {}) {
   const threadId = useThreadList((s) => s.selectedThreadId) as string | null;
   const messages = useThread((s) => s.messages) as Array<{ role?: string }>;
   const isRunning = useThread((s) => s.isRunning) as boolean;
@@ -472,8 +479,12 @@ export default function SeatStrip() {
     useSessions: useSessions as never,
     useSessionRetainInfo: useSessionRetainInfo as never,
     useSessionAccess: useSessionAccess as never,
-    useWorkspaces: inertUseWorkspaces as never,
+    useWorkspaces: useHostWorkspaces as never,
     useSessionStatus: panelUseSessionStatus as never,
+    usePanelInfo: (undefined as unknown) as never,
+    useContextMenu: (undefined as unknown) as never,
+    useContextMenuOpener: (undefined as unknown) as never,
+    useWorkspaceAccess: (undefined as unknown) as never,
     useResource: useResourceNone,
     useDocumentPortal,
     useMobile,
@@ -528,6 +539,12 @@ export default function SeatStrip() {
           t: teamT,
         });
       }
+      // No contribution for this slot (the model label among them): render the caller's
+      // fallback, as DSH's renderSlot does. Returning null blanked every model name in the
+      // picker and the picker button's own label.
+      if (b !== null && typeof b === "object" && "fallback" in b) {
+        return (b as { fallback?: ReactNode }).fallback ?? null;
+      }
       return null;
     },
     [sessionId, useSession, useSessions, useProjection, selectTeamMode, disableRequest],
@@ -566,31 +583,63 @@ export default function SeatStrip() {
     return null;
   }, [remote, refreshProjections]);
 
-  /* Portal the strip in directly above the composer element. */
+  /* Portal the strip in directly below the message box, whichever of
+   * the library's two boxes is live. The welcome (new-chat) state shows
+   * the hero composer (.openui-agent-desktop-welcome-composer, inside
+   * its __desktop-composer wrapper) while the thread composer sits
+   * display:none in the bottom slot: anchoring to the thread composer
+   * alone stranded the strip in that hidden slot. The welcome screen is
+   * a grid whose rows are header, composer wrapper and starters; a host
+   * placed beside the wrapper became an extra grid row under the
+   * starters. So in the welcome state the host goes inside the wrapper,
+   * after the composer, and tokens.ts stacks that wrapper as a column;
+   * in the thread state it goes right after .openui-agent-thread-composer
+   * in the composer slot. The observer stays connected for the strip's
+   * lifetime: the two states swap subtrees, so the host relocates
+   * whenever the live box changes. place() is idempotent (a relocation
+   * re-triggers the observer once and the re-check then no-ops) and it
+   * re-inserts the host if a library re-render drops it. In the thread
+   * state the host carries data-anchor="thread" and takes the composer's
+   * own box (tokens.ts), because the slot spans the full panel width
+   * while the composer is a centred column. */
   const [portalEl, setPortalEl] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    let el: HTMLElement | null = null;
-    let observer: MutationObserver | null = null;
-    const tryMount = (): boolean => {
-      const composer = document.querySelector(
-        ".openui-agent-thread-composer",
+    const el = document.createElement("div");
+    el.className = "sa-seat-strip-host";
+    let placed = false;
+    const place = (): void => {
+      let after: HTMLElement | null = null;
+      let anchor = "thread";
+      const welcomeComposer = document.querySelector<HTMLElement>(
+        ".openui-agent-desktop-welcome-composer",
       );
-      if (!composer?.parentElement || el) return el !== null;
-      el = document.createElement("div");
-      el.className = "sa-seat-strip-host";
-      composer.parentElement.insertBefore(el, composer);
-      setPortalEl(el);
-      return true;
+      if (welcomeComposer && welcomeComposer.getClientRects().length > 0) {
+        after = welcomeComposer;
+        anchor = "welcome";
+      } else {
+        after = document.querySelector<HTMLElement>(
+          ".openui-agent-thread-composer",
+        );
+      }
+      if (!after?.parentElement) return;
+      if (el.dataset.anchor !== anchor) el.dataset.anchor = anchor;
+      if (
+        el.parentElement !== after.parentElement ||
+        el.previousSibling !== after
+      ) {
+        after.after(el);
+      }
+      if (!placed) {
+        placed = true;
+        setPortalEl(el);
+      }
     };
-    if (!tryMount()) {
-      observer = new MutationObserver(() => {
-        if (tryMount()) observer?.disconnect();
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-    }
+    place();
+    const observer = new MutationObserver(place);
+    observer.observe(document.body, { childList: true, subtree: true });
     return () => {
-      observer?.disconnect();
-      el?.remove();
+      observer.disconnect();
+      el.remove();
       setPortalEl(null);
     };
   }, []);
@@ -634,6 +683,7 @@ export default function SeatStrip() {
           useMediaQuery={useMediaQuery}
           t={presetT as never}
         />
+        <WorkspaceSeat />
       </div>
       <div className={css.right}>
         <ModelSelect
@@ -680,5 +730,11 @@ export default function SeatStrip() {
     return result.ok ? null : result.error.message;
   }
 
-  return createPortal(strip, portalEl);
+  return createPortal(
+    <>
+      {strip}
+      {children ? <div className="sa-composer-status">{children}</div> : null}
+    </>,
+    portalEl,
+  );
 }

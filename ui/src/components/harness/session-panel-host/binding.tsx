@@ -307,7 +307,7 @@ export const useSessionStatus: UseSessionStatus = makeSelectorHook<SessionStatus
  */
 export function useProjectionFor(sessionId: SessionId | null): UseProjection {
   const useValues = makeSelectorHook<SessionListState>(() => listState);
-  return ((name: string, selector?: (value: unknown) => unknown) => {
+  function useProjection(name: string, selector?: (value: unknown) => unknown): unknown {
     const values = useValues((state) =>
       sessionId === null
         ? undefined
@@ -315,7 +315,8 @@ export function useProjectionFor(sessionId: SessionId | null): UseProjection {
     );
     const value = (values as Record<string, unknown> | undefined)?.[name];
     return selector !== undefined ? selector(value) : value;
-  }) as UseProjection;
+  }
+  return useProjection as UseProjection;
 }
 
 /* ------------------------------------------------------------------ */

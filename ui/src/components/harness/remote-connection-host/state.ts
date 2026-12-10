@@ -25,6 +25,7 @@ import { RemoteConnectionController } from "../remote-connection/src/client/remo
 import { LoginLinkController } from "../remote-connection/src/client/login-link-controller.ts";
 import { PairingApproval } from "../remote-connection/src/client/pairing-approval.ts";
 import {
+  isEngineAddress,
   makeSnapshotHook,
   notifyPairingConfirmed,
   remoteConnectionFace,
@@ -52,7 +53,12 @@ export function getRemoteConnectionHost(): RemoteConnectionHost {
   const link = new LoginLinkController(
     remoteConnectionFace,
     writeClipboard,
-    () => controller.store.getSnapshot().deployment?.url ?? null,
+    // The clean access address is copyable only when it is a real configured
+    // address; an engine (gateway listen) address is never handed out.
+    () => {
+      const url = controller.store.getSnapshot().deployment?.url ?? null;
+      return url !== null && !isEngineAddress(url) ? url : null;
+    },
     () => loginAddress !== null,
   );
   const approval = new PairingApproval(remoteConnectionFace, async (id) => {

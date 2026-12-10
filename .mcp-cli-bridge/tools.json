@@ -250,7 +250,7 @@
       "name": "mcp_generate",
       "description": "Generate a new MCP server from a codebase or API spec (offline, no LLM).",
       "command": [
-        "/home/celos/anything-suite/.venv-tools/bin/mcp-anything",
+        "/home/celos/super-anything/tools/anything-venv/bin/mcp-anything",
         "generate",
         "{{source}}",
         "-o",
@@ -279,7 +279,7 @@
       "name": "mcp_analyze",
       "description": "Analyze a codebase or API spec for MCP tool surface (offline).",
       "command": [
-        "/home/celos/anything-suite/.venv-tools/bin/mcp-anything",
+        "/home/celos/super-anything/tools/anything-venv/bin/mcp-anything",
         "analyze",
         "{{source}}",
         "--no-llm"
@@ -296,7 +296,7 @@
       "name": "mcp_quick",
       "description": "One-shot MCP server build from a spec URL, file or folder (offline).",
       "command": [
-        "/home/celos/anything-suite/.venv-tools/bin/mcp-anything",
+        "/home/celos/super-anything/tools/anything-venv/bin/mcp-anything",
         "quick",
         "{{source}}",
         "-o",
@@ -319,7 +319,7 @@
       "name": "mcp_validate",
       "description": "Validate a generated MCP server against its contract.",
       "command": [
-        "/home/celos/anything-suite/.venv-tools/bin/mcp-anything",
+        "/home/celos/super-anything/tools/anything-venv/bin/mcp-anything",
         "validate",
         "{{dir}}"
       ],
@@ -335,7 +335,7 @@
       "name": "mcp_eval",
       "description": "Evaluate a running or on-disk MCP server's tool quality.",
       "command": [
-        "/home/celos/anything-suite/.venv-tools/bin/mcp-anything",
+        "/home/celos/super-anything/tools/anything-venv/bin/mcp-anything",
         "eval",
         "{{target}}",
         "--format",
@@ -353,12 +353,12 @@
       "name": "cli_hub_list",
       "description": "List installable CLIs in the CLI-Anything catalog.",
       "command": [
-        "/home/celos/anything-suite/.venv-tools/bin/cli-hub",
+        "/home/celos/super-anything/tools/anything-venv/bin/cli-hub",
         "list"
       ],
       "timeoutMs": 120000,
       "env": {
-        "HOME": "/home/celos/anything-suite/.homes/cli-hub"
+        "HOME": "/home/celos/super-anything/.homes/cli-hub"
       },
       "params": {}
     },
@@ -366,13 +366,13 @@
       "name": "cli_hub_info",
       "description": "Show catalog details for one CLI-Anything CLI.",
       "command": [
-        "/home/celos/anything-suite/.venv-tools/bin/cli-hub",
+        "/home/celos/super-anything/tools/anything-venv/bin/cli-hub",
         "info",
         "{{name}}"
       ],
       "timeoutMs": 120000,
       "env": {
-        "HOME": "/home/celos/anything-suite/.homes/cli-hub"
+        "HOME": "/home/celos/super-anything/.homes/cli-hub"
       },
       "params": {
         "name": {
@@ -385,13 +385,13 @@
       "name": "cli_hub_install",
       "description": "Install a CLI-Anything harness by name.",
       "command": [
-        "/home/celos/anything-suite/.venv-tools/bin/cli-hub",
+        "/home/celos/super-anything/tools/anything-venv/bin/cli-hub",
         "install",
         "{{name}}"
       ],
       "timeoutMs": 600000,
       "env": {
-        "HOME": "/home/celos/anything-suite/.homes/cli-hub"
+        "HOME": "/home/celos/super-anything/.homes/cli-hub"
       },
       "params": {
         "name": {

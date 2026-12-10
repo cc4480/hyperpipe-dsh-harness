@@ -1,0 +1,11 @@
+# site — stdlib-only static page builder (AUDIT M6 stub).
+# build.py imports only re, shutil and pathlib; it renders docs/*.md
+# into site/docs/*.html. Intentionally not installable as a package:
+#   python3 site/build.py
+
+[project]
+name = "super-anything-site"
+version = "0.1.0"
+description = "Anything landing page + docs renderer (stdlib-only, run in place)"
+requires-python = ">=3.11"
+dependencies = []

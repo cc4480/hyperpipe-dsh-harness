@@ -33,7 +33,7 @@
 - id: plugin-manager
   name: "@deepseek-ai/dsh-plugin-manager"
   config:
-    pnpmCommand: /home/celos/parrot-ai/node/bin/pnpm
+    pnpmCommand: /home/celos/.nvm/versions/node/v22.23.5/bin/pnpm
 # dsh-superagent: this profile's own orchestrator state, separate from the
 # parrot-ai instance so the two never share one SQLite database.
 - id: dsh-superagent
@@ -253,7 +253,15 @@
 
 # --- product subagent pipelines (2026-11-29) -------------------------------
 # Neither product ships with credentials on this box. Both are routed at
-# DeepSeek's API using the key already in home/.credentials.yaml:
+# DeepSeek's API. The key value is NOT stored here: each env entry below
+# resolves at load time from the DEEPSEEK_API_KEY environment variable
+# (!!js process.env lookup, the same mechanism as the !!js expressions
+# elsewhere in this file). Supply that variable via the harness home .env
+# (home/.env, materialized into the process environment at boot) or the
+# launching shell environment; the credentials store (home/.credentials.yaml)
+# does not feed these subprocess env blocks, whose providers take literal
+# strings only. See SECURITY-ROTATION-RUNBOOK.md. Originally routed using
+# the key already in home/.credentials.yaml:
 #   claude-code -> https://api.deepseek.com/anthropic  (Anthropic Messages wire)
 #   codex       -> https://api.deepseek.com/v1         (OpenAI Responses wire,
 #                  configured in $HOME/.codex/config.toml)
@@ -265,7 +273,7 @@
     model: deepseek-flash
     env:
       ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
-      ANTHROPIC_AUTH_TOKEN: sk-5315f21ed7304bf0a741b784d14a39be
+      ANTHROPIC_AUTH_TOKEN: !!js "process.env.DEEPSEEK_API_KEY ?? ''"
       ANTHROPIC_MODEL: deepseek-flash
       ANTHROPIC_SMALL_FAST_MODEL: deepseek-flash
       CLAUDE_CODE_MAX_CONTEXT_TOKENS: '1048576'
@@ -274,7 +282,7 @@
   name: '@deepseek-ai/dsh-subagent-codex'
   config:
     env:
-      DEEPSEEK_API_KEY: sk-5315f21ed7304bf0a741b784d14a39be
+      DEEPSEEK_API_KEY: !!js "process.env.DEEPSEEK_API_KEY ?? ''"
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:

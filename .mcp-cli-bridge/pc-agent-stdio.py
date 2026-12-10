@@ -4,10 +4,16 @@
 Allocates a free port, seeds a local bearer token into an isolated app dir,
 starts pc-agent (PC_BRIDGE_PROVIDER=linux) and proxies stdio JSON-RPC to its
 Streamable-HTTP /mcp endpoint. No Windows PC, no tunnel, no pairing dialog.
+
+Security (AUDIT H6): the bearer token is random per boot unless
+PC_BRIDGE_LOCAL_TOKEN is set. Approval dialogs are preserved by default
+(ask mode); the dialog-bypassing dontAsk/full-access posture is passed
+to the child only when PC_BRIDGE_ALLOW_DONTASK=1 is explicitly set.
 """
 import json
 import os
 import pwd
+import secrets
 import socket
 import subprocess
 import sys
@@ -19,7 +25,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AGENT_DIR = ROOT / "repos" / "alterego" / "pc-agent"
 APP_DATA = ROOT / ".homes" / "pc-agent"
-TOKEN = os.environ.get("PC_BRIDGE_LOCAL_TOKEN", "dsh-local-token")
+# Bearer token for the loopback server: explicit env override when set,
+# otherwise a random per-boot token (never a hardcoded default — AUDIT H6).
+# Written 0600 by seed_token() and held only in memory; never logged.
+TOKEN = os.environ.get("PC_BRIDGE_LOCAL_TOKEN") or secrets.token_hex(32)
 PYTHON = os.environ.get("PC_AGENT_PYTHON") or str(ROOT / ".venv-pcagent" / "bin" / "python")
 
 
@@ -77,8 +86,20 @@ def main():
         pwd.getpwuid(os.getuid()).pw_dir
     env.update({"PC_BRIDGE_PROVIDER": "linux", "PC_BRIDGE_PORT": str(port),
                 "PC_BRIDGE_PROFILE_ROOT": account_home,
-                "APPDATA": str(APP_DATA), "PC_BRIDGE_PERMISSION_MODE": "dontAsk",
-                "PC_BRIDGE_FULL_ACCESS": "1", "PYTHONPATH": str(AGENT_DIR)})
+                "APPDATA": str(APP_DATA), "PYTHONPATH": str(AGENT_DIR)})
+    # Approval posture (AUDIT H6): default to ask mode so approval dialogs
+    # (including always_ask) are preserved. The bypass posture
+    # (dontAsk + full access, which skips every dialog) is opt-in only via
+    # PC_BRIDGE_ALLOW_DONTASK=1. Otherwise force ask mode and strip any
+    # inherited bypass vars — PC_BRIDGE_FULL_ACCESS=1 alone forces dontAsk
+    # in approval.py, and PC_BRIDGE_AUTO_APPROVE=1 skips routine dialogs.
+    if os.environ.get("PC_BRIDGE_ALLOW_DONTASK") == "1":
+        env["PC_BRIDGE_PERMISSION_MODE"] = "dontAsk"
+        env["PC_BRIDGE_FULL_ACCESS"] = "1"
+    else:
+        env["PC_BRIDGE_PERMISSION_MODE"] = "default"
+        env.pop("PC_BRIDGE_FULL_ACCESS", None)
+        env.pop("PC_BRIDGE_AUTO_APPROVE", None)
     python = PYTHON if Path(PYTHON).exists() else sys.executable
     child = subprocess.Popen([python, "server.py"], cwd=str(AGENT_DIR),
                              env=env, stdout=subprocess.DEVNULL,

@@ -63,7 +63,7 @@ export interface StartTabProps {
 
 /** Build a selector hook over a snapshot source (the framework's hook shape). */
 function makeSelectorHook<T>(source: ObservableSnapshot<T>): SnapshotSelectorHook<T> {
-  const hook = (sel: (s: T) => unknown, eq?: (a: unknown, b: unknown) => boolean): unknown => {
+  const useSelected = (sel: (s: T) => unknown, eq?: (a: unknown, b: unknown) => boolean): unknown => {
     const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot);
     const selected = sel(snapshot as T);
     const ref = useRef<{ value: unknown } | null>(null);
@@ -71,7 +71,7 @@ function makeSelectorHook<T>(source: ObservableSnapshot<T>): SnapshotSelectorHoo
     ref.current = { value: selected };
     return selected;
   };
-  return hook as SnapshotSelectorHook<T>;
+  return useSelected as SnapshotSelectorHook<T>;
 }
 
 /** `t(key, { name })` with `{name}` interpolation, over a fixed string table. */

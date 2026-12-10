@@ -1,27 +1,7 @@
-/** Pure helpers shared by BrowserTab (client) and the browser proxy route (server). */
-export const PROXY_PREFIX = "/api/harness/browser/proxy/";
+/** Pure address-bar helpers for BrowserTab. */
 export const QUICK_PORTS = [3000, 5173, 8080] as const;
-/** Loopback ports the proxy refuses: Studio itself and the harness backends. */
+/** Loopback ports BrowserTab refuses to load: Studio itself and the harness backends. */
 export const BLOCKED_LOOPBACK_PORTS = [3080, 3456, 3457, 7777];
-
-/** Absolute http(s) URL -> same-origin proxy path (hash is not included). */
-export function toProxyPath(u: string): string | null {
-  try {
-    const a = new URL(u);
-    if (a.protocol !== "http:" && a.protocol !== "https:") return null;
-    return `${PROXY_PREFIX}${a.protocol.slice(0, -1)}/${a.host}${a.pathname}${a.search}`;
-  } catch {
-    return null;
-  }
-}
-
-/** Proxy pathname+search -> real absolute URL (null if not a proxy path). */
-export function fromProxyPath(pathname: string, search: string): string | null {
-  if (!pathname.startsWith(PROXY_PREFIX)) return null;
-  const m = /^(https?)\/([^/]+)(\/.*)?$/.exec(pathname.slice(PROXY_PREFIX.length));
-  if (!m) return null;
-  return `${m[1]}://${m[2]}${m[3] ?? "/"}${search}`;
-}
 
 /** Address-bar parsing: host without scheme -> https, bare port / localhost -> http://localhost. */
 export function normalizeUserUrl(input: string): { url?: string; error?: string } {

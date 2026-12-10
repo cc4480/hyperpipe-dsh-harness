@@ -12,7 +12,7 @@ recipes, rules and gates.
 | [`alterego`](alterego.md) | 109 | desktop-control | `desktop_state` | `cap-alterego` |
 | [`craft-anything`](craft-anything.md) | 30 | clean-room-rebuild | `core_targets_list` | `cap-craft-anything` |
 | [`rust-anything`](rust-anything.md) | 25 | rust-migration | `analyze` | `cap-rust-anything` |
-| [`superagent`](superagent.md) | 14 | agent-orchestration | `orchestrator_read` | `cap-superagent` |
+| [`superagent`](superagent.md) | 15 | agent-orchestration | `orchestrator_read` | `cap-superagent` |
 | [`webcrawl-anything`](webcrawl-anything.md) | 10 | web-research | `web_search` | `cap-webcrawl-anything` |
 | [`api-anything`](api-anything.md) | 9 | api-learning | `list_sites` | `cap-api-anything` |
 | [`Understand-Anything`](Understand-Anything.md) | 6 | code-understanding | `understand_status` | `cap-understand-anything` |

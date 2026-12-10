@@ -175,6 +175,8 @@ export default function DeliverablesTab() {
                       {pv.loading && <div className="sa-hmuted" style={{ fontSize: 11 }}>Opening…</div>}
                       {pv.error && <div style={{ color: "#f87171", fontSize: 11 }}>{pv.error}</div>}
                       {!pv.loading && !pv.error && isImage && d.path !== undefined && <img src={docUrl(d.path, "raw")} alt={name} style={{ maxWidth: "100%", borderRadius: 6 }} />}
+                      {/* PDF only, so no sandbox attribute: it would block Chromium's PDF viewer.
+                          The document route's CSP sandbox still isolates anything else served here. */}
                       {!pv.loading && !pv.error && d.path !== undefined && PDF_EXT.test(d.path) && (
                         <iframe title={name} src={docUrl(d.path, "raw")} style={{ width: "100%", height: 320, border: "1px solid var(--sa-line)", borderRadius: 6, background: "#fff" }} />
                       )}

@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily DeepSeek Harness Updater run
+
+[Timer]
+# Daily, matching the README contract; randomized so concurrent builds on
+# this box do not stack at midnight.
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+Unit=harness-updater.service
+
+[Install]
+WantedBy=timers.target

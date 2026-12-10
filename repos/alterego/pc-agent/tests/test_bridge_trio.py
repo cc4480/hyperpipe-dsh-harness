@@ -82,6 +82,26 @@ class TestEstop(TrioCase):
         mgr.estop_path.unlink()
         wait_state(mgr, r["job_id"], ("succeeded",))
 
+    def test_engaged_while_dispatch_reads_the_queue_still_holds(self):
+        # ESTOP engaged after the scheduler last looked but before it
+        # read the queue: the job it then sees must still not start.
+        calls = []
+        mgr = self.make_manager(lambda t, a, c: calls.append(t) or {"ok": True})
+        mgr._stop.set()  # park the scheduler and watchdog; dispatch by hand
+        time.sleep(0.3)
+        r = mgr.submit("system_info", {}, "es-race")
+        read_queue = mgr.journal.queued_jobs
+
+        def engage_then_read():
+            mgr.estop_path.write_text("", encoding="utf-8")
+            return read_queue()
+
+        mgr.journal.queued_jobs = engage_then_read
+        mgr._dispatch()
+        time.sleep(0.3)
+        self.assertEqual(calls, [])
+        self.assertEqual(mgr.status(r["job_id"])["state"], "queued")
+
     def test_inflight_never_interrupted(self):
         gate = threading.Event()
 

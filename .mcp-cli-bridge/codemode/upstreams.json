@@ -6,7 +6,7 @@
       "args": [],
       "cwd": "${CODEMODE_ROOT}/../..",
       "env": {
-        "PATH": "/home/celos/tools/parse-venv/bin:/home/celos/tools:/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.dsh-standalone/.home/.local/bin:${PATH}"
+        "PATH": "/home/celos/super-anything/tools/parse-venv/bin:/home/celos/super-anything/tools:/home/celos/tools/parse-venv/bin:/home/celos/tools:${PATH}"
       },
       "enabled": true,
       "startupTimeoutMs": 20000,
@@ -50,16 +50,16 @@
     },
     "rea": {
       "transport": "stdio",
-      "command": "/home/celos/.local/node22/bin/node",
+      "command": "${NODE_BIN}",
       "args": [
         "scripts/rea.mjs",
         "mcp"
       ],
       "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea",
       "env": {
-        "GHIDRA_INSTALL_DIR": "/home/celos/tools/ghidra_12.2_PUBLIC",
-        "JAVA_HOME": "/home/celos/tools/jdk-25",
-        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.8.0-all.jar",
+        "GHIDRA_INSTALL_DIR": "/home/celos/super-anything/tools/ghidra_12.2_PUBLIC",
+        "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "REA_JADX_MCP_JAR": "/home/celos/super-anything/tools/jadx-headless-mcp-0.8.0-all.jar",
         "REA_KUNA_COMMAND": "/home/celos/tools/kuna-1.1000/kuna-v1.1000-linux-x86_64/kuna",
         "REA_ADB_PATH": "/usr/bin/adb",
         "REA_PWNTOOLS_PYTHON": "/home/celos/tools/pwntools-venv/bin/python",
@@ -78,16 +78,16 @@
     },
     "rea-android": {
       "transport": "stdio",
-      "command": "/home/celos/.local/node22/bin/node",
+      "command": "${NODE_BIN}",
       "args": [
         "scripts/rea.mjs",
         "mcp"
       ],
       "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea-android",
       "env": {
-        "GHIDRA_INSTALL_DIR": "/home/celos/tools/ghidra_12.2_PUBLIC",
-        "JAVA_HOME": "/home/celos/tools/jdk-25",
-        "REA_JADX_MCP_JAR": "/home/celos/tools/jadx-headless-mcp-0.7.1-all.jar",
+        "GHIDRA_INSTALL_DIR": "/home/celos/super-anything/tools/ghidra_12.2_PUBLIC",
+        "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "REA_JADX_MCP_JAR": "/home/celos/super-anything/tools/jadx-headless-mcp-0.8.0-all.jar",
         "REA_KUNA_COMMAND": "/home/celos/tools/kuna-1.1000/kuna-v1.1000-linux-x86_64/kuna",
         "REA_ADB_PATH": "/usr/bin/adb",
         "REA_PWNTOOLS_PYTHON": "/home/celos/tools/pwntools-venv/bin/python",
@@ -142,8 +142,8 @@
       ],
       "cwd": "${CODEMODE_ROOT}/../..",
       "env": {
-        "PC_BRIDGE_URL": "http://100.104.33.79:8765",
-        "PC_BRIDGE_TOKEN_FILE": "/home/celos/.config/pc-bridge/token"
+        "PC_BRIDGE_URL": "http://127.0.0.1:8765",
+        "PC_BRIDGE_TOKEN_FILE": "/home/celos/super-anything/.homes/pc-agent/bridge-token"
       },
       "enabled": true,
       "startupTimeoutMs": 60000,

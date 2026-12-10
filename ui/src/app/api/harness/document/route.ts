@@ -2,10 +2,11 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readFile, realpath, stat } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, extname, isAbsolute, join, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { harnessWorkspaceDir } from "@/lib/harness";
+import { isAuthorizedApiRequest } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,12 +20,23 @@ const MIME: Record<string, string> = {
   ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".wav": "audio/wav",
 };
 const MAX_TEXT = 5 * 1024 * 1024;
+// No allow-same-origin: the document must not share Studio's origin.
+// allow-popups lets links open in the system browser: the desktop shell denies
+// every window and passes only http(s) URLs to shell.openExternal. No
+// allow-popups-to-escape-sandbox, so in a plain browser popups stay sandboxed.
+const PREVIEW_SANDBOX = "sandbox allow-scripts allow-forms allow-popups";
 
+// AUDIT M1: roots are narrowed to the harness workspace, tmpdir (conversion
+// cache), DOCUMENT_ROOTS, and the sibling dirs of the workspace root. The
+// bare homedir() root is gone: it made every file in $HOME (keys, tokens,
+// unrelated projects) previewable. Add DOCUMENT_ROOTS to serve more trees.
+// The workspace's parent stays: it is ~/hyperpipe-dsh by default (parent of
+// studio-workspace, harness.ts) and holds the harness checkouts the Files
+// tab can open. Anything wider needs an explicit DOCUMENT_ROOTS entry.
 function roots(): string[] {
   const extra = (process.env.DOCUMENT_ROOTS ?? "").split(":").filter(Boolean);
-  // The harness workspace picker can open any directory under the user's
-  // home, so the previewer must be able to read what the Files tab shows.
-  return [harnessWorkspaceDir(), join(homedir(), "hyperpipe-dsh"), homedir(), tmpdir(), ...extra].map((r) => resolve(r));
+  const workspace = resolve(harnessWorkspaceDir());
+  return [workspace, join(workspace, ".."), tmpdir(), ...extra].map((r) => resolve(r));
 }
 
 async function safePath(p: string): Promise<string> {
@@ -65,6 +77,11 @@ async function convertToPdf(file: string, mtimeMs: number): Promise<string> {
 
 // GET /api/harness/document?path=...&mode=info|raw|text|download|pdf
 export async function GET(request: Request) {
+  // AUDIT H1/M1: file read (all modes) requires a paired app session or
+  // loopback in-handler; proxy.ts stays as defense-in-depth only.
+  if (!isAuthorizedApiRequest(request)) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
   const sp = new URL(request.url).searchParams;
   const p = sp.get("path") ?? "";
   const mode = sp.get("mode") ?? "raw";
@@ -99,20 +116,26 @@ export async function GET(request: Request) {
       }
       type = "application/pdf";
     }
-    const ts = await stat(target);
+    const ts = await stat(/*turbopackIgnore: true*/ target);
     const headers: Record<string, string> = {
       "content-type": type,
       "content-length": String(ts.size),
       "cache-control": "no-store",
-      // untrusted html/svg must not run scripts with Studio's origin privileges
-      "content-security-policy": "sandbox allow-scripts",
+      // Previewed files are untrusted: HTML or
+      // SVG rendered as a document would otherwise run script on Studio's
+      // origin, where it could call /api/tools. The sandbox gives every
+      // response an opaque origin, even when opened directly in a tab. It is
+      // set for all types, not just HTML/SVG, so a type added to MIME later is
+      // covered too; Chromium's PDF viewer still loads under this header (only
+      // an iframe sandbox attribute blocks it).
+      "content-security-policy": PREVIEW_SANDBOX,
       "x-content-type-options": "nosniff",
     };
     if (mode === "download") {
       headers["content-disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(name)}`;
       headers["content-type"] = "application/octet-stream";
     } else headers["content-disposition"] = `inline; filename*=UTF-8''${encodeURIComponent(basename(target))}`;
-    return new Response(Readable.toWeb(createReadStream(target)) as ReadableStream, { headers });
+    return new Response(Readable.toWeb(createReadStream(/*turbopackIgnore: true*/ target)) as ReadableStream, { headers });
   } catch (e) {
     const err = e as NodeJS.ErrnoException & { status?: number };
     const status = err.status ?? (err.code === "ENOENT" ? 404 : 500);

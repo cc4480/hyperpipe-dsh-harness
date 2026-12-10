@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-05T00:06:47.973Z",
+  "generatedAt": "2026-12-10T07:31:16.361Z",
   "totals": {
-    "entries": 656,
-    "unique": 534,
+    "entries": 655,
+    "unique": 535,
     "apps": 16
   },
   "apps": {
@@ -1084,7 +1084,7 @@
         "anythingmcp"
       ],
       "notes": [
-        "Five CLI wrappers pointed at a stale scratch venv (~/.deepai-code/.../.venv-tools) — confirm the binary exists before relying on it.",
+        "The five mcp_* wrappers run mcp-anything 0.3.1 from super-anything/tools/anything-venv (installed from PyPI, github.com/gabrielekarra/mcp-anything).",
         "Generation is offline (--no-llm) in this install."
       ],
       "docs": "/home/celos/anything-suite/mcp-anything/README.md",
@@ -1114,7 +1114,7 @@
         ],
         "gates": [
           "Offline only (--no-llm) in this install.",
-          "The CLI lives in a stale scratch venv - confirm it exists before relying on it."
+          "The CLI lives in super-anything/tools/anything-venv; reinstall it there with pip if the binary is missing."
         ]
       },
       "tool_count": 5,
@@ -1149,7 +1149,7 @@
       "overlaps": [],
       "notes": [
         "Only the cli-hub catalogue is wired (3 wrappers); the ~69 harnesses themselves are not installed.",
-        "cli-hub resolves from the same stale scratch venv as mcp-anything."
+        "cli-hub is cli-anything-hub 0.4.1 (github.com/HKUDS/CLI-Anything) in super-anything/tools/anything-venv, with its HOME at super-anything/.homes/cli-hub."
       ],
       "docs": "/home/celos/anything-suite/CLI-Anything/README.md",
       "playbook": {
@@ -1492,7 +1492,7 @@
         "read_tool_docs",
         "execute"
       ],
-      "unique_count": 1
+      "unique_count": 2
     },
     "superagent": {
       "upstream": "superagent",
@@ -1540,7 +1540,7 @@
           "Read before steering; the loop owns its state."
         ]
       },
-      "tool_count": 14,
+      "tool_count": 15,
       "tools": [
         "orchestrator_read",
         "orchestrator_route",
@@ -1555,9 +1555,10 @@
         "orchestrator_thread_unsubscribe",
         "orchestrator_settings_save",
         "orchestrator_policy_sync",
-        "orchestrator_prompts_save"
+        "orchestrator_prompts_save",
+        "superagent_start_work"
       ],
-      "unique_count": 14
+      "unique_count": 15
     },
     "Understand-Anything": {
       "upstream": "understand-anything",

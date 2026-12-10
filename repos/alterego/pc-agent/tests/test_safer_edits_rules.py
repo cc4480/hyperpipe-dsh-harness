@@ -87,10 +87,22 @@ def _write_rules(data):
     p.write_text(json.dumps(data), encoding="utf-8")
 
 
-def test_no_rules_allows_everything():
+def test_no_rules_file_denies_by_default():
+    # AUDIT H6: fail closed — a missing rules file denies (previously
+    # allowed everything). Fixture points APPDATA at an empty tmp dir.
+    assert not command_rules.rules_path().exists()
+    allowed, reason = command_rules.check_command("rm -rf /tmp/x")
+    assert allowed is False
+    assert reason == "no rules configured - denied by default"
+
+
+def test_explicit_empty_rules_allows_everything():
+    # A valid file with empty lists keeps legacy explicit no-rules
+    # semantics, distinct from a missing/invalid file (also fail-closed).
+    _write_rules({"allow": [], "deny": []})
     allowed, reason = command_rules.check_command("rm -rf /tmp/x")
     assert allowed is True
-    assert "no rules" in reason
+    assert reason == "no rules configured"
 
 
 def test_deny_pattern_blocks():
@@ -137,9 +149,41 @@ def test_hook_allows_clean_command():
         "shell_exec", {"command": "echo hello"}) == "allow"
 
 
-def test_invalid_rules_file_allows_everything():
+def test_invalid_rules_file_denies_by_default():
+    # AUDIT H6: fail closed — invalid JSON denies (was fail-open).
     p = command_rules.rules_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("not valid json{{{", encoding="utf-8")
-    allowed, _ = command_rules.check_command("anything at all")
-    assert allowed is True
+    allowed, reason = command_rules.check_command("anything at all")
+    assert allowed is False
+    assert reason == "no rules configured - denied by default"
+    assert command_rules.load_rules() is None
+
+
+def test_non_object_rules_file_denies():
+    _write_rules([1, 2, 3])
+    allowed, reason = command_rules.check_command("echo hi")
+    assert allowed is False
+    assert reason == "no rules configured - denied by default"
+    assert command_rules.load_rules() is None
+
+
+def test_non_list_allow_denies():
+    _write_rules({"allow": "git *", "deny": []})
+    allowed, reason = command_rules.check_command("git status")
+    assert allowed is False
+    assert reason == "no rules configured - denied by default"
+    assert command_rules.load_rules() is None
+
+
+def test_hook_denies_when_no_rules_file():
+    action = command_rules._pre_tool_use_hook(
+        "shell_exec", {"command": "echo hello"})
+    assert action[0] == "deny"
+    assert "denied by default" in action[1]
+
+
+def test_load_rules_empty_file_distinct_from_missing():
+    assert command_rules.load_rules() is None  # missing -> deny sentinel
+    _write_rules({"allow": [], "deny": []})
+    assert command_rules.load_rules() == {"allow": [], "deny": []}

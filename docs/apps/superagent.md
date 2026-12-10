@@ -1,8 +1,9 @@
 <p align="center"><img src="../../brand/png/anything-mark-512.png" width="56" alt="Anything"></p>
+<!-- caps:hand-written -->
 
 # superagent
 
-**agent-orchestration** · 14 tools (14 unique) · skill `cap-superagent`
+**agent-orchestration** · 15 tools (15 unique) · skill `cap-superagent`
 
 **Trigger:** "superagent", "orchestrator status", "steer the loop"
 
@@ -100,8 +101,8 @@ or paste it.
 ## Gateway tools
 
 The gateway exposes the bridge's main-Session tools whose names start with
-`orchestrator_` (14 in this checkout). The shim registers each one verbatim and forwards
-its arguments to `POST /call`; argument names and required fields are described in the
+`orchestrator_` (14 in this checkout), plus its own `superagent_start_work` (15 in all). The
+shim registers each orchestrator tool verbatim and forwards its arguments to `POST /call`; argument names and required fields are described in the
 tool description because MCP schemas are registered loosely.
 
 | group | tools |
@@ -111,6 +112,7 @@ tool description because MCP schemas are registered loosely.
 | tickets and triggers | `orchestrator_ticket_retry`, `orchestrator_ticket_request_status`, `orchestrator_ticket_note`, `orchestrator_trigger_requeue` |
 | replies and threads | `orchestrator_reply`, `orchestrator_thread_unsubscribe` |
 | settings and prompts | `orchestrator_settings_save`, `orchestrator_policy_sync`, `orchestrator_prompts_save` |
+| local work | `superagent_start_work` (shim-only: `{ text, title? }` to `POST /work`, creates a ticket) |
 
 `orchestrator_read` is the safe first call: pass `resource` (for example `settings`,
 `tickets`, `threads`, `prompts`) plus optional `offset` and `limit`. The shim retries
@@ -172,10 +174,10 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9401/tools | jq .tool
 |---|---|
 | package | `dsh-superagent@0.1.0` (private) |
 | Node engines | `^22.19.0 || >=24.0.0` |
-| DSH engines | `^0.2.1-alpha.2` |
+| DSH engines | `^0.2.3-alpha.4` |
 | package manager | `pnpm@11.7.0` |
 | runtime deps | `proper-lockfile@4.1.2`, `zod@4.4.3` |
-| key peers | `@deepseek-ai/cordis@4.0.5-alpha.1`, `@deepseek-ai/schemastery@3.18.5-alpha.1` |
+| key peers | `@deepseek-ai/cordis@4.2.0-alpha.3`, `@deepseek-ai/schemastery@3.20.0-alpha.3`, `dsh-*` at `^0.2.3-alpha.4` |
 
 Upgrades require `pnpm check` (typecheck, tests, build) in the checkout, then a restart of
 the DSH profile. A database migrated by a newer version cannot be opened by an older one;

@@ -5,6 +5,15 @@
 // that carries the selected thread's harness Session id out of the chat
 // provider, and the pane that mounts the cloned TrajectoryView with the
 // adapter binding's props (trajectory-host/binding.ts).
+//
+// The pane also carries its own chrome, for two structural reasons:
+// - the tab strip above lives inside the chat wrapper, and the page hides
+//   that wrapper while this pane is selected — so the strip's Chat tab
+//   cannot be the way back. The pane header below (PaneHead) is the exit
+//   that is always on screen while the pane is.
+// - the Timeline's task list (TodoTimeline) is the harness's own task
+//   creator surface: the `todos` projection of the bound Session, rendered
+//   by the copied TodoPanel. It sits above the event trajectory.
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { TrajectoryView } from "../trajectory/client/TrajectoryView.tsx";
 import { useStudioSessionId } from "../useStudioSession";
@@ -13,7 +22,8 @@ import {
   trajectoryDurationStore, trajectoryGlobalProps, trajectoryStringWrappingStore,
   trajectoryT, useDeveloperToolsEnabled,
 } from "./binding.ts";
-import { TRAJECTORY_TOKENS_CSS } from "./tokens.ts";
+import { TRAJECTORY_PANE_CSS, TRAJECTORY_TOKENS_CSS } from "./tokens.ts";
+import { TodoTimeline } from "./TodoTimeline.tsx";
 import type {
   ConversationFocus,
   ConversationViewRequest,
@@ -144,6 +154,29 @@ export function ConversationViewTabs() {
 }
 
 /**
+ * The pane's own header: the view title and the return-to-chat control.
+ * It is rendered in every pane state because it is the one exit that is
+ * always on screen — the tab strip that also offers Chat sits inside the
+ * chat wrapper, which the page hides (display:none) while this pane is
+ * selected, and every other navigation control (panel close, the view
+ * switch) reveals this pane again rather than resetting it.
+ */
+function PaneHead() {
+  return (
+    <div className="sa-traj-pane-head">
+      <span className="sa-traj-pane-title">{trajectoryT("view.trajectory")}</span>
+      <button
+        type="button"
+        className="sa-traj-back"
+        onClick={() => showChatTab()}
+      >
+        ← Chat
+      </button>
+    </div>
+  );
+}
+
+/**
  * The Trajectory pane: replaces the conversation pane content while the
  * Trajectory tab is selected (the chat interface stays mounted, hidden,
  * so its state and streams survive the switch).
@@ -173,7 +206,8 @@ export function TrajectoryHost() {
   if (binding === null || useSession === null || useTrajectory === null) {
     return (
       <div className="sa-traj-pane">
-        <style>{TRAJECTORY_TOKENS_CSS}</style>
+        <style>{TRAJECTORY_TOKENS_CSS + TRAJECTORY_PANE_CSS}</style>
+        <PaneHead />
         <div className="sa-traj-empty">
           No harness session for this thread yet — send a message first, then
           its trajectory will appear here.
@@ -184,9 +218,15 @@ export function TrajectoryHost() {
 
   return (
     <div className="sa-traj-pane">
-      <style>{TRAJECTORY_TOKENS_CSS}</style>
+      <style>{TRAJECTORY_TOKENS_CSS + TRAJECTORY_PANE_CSS}</style>
+      <PaneHead />
+      {sessionId !== null ? <TodoTimeline sessionId={sessionId} /> : null}
       <TrajectoryView
         useSession={useSession}
+        usePanelInfo={(undefined as unknown) as never}
+        useContextMenu={(undefined as unknown) as never}
+        useContextMenuOpener={(undefined as unknown) as never}
+        useWorkspaceAccess={(undefined as unknown) as never}
         useTrajectory={useTrajectory}
         useDuration={useDuration}
         watchToolResult={binding.watchToolResult}

@@ -20,6 +20,15 @@ const TEXT_EXTS = new Set([
 ]);
 const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico", ".avif"]);
 const docUrl = (path: string, mode: string) => `/api/harness/document?path=${encodeURIComponent(path)}&mode=${mode}`;
+/**
+ * Untrusted HTML/SVG previews run without Studio's origin (no allow-same-origin),
+ * matching the route's CSP sandbox. Their links may open windows (allow-popups):
+ * the desktop shell sends only http(s) URLs to the system browser, and popups
+ * stay sandboxed (no allow-popups-to-escape-sandbox).
+ * PDF iframes stay unsandboxed: Chromium blocks its PDF viewer inside a
+ * sandboxed iframe.
+ */
+const PREVIEW_SANDBOX = "allow-scripts allow-forms allow-popups";
 
 /** Map the document route's failures onto the harness preview copy. */
 function previewFailure(message: string): string {
@@ -148,7 +157,7 @@ export default function DocumentTab() {
       {info && view === "preview" && isImage && <img src={docUrl(info.path, "raw")} alt={info.name} style={{ maxWidth: "100%", borderRadius: 8 }} />}
       {info && view === "preview" && !isText && !isImage && (
         canPreview
-          ? <iframe title={info.name} src={docUrl(info.path, isPdf ? "pdf" : "raw")} style={{ width: "100%", height: "60vh", border: "1px solid rgba(128,128,128,.25)", borderRadius: 8, background: "#fff" }} />
+          ? <iframe title={info.name} src={docUrl(info.path, isPdf ? "pdf" : "raw")} sandbox={isPdf ? undefined : PREVIEW_SANDBOX} style={{ width: "100%", height: "60vh", border: "1px solid rgba(128,128,128,.25)", borderRadius: 8, background: "#fff" }} />
           : info.office
             ? <div className="sa-hmuted">Office previews are unavailable. Enable the document preview service on the computer running DeepSeek Harness.</div>
             : <div className="sa-hmuted">Preview is not available for this file type yet.</div>
@@ -156,7 +165,7 @@ export default function DocumentTab() {
       {info && view === "raw" && (
         isText && text
           ? <pre style={{ margin: 0, padding: 10, maxHeight: "60vh", overflow: "auto", fontSize: 12, background: "rgba(128,128,128,.08)", borderRadius: 8, whiteSpace: "pre" }}>{text.text}</pre>
-          : <iframe title={`${info.name} raw`} src={docUrl(info.path, "raw")} style={{ width: "100%", height: "60vh", border: "1px solid rgba(128,128,128,.25)", borderRadius: 8, background: "#fff" }} />
+          : <iframe title={`${info.name} raw`} src={docUrl(info.path, "raw")} sandbox={isPdf ? undefined : PREVIEW_SANDBOX} style={{ width: "100%", height: "60vh", border: "1px solid rgba(128,128,128,.25)", borderRadius: 8, background: "#fff" }} />
       )}
       {info && view === "pdf" && <iframe title={`${info.name} PDF`} src={docUrl(info.path, "pdf")} style={{ width: "100%", height: "60vh", border: "1px solid rgba(128,128,128,.25)", borderRadius: 8, background: "#fff" }} />}
 

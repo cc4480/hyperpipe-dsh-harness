@@ -29,7 +29,7 @@ Discover, inspect, or install a per-application CLI harness (Blender, Audacity, 
 
 - Do not use this app when: Driving the GUI itself (alterego), or generic coding.
 - Only the cli-hub catalogue is wired (3 wrappers); the ~69 harnesses themselves are not installed.
-- cli-hub resolves from the same stale scratch venv as mcp-anything.
+- cli-hub is cli-anything-hub 0.4.1 (github.com/HKUDS/CLI-Anything) in super-anything/tools/anything-venv, with its HOME at super-anything/.homes/cli-hub.
 
 ## Wiring
 

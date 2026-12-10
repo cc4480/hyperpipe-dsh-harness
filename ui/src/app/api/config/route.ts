@@ -1,6 +1,7 @@
 import { chmodSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { getLlmConfig, getModelPresets, hasLlmConfig, updateLlmConfig } from "@/lib/llm-config";
+import { isAuthorizedApiRequest } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
@@ -53,6 +54,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  // AUDIT H1: POST persists the API key; require a paired app session (or
+  // loopback) in-handler. GET stays open: it never returns the key itself.
+  if (!isAuthorizedApiRequest(request)) {
+    return fail("unauthorized", 401);
+  }
   let raw: unknown;
   try {
     raw = await request.json();

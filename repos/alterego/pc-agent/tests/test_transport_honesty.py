@@ -40,6 +40,13 @@ PC_AGENT = Path(__file__).resolve().parent.parent
 BRIDGE = PC_AGENT.parent / "bridge"
 sys.path.insert(0, str(PC_AGENT))
 
+# The transport client (bridge/op_call.py) lives in the upstream AlterEgo
+# checkout; only the pc-agent package is vendored here. Transport tests must
+# skip rather than fail when that sibling is absent.
+HAVE_OP_CALL = (BRIDGE / "op_call.py").is_file()
+NEEDS_OP_CALL = unittest.skipUnless(
+    HAVE_OP_CALL, "bridge/op_call.py is not vendored in this repo")
+
 _TMP = tempfile.mkdtemp(prefix="transport-honesty-")
 os.environ["APPDATA"] = _TMP
 os.environ["USERPROFILE"] = _TMP
@@ -120,6 +127,7 @@ class _ShapeHandler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
+@NEEDS_OP_CALL
 class TestResponseSelection(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -164,6 +172,7 @@ class TestResponseSelection(unittest.TestCase):
 # Print-cap honesty
 # ---------------------------------------------------------------------------
 
+@NEEDS_OP_CALL
 class TestPrintCapped(unittest.TestCase):
     def setUp(self):
         self.op = _load_op_call("http://127.0.0.1:1")

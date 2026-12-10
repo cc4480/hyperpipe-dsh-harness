@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { harness, useHarness } from "./useHarness";
+import { NamespaceForm } from "./SettingsPlugins";
 
 /* ───────── types (subset of dsh-plugin-manager / dsh-plugin-market) ───────── */
 type LText = string | Record<string, string> | undefined | null;
@@ -378,6 +379,20 @@ function Detail({ b, plugins, onBack, reloadAll, notice, setNotice }: {
   notice: { c: Change; name?: string } | null; setNotice: (c: Change | null, name?: string) => void;
 }) {
   const doc = useHarness<any>("pluginManager/readBundleDetail", { name: b.name, language: "en" });
+  // The harness's own Plugins page (ui-plugin-manager's PluginManagerPage) renders each
+  // bundle's configuration on this detail page: the bundle's config form plus one settings
+  // section per registered settings.section, fed by client slot factories - a transport
+  // this app cannot consume. Seam adaptation: those sections' data is the settings
+  // document, keyed by each component row's include:<namespace> entry, so the sections
+  // render here from settings/describe through the app's existing copy of the harness
+  // settings form (NamespaceForm in SettingsPlugins) and write through settings/mutate,
+  // the same keys and write path the harness sections edit.
+  const settings = useHarness<any>("settings/describe", {});
+  const providers = useHarness<any>("web/listProviders", {});
+  const nsViewOf = (r: Row) => {
+    const ns = r.entryId?.startsWith("include:") ? r.entryId.slice("include:".length) : undefined;
+    return ns && settings.data ? (settings.data.namespaces ?? []).find((x: any) => x.ns === ns) : undefined;
+  };
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const byEntry = useMemo(() => new Map(plugins.map((p) => [p.entryId, p])), [plugins]);
@@ -434,14 +449,22 @@ function Detail({ b, plugins, onBack, reloadAll, notice, setNotice }: {
             {rows.slice(0, 300).map((r) => {
               const p = r.entryId ? byEntry.get(r.entryId) : undefined;
               const phase = p ? (p.enabled ? ({ active: "Running", failed: "Problem", pending: "Waiting for dependencies", loading: "Loading", unloading: "Unloading" } as Record<string, string>)[p.fiberPhase ?? ""] ?? "Not running" : "Off") : "Off";
+              const view = nsViewOf(r);
               return (
-                <div key={r.rowId} className="sa-hrow">
-                  <div className="grow">
-                    <div>{lt(r.meta?.title, r.rowId)} <span className="sa-hmuted">{phase}</span></div>
-                    <div className="sa-hmuted">{lt(r.meta?.description) || r.moduleName}</div>
+                <div key={r.rowId} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div className="sa-hrow">
+                    <div className="grow">
+                      <div>{lt(r.meta?.title, r.rowId)} <span className="sa-hmuted">{phase}</span></div>
+                      <div className="sa-hmuted">{lt(r.meta?.description) || r.moduleName}</div>
+                    </div>
+                    {busy === r.rowId && <Loader2 size={14} className="animate-spin" />}
+                    <Toggle on={!!p?.enabled} disabled={!p || !!p.readOnlyReason || !b.enabled || busy !== null} label={`Enable component ${lt(r.meta?.title, r.rowId)}`} onChange={(v) => toggleRow(r, v)} />
                   </div>
-                  {busy === r.rowId && <Loader2 size={14} className="animate-spin" />}
-                  <Toggle on={!!p?.enabled} disabled={!p || !!p.readOnlyReason || !b.enabled || busy !== null} label={`Enable component ${lt(r.meta?.title, r.rowId)}`} onChange={(v) => toggleRow(r, v)} />
+                  {view ? (
+                    <div style={{ paddingLeft: 12 }}>
+                      <NamespaceForm view={view} writable={!!settings.data?.writable} opts={{ providers: providers.data } as any} onSaved={() => void settings.reload()} title="Settings" />
+                    </div>
+                  ) : null}
                 </div>
               );
             })}

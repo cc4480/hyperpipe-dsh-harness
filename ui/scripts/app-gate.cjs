@@ -7,8 +7,9 @@
  * point to the app:
  *
  * - `GET /pair/<token>` redeems a one-use pairing token (minted from the
- *   desktop app, Settings → Remote connection) for a one-year app session
- *   cookie and redirects into the app.
+ *   desktop app, Settings → Remote connection) for an app session
+ *   cookie (default 30 days; APP_SESSION_DAYS overrides) and redirects
+ *   into the app.
  * - Every other request needs a valid session cookie; without one it is
  *   refused with a plain 403 page. Paired requests are proxied to the app
  *   on loopback with `x-forwarded-for` overwritten to the real client
@@ -34,7 +35,15 @@ const DATA_DIR = process.env.STUDIO_DATA_DIR || path.join(__dirname, "..", ".dat
 const STORE_PATH = path.join(DATA_DIR, "app-remote-access.json");
 const SECRET_PATH = path.join(DATA_DIR, "app-remote-secret");
 const COOKIE_NAME = "anything-session";
-const SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+// Session cookie lifetime: 30 days by default (was 1 year). Override with
+// APP_SESSION_DAYS (positive number of days; invalid values fall back to 30).
+// This must stay in sync with APP_SESSION_TTL_MS in src/lib/app-remote-access.ts
+// (the app server mints session records with the same lifetime).
+const SESSION_DAYS = (() => {
+  const parsed = Number(process.env.APP_SESSION_DAYS);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 30;
+})();
+const SESSION_TTL_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
 
 function sha256(text) {
   return crypto.createHash("sha256").update(text).digest("hex");
@@ -106,7 +115,7 @@ const REFUSAL_PAGE = `<!doctype html>
 <main style="max-width: 34rem; margin: 0 auto;">
 <h1 style="font-size: 1.4rem;">Anything is paired-access only on this network</h1>
 <p>This device is not paired with the Anything app running on this computer, so the request was refused.</p>
-<p>To pair it: on the computer running Anything, open <strong>Settings → Remote connection</strong> and create a phone link, then open that link (or scan its QR code) on this device. A paired device stays signed in for a year.</p>
+<p>To pair it: on the computer running Anything, open <strong>Settings → Remote connection</strong> and create a phone link, then open that link (or scan its QR code) on this device. A paired device stays signed in for 30 days (APP_SESSION_DAYS).</p>
 </main></body></html>
 `;
 

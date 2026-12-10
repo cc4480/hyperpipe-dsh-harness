@@ -721,6 +721,15 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
    signal: the sidebar toggle reads "Expand sidebar". */
 .sa-shell {
   --sa-main-axis-offset: calc(var(--sa-sidebar-width) / 2);
+  /* Single source of truth for the right dock's width. BOTH the dock's own
+     width (.sa-right) and the chat container's reserved space
+     (.sa-has-right .openui-agent-container padding-right) read this var, so
+     dragging the dock's divider resizes the chat with it \u2014 the same
+     one-variable pattern the left rail uses (--openui-agent-sidebar-width
+     inside the library's flex container). RightSidebar.tsx republishes the
+     var live while dragging; this line is the resting default: the sidebar
+     width itself, so the two sides are equal by construction. */
+  --sa-right-width: var(--sa-sidebar-width);
 }
 
 .sa-shell:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
@@ -728,86 +737,14 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
 }
 
 .sa-shell.sa-has-right {
-  --sa-main-axis-offset: calc((var(--sa-sidebar-width) - min(520px, 45vw)) / 2);
+  --sa-main-axis-offset: calc((var(--sa-sidebar-width) - var(--sa-right-width)) / 2);
 }
 
 .sa-shell.sa-has-right:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
-  --sa-main-axis-offset: calc((var(--sa-sidebar-width-collapsed) - min(520px, 45vw)) / 2);
+  --sa-main-axis-offset: calc((var(--sa-sidebar-width-collapsed) - var(--sa-right-width)) / 2);
 }
 
-/* View switcher: fixed, centred on the chat column's axis (viewport
-   centre + --sa-main-axis-offset), not on the viewport itself. It lives at
-   the BOTTOM of the screen so the top of the chat stays clean; on the
-   new-chat screen it sits directly under the quick-link cards instead
-   (see the :has welcome rule below). */
-.sa-top-switcher {
-  position: fixed;
-  bottom: 12px;
-  left: calc(50% + var(--sa-main-axis-offset));
-  transform: translateX(-50%);
-  z-index: 50;
-  display: inline-flex;
-  gap: var(--sa-space-1);
-  padding: var(--sa-space-1);
-  max-width: calc(100vw - 128px);
-  white-space: nowrap;
-  border-radius: var(--sa-radius-card);
-  background: rgba(16, 22, 29, 0.85);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--sa-line);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-}
 
-[data-mode="light"] .sa-top-switcher {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: var(--sa-line);
-  box-shadow: 0 12px 32px rgba(15, 23, 32, 0.12);
-}
-
-/* New chat: the switcher goes directly under the quick-link cards, not at
-   the very bottom of the screen. The welcome block (logo, headline,
-   composer, starter cards) is vertically centred; with the 136px logo its
-   lower edge lands ~359px below the viewport centre, so anchor there.
-   Short windows fall back to the plain bottom placement. */
-.sa-shell:has(.openui-agent-welcome-screen) .sa-top-switcher {
-  top: calc(50dvh + 359px);
-  bottom: auto;
-}
-
-@media (max-height: 840px) {
-  .sa-shell:has(.openui-agent-welcome-screen) .sa-top-switcher {
-    top: auto;
-    bottom: 12px;
-  }
-}
-
-.sa-switch-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 13px;
-  border-radius: var(--sa-radius-sm);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--sa-muted);
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
-}
-
-.sa-switch-btn:hover {
-  color: var(--sa-text);
-}
-
-.sa-switch-btn.is-active {
-  background: var(--sa-signal);
-  color: #06120c;
-  box-shadow: 0 0 18px rgba(61, 245, 163, 0.35);
-}
-
-[data-mode="light"] .sa-switch-btn.is-active {
-  color: #f2fff8;
-}
 
 /* Command deck */
 .sa-deck {
@@ -850,6 +787,14 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
   margin-top: 10px;
   max-width: 600px;
   color: var(--sa-muted);
+  font-size: 15px;
+}
+
+.sa-open-chat-btn {
+  min-width: 184px;
+  justify-content: center;
+  padding: 12px 24px;
+  border-radius: 999px;
   font-size: 15px;
 }
 
@@ -1639,6 +1584,39 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
   min-height: 32px;
 }
 
+/* Status and token widgets, moved from the thread header to a row under the
+   composer controls. Their pop-ups open upward: the row sits at the bottom. */
+.sa-composer-status {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sa-space-1) var(--sa-space-2);
+  margin-top: 6px;
+  min-height: 0;
+}
+
+.sa-composer-status > * {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 900px) {
+  .sa-composer-status {
+    flex-wrap: wrap;
+  }
+}
+
+.sa-composer-status .sa-status-popover {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: auto;
+}
+
+.sa-composer-status .sa-tokenlab {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
 /* Welcome screen: subtitle under the headline, starter cards read as cards. */
 .sa-shell .openui-agent-welcome-screen__description {
   max-width: 560px;
@@ -1985,7 +1963,7 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(520px, 45vw);
+  width: var(--sa-right-width);
   z-index: 25;
   display: flex;
   flex-direction: column;
@@ -2035,12 +2013,11 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
 }
 
 .sa-has-right .openui-agent-container {
-  padding-right: min(520px, 45vw);
+  padding-right: var(--sa-right-width);
 }
 
 /* ══ Motion & accessibility ══ */
 .sa-btn:focus-visible,
-.sa-switch-btn:focus-visible,
 .sa-header-pill:focus-visible,
 .sa-code-toggle:focus-visible,
 .sa-icon-close:focus-visible,
@@ -2119,18 +2096,7 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
 
   /* Mobile: the switcher stays at the bottom (the top of the chat stays
      clean on every screen size); it just gets tighter. */
-  .sa-top-switcher {
-    bottom: 8px;
-    max-width: calc(100vw - 16px);
-    gap: 2px;
-    padding: 3px;
-  }
 
-  .sa-top-switcher .sa-switch-btn {
-    padding: 5px 9px;
-    font-size: 11.5px;
-    gap: var(--sa-space-1);
-  }
 
   .openui-agent-thread-header {
     padding-top: 14px !important;
@@ -2496,3 +2462,13 @@ html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
     transform: none;
   }
 }
+
+/* Agent AR Phase 3: Workspaces left rail (cloned ui-workspace browser). */
+.sa-chat-row { display: flex; height: 100%; min-height: 0; }
+.sa-workspaces-rail { flex: 0 0 288px; width: 288px; min-height: 0; overflow-y: auto; border-right: 1px solid rgba(127, 127, 127, 0.25); }
+.sa-chat-col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.sa-workspace-host { position: relative; }
+.sa-workspace-notice { margin: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12px; background: rgba(127, 127, 127, 0.12); }
+.sa-workspace-menu { display: flex; flex-direction: column; min-width: 180px; padding: 4px; border-radius: 10px; background: #1c1f26; border: 1px solid rgba(127, 127, 127, 0.3); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.sa-workspace-menu button { text-align: left; padding: 6px 10px; border-radius: 6px; background: none; border: none; color: inherit; font-size: 13px; cursor: pointer; }
+.sa-workspace-menu button:hover { background: rgba(127, 127, 127, 0.15); }

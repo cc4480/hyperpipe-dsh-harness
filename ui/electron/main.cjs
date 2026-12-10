@@ -216,15 +216,60 @@ async function createWindow() {
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
-  // External links open in the system browser, not inside the app.
+  // No child windows. Off-origin http(s) links open in the system browser;
+  // anything else is dropped.
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (!target.startsWith(url)) shell.openExternal(target);
+    if (!isSameOrigin(target, url)) openExternalSafely(target);
     return { action: "deny" };
+  });
+  // The main window never leaves the app's origin. An off-origin http(s) link
+  // opens in the system browser instead.
+  mainWindow.webContents.on("will-navigate", (details) => {
+    if (isSameOrigin(details.url, url)) return;
+    details.preventDefault();
+    openExternalSafely(details.url);
+  });
+  // will-navigate only sees the first URL; also stop server redirects off-origin.
+  mainWindow.webContents.on("will-redirect", (details) => {
+    if (!details.isMainFrame || isSameOrigin(details.url, url)) return;
+    details.preventDefault();
+    console.warn(`[shell] blocked off-origin redirect: ${String(details.url).slice(0, 200)}`);
   });
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
   await mainWindow.loadURL(url);
+}
+
+// Only web URLs may leave the app through the OS. file:, smb:, custom schemes and
+// the like stay blocked, because window.open targets and links can come from
+// untrusted content (e.g. previewed documents). mailto: is left out on purpose:
+// some mail clients honour ?attach=<local path>.
+const EXTERNAL_PROTOCOLS = new Set(["http:", "https:"]);
+
+function isSameOrigin(target, appUrl) {
+  try {
+    return new URL(target).origin === new URL(appUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
+function openExternalSafely(target) {
+  let parsed;
+  try {
+    parsed = new URL(target);
+  } catch {
+    console.warn(`[shell] blocked unparseable external URL: ${String(target).slice(0, 200)}`);
+    return;
+  }
+  if (!EXTERNAL_PROTOCOLS.has(parsed.protocol)) {
+    console.warn(`[shell] blocked ${parsed.protocol} URL: ${parsed.href.slice(0, 200)}`);
+    return;
+  }
+  shell.openExternal(parsed.href).catch((err) => {
+    console.warn(`[shell] openExternal failed: ${err && err.message ? err.message : err}`);
+  });
 }
 
 function stopServer() {

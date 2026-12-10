@@ -1,0 +1,24 @@
+{
+  "package": "@deepseek-ai/dsh",
+  "pristineRepo": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "sdkTree": "/home/celos/super-anything/hyperpipe-dsh/deepseek-harness",
+  "standaloneDir": "/home/celos/super-anything/.dsh-standalone",
+  "appUrl": "http://127.0.0.1:3456",
+  "catalogPath": "/home/celos/super-anything/.mcp-cli-bridge/codemode/.catalog.json",
+  "units": { "app": "anything-app", "harnessWeb": "anything-harness-web", "superagent": "anything-superagent" },
+  "markers": [
+    "packages/hyperpipe/codemode",
+    "packages/hyperpipe/sandbox",
+    "packages/hyperpipe/tool-binaries",
+    "services/hyperpipe-mcp3"
+  ],
+  "lineRefs": { "base": "main", "line": "openui-dsh-plugin", "wiring": "codemode-wiring" },
+  "pins": {
+    "note": "Pinned known-good pristine commits (AUDIT H4). stage.mjs resolves a release ref ONLY against this allowlist: an annotated tag must additionally pass `git verify-tag`; every other ref (lightweight tag, bare commit) must match a pinned commit exactly. Append new pins only after a release is proven by hand. Upstream dsh-v* tags are lightweight (no signatures), so the pinned commit is the trust anchor.",
+    "commits": [
+      "086c2aa5f394717b2e3e16d8503266623ffd4cb4",
+      "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
+    ]
+  },
+  "minFreeGB": 2
+}

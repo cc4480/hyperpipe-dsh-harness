@@ -89,7 +89,26 @@ function useSessionsData() {
       if (run !== reloadSeq.current) return;
       const kept = checked.filter((w): w is Ws => w !== null);
       for (const w of kept) if (!known.has(w.workspaceId)) known.set(w.workspaceId, w);
-      try { localStorage.setItem(LS_WS, JSON.stringify(kept)); } catch { /* storage unavailable */ }
+      // The harness exposes its full workspace registry only as a stream
+      // (workspace/follow), which this app cannot open, and with history
+      // present initializeDefault never yields a default — so with an empty
+      // local cache the registry would stay invisible here. Resolve the
+      // registry record for each live session's directory through the
+      // idempotent create-by-path instead: a registered path returns its
+      // existing record, and the result is cached below for later loads.
+      const resolved: Ws[] = [];
+      if (list.ok) {
+        const knownPaths = new Set([...known.values()].map((w) => w.path));
+        const cwds = [...new Set((list.value?.items ?? []).map((s) => s.cwd).filter((c): c is string => !!c))];
+        await Promise.all(cwds.filter((p) => !knownPaths.has(p)).map(async (p) => {
+          const r = await harness<{ workspace: Ws }>("workspace/create", { request: { path: p } });
+          const w = r.ok ? r.value?.workspace : undefined;
+          if (w && !known.has(w.workspaceId)) { known.set(w.workspaceId, w); resolved.push(w); }
+        }));
+        if (run !== reloadSeq.current) return;
+      }
+      const cache = [...kept, ...resolved.filter((w) => !kept.some((k) => k.workspaceId === w.workspaceId))];
+      try { localStorage.setItem(LS_WS, JSON.stringify(cache)); } catch { /* storage unavailable */ }
       setDefaultWs(defWs);
       setWorkspaces([...known.values()]);
     } catch (e) {
@@ -551,7 +570,7 @@ function Workspaces({ d }: { d: ReturnType<typeof useSessionsData> }) {
           </div>
         );
       })}
-      <div className="sa-hmuted">The harness only exposes its workspace list as a live stream; this list shows the default workspace plus workspaces added from Studio.</div>
+      <div className="sa-hmuted">The harness only exposes its full workspace list as a live stream, which this app cannot open; this list shows the default workspace, workspaces added from Studio, and workspaces resolved from live session directories. A workspace whose sessions are all archived cannot be listed here.</div>
     </div>
   );
 }

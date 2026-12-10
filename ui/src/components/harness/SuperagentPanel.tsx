@@ -54,6 +54,10 @@ function errorText(body: Json | null, status: number): string {
 
 const EVAL_MODES = ["off", "observe", "auto"] as const, FILTERS = ["all", "open", "running", "queued", "done", "failed", "paused"];
 
+/** The bridge is up and answering, but the operator setup has not been completed, so no main Session exists yet. */
+const SETUP_PENDING = /main Session is not loaded/i;
+const SETUP_PENDING_TEXT = "Superagent setup isn't complete yet — the bridge is running, but the operator setup (source repo, agent account, and policy) hasn't been done, so no agents, tickets, or tools are available yet.";
+
 /** Maps a status word onto the semantic pill classes, which carry the light/dark token palette. */
 function tone(value?: string): string {
   const state = (value ?? "").toLowerCase();
@@ -138,6 +142,7 @@ export default function SuperagentPanel({ section }: { section?: string }) {
     else argsProblem = "Arguments must be a JSON object.";
   } catch { argsProblem = "Arguments must be valid JSON."; }
   const activeTool = tool || data?.tools[0]?.name || "";
+  const setupPending = (!!error && SETUP_PENDING.test(error)) || (!!notice && !notice.ok && SETUP_PENDING.test(notice.text));
   const busyNow = busy !== null;
 
   return (
@@ -163,8 +168,8 @@ export default function SuperagentPanel({ section }: { section?: string }) {
         ))}
       </div>
 
-      {notice && <div role="status" className="sa-inline-note" style={{ color: notice.ok ? "var(--sa-accent)" : "var(--sa-danger)" }}>{notice.text}</div>}
-      {error && <div role="alert" style={{ color: "var(--sa-danger)", display: "flex", gap: 6, alignItems: "center" }}><AlertTriangle size={14} /> {error}</div>}
+      {notice && <div role="status" className="sa-inline-note" style={{ color: notice.ok ? "var(--sa-accent)" : setupPending && SETUP_PENDING.test(notice.text) ? "var(--sa-muted)" : "var(--sa-danger)" }}>{!notice.ok && SETUP_PENDING.test(notice.text) ? SETUP_PENDING_TEXT : notice.text}</div>}
+      {error && (setupPending && SETUP_PENDING.test(error) ? <div role="status" className="sa-inline-note sa-hmuted">{SETUP_PENDING_TEXT}</div> : <div role="alert" style={{ color: "var(--sa-danger)", display: "flex", gap: 6, alignItems: "center" }}><AlertTriangle size={14} /> {error}</div>)}
       {loading && !data && <div className="sa-hmuted">Loading superagent state...</div>}
 
       <section aria-label="Agents" style={{ display: "flex", flexDirection: "column", gap: 6 }}>

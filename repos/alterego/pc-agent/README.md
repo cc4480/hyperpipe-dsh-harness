@@ -45,9 +45,12 @@ token, then attach an MCP client to `http://127.0.0.1:8765/mcp`.
 python -m pytest tests/ -q
 ```
 
-Most tests run under the mock provider. The suite has some order-dependent
-failures in `test_transport_honesty.py` / `test_client_jobs.py` that predate
-the Linux provider; run those files in isolation when investigating.
+Most tests run under the mock provider. The transport batteries in
+`test_transport_honesty.py` / `test_client_jobs.py` exercise the upstream
+`bridge/op_call.py` client, which is not vendored here; they skip cleanly when
+that sibling checkout is absent (and run for real when `repos/alterego/bridge/`
+is present). Display-dependent Linux-provider checks skip unless a working
+capture backend or KWin session is actually available.
 
 `tests/test_linux_provider.py` covers the Linux provider: full definition
 coverage, honest gaps, screenshots, window typing, and hot reload.

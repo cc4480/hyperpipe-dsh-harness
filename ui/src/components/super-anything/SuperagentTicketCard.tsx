@@ -78,7 +78,7 @@ export const SuperagentTicketCard = defineComponent({
   props: SuperagentTicketCardSchema,
   description:
     "Displays a dsh-superagent orchestrator ticket with status, worker assignment, summary, and inspect/verify actions.",
-  component: ({ props }) => {
+  component: function SuperagentTicketCardRenderer({ props }) {
     const trigger = useTriggerAction();
     const streaming = useIsStreaming();
     const onOpen = (props as SuperagentTicketCardData & { onOpen?: (ticketId: string) => void }).onOpen;

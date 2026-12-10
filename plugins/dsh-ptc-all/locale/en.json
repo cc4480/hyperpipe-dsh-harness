@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "PTC all tools",
+    "description": "Adds an agent preset with every standard plugin plus the program root, so all tools are callable from one run_code program.",
+    "detail": "docs/DETAIL.md"
+  }
+}

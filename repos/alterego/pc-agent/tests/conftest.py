@@ -28,8 +28,20 @@ assert approval.get_permission_mode() == "dontask", \
 
 @pytest.fixture(autouse=True)
 def _isolated_appdata(tmp_path, monkeypatch):
-    """Events go to a per-test tmp dir (never the real machine)."""
-    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    """Events go to a per-test tmp dir (never the real machine).
+
+    Seeds an explicit empty command_rules.json: command_rules fails
+    closed when the file is missing (AUDIT H6), so pipeline/mock tests
+    that exercise shell_exec must opt into the explicit-empty
+    (allow-everything) semantics. The dedicated rules tests override
+    this per-test (test_safer_edits_rules repoints APPDATA itself).
+    """
+    appdata = tmp_path / "appdata"
+    rules_dir = appdata / "pc-mcp-bridge"
+    rules_dir.mkdir(parents=True, exist_ok=True)
+    (rules_dir / "command_rules.json").write_text(
+        json.dumps({"allow": [], "deny": []}), encoding="utf-8")
+    monkeypatch.setenv("APPDATA", str(appdata))
 
 
 @pytest.fixture(autouse=True)

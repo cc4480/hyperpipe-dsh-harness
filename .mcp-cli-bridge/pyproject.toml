@@ -1,0 +1,14 @@
+# .mcp-cli-bridge — stdlib-only Python helpers (AUDIT M6 stub).
+# The scripts here (server.py, pc-agent-stdio.py, probes, audits)
+# import only the standard library — except dump_defs.py, sigs.py,
+# sigs2.py and smoke_linux.py, which import the sibling pc-agent
+# `seams` package (repos/alterego/pc-agent must be on sys.path;
+# pre-existing behavior, unchanged). Intentionally not installable
+# as a package: run the scripts in place.
+
+[project]
+name = "mcp-cli-bridge"
+version = "0.1.0"
+description = "Code-mode MCP gateway helpers and stdlib Python shims (run in place)"
+requires-python = ">=3.11"
+dependencies = []

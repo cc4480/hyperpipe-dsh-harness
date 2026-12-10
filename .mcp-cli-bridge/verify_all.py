@@ -1,22 +1,47 @@
 #!/usr/bin/env python3
 """Boot/connect every enabled server exactly as dsh would and record its tools."""
-import json, subprocess, time, urllib.request, urllib.error
+import json, os, re, subprocess, time, urllib.request, urllib.error
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent.parent
-cfg = json.load(open(BASE / "mcp-servers.json"))["servers"]
+BRIDGE = Path(__file__).resolve().parent
+MANIFEST = BRIDGE / "manifest.json"
+CODEMODE = BRIDGE / "codemode"
+
+# The manifest is the single source of truth (mcp-servers.json is long gone).
+DEFAULTS = {
+    "CODEMODE_ROOT": str(CODEMODE),
+    "CODEMODE_REPOS": str(CODEMODE.parent.parent / "repos"),
+    "NODE_BIN": os.environ.get("NODE_BIN", "node"),
+}
+_VAR = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
+
+
+def expand(value):
+    """Resolve ${VAR} / ${VAR:-fallback} the same way the gateway does."""
+    def sub(match):
+        name, fallback = match.group(1), match.group(2)
+        out = os.environ.get(name, DEFAULTS.get(name, fallback))
+        if out is None:
+            raise SystemExit("unset ${%s}" % name)
+        return out
+    return _VAR.sub(sub, str(value))
+
+
+cfg = json.load(open(MANIFEST))["upstreams"]
 INIT = {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"verify","version":"1"}}}
 LIST = {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-ENV = {"PATH": "/home/celos/.nvm/versions/node/v22.23.5/bin:/usr/local/bin:/usr/bin:/bin", "HOME": "/home/celos"}
+ENV = {"PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+       "HOME": str(Path.home())}
 
 
 def probe_stdio(entry):
     env = dict(ENV)
     for k, v in (entry.get("env") or {}).items():
-        env[k] = v
-    argv = [entry["command"]] + entry["args"]
+        env[k] = expand(v)
+    argv = [expand(entry["command"])] + [expand(a) for a in entry["args"]]
+    cwd = expand(entry["cwd"]) if entry.get("cwd") else str(BRIDGE)
     try:
-        p = subprocess.Popen(argv, cwd=entry.get("cwd") or str(BASE), env=env,
+        p = subprocess.Popen(argv, cwd=cwd, env=env,
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, text=True, bufsize=1)
     except FileNotFoundError:
@@ -53,10 +78,10 @@ def unwrap(raw):
 
 
 def probe_http(entry):
-    url = entry["url"]
+    url = expand(entry["url"])
     headers = {"Content-Type": "application/json",
                "Accept": "application/json, text/event-stream"}
-    headers.update(entry.get("headers") or {})
+    headers.update({k: expand(v) for k, v in (entry.get("headers") or {}).items()})
     session = None
     info = tools = None
     for msg in (INIT, LIST):
@@ -78,7 +103,7 @@ def probe_http(entry):
 
 rows = []
 for name, entry in cfg.items():
-    if not entry.get("enabled"):
+    if entry.get("enabled") is False:
         rows.append((name, "disabled", "-")); continue
     transport = entry.get("transport")
     if transport == "stdio":

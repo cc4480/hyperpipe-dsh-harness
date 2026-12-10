@@ -19,7 +19,7 @@ export const CapabilityCard = defineComponent({
   props: CapabilityCardSchema,
   description:
     "Displays a Super-Anything capability app with domain, tool count, entry tool, and interactive quick-inspect actions.",
-  component: ({ props }) => {
+  component: function CapabilityCardView({ props }) {
     const trigger = useTriggerAction();
     const streaming = useIsStreaming();
     const wired = props.wired !== false;

@@ -107,7 +107,7 @@ def test_html_stripping():
 def test_host_rules_deny(tmp_path, monkeypatch):
     rules = {"web_fetch": {"deny": ["*.blocked.test"]}}
     appdata = tmp_path / "appdata" / "pc-mcp-bridge"
-    appdata.mkdir(parents=True)
+    appdata.mkdir(parents=True, exist_ok=True)
     (appdata / "command_rules.json").write_text(json.dumps(rules))
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     with pytest.raises(ValueError, match="denied by rule"):
@@ -117,7 +117,7 @@ def test_host_rules_deny(tmp_path, monkeypatch):
 def test_host_rules_allow_list_default_deny(tmp_path, monkeypatch):
     rules = {"web_fetch": {"allow": ["example.com"]}}
     appdata = tmp_path / "appdata" / "pc-mcp-bridge"
-    appdata.mkdir(parents=True)
+    appdata.mkdir(parents=True, exist_ok=True)
     (appdata / "command_rules.json").write_text(json.dumps(rules))
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     with pytest.raises(ValueError, match="not in web_fetch allow list"):

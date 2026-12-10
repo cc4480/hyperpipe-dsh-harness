@@ -18,7 +18,7 @@ export const ToolExecutionCard = defineComponent({
   props: ToolExecutionCardSchema,
   description:
     "Displays the result of a Super-Anything codemode tool execution with status, timing, expandable output, and a re-run action.",
-  component: ({ props }) => {
+  component: function ToolExecutionCardView({ props }) {
     const trigger = useTriggerAction();
     const streaming = useIsStreaming();
     const [expanded, setExpanded] = useState(false);

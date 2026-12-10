@@ -224,7 +224,7 @@ function PermissionSection({ sessionId, access }: { sessionId: string | null; ac
           </button>
         </div>
       ))}
-      <Status busy={msg.busy} error={msg.error} />
+      <Status busy={msg.busy || cmd.busy} error={msg.error ?? cmd.error} />
     </>
   );
 }

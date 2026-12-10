@@ -32,6 +32,6 @@ Look up a namespaced tool by name and read its schema before writing an execute 
 
 ## Wiring
 
-- upstream `skarn` — 3 tools, 1 unique names
+- upstream `skarn` — 3 tools, 2 unique names
 - docs: `/home/celos/super-anything/.dsh-standalone/home/capabilities/skarn/README.md`
 - discover: `codemode.search("skarn")` -> `describe` -> `execute`

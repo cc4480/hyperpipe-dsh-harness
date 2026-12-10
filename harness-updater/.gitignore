@@ -1,0 +1,10 @@
+# harness-updater runtime state — sources (*.mjs/*.sh/config.json/README/
+# units/line patches) are the trackable payload; everything below is
+# regenerated, bulk, or machine-local scratch (AUDIT H5).
+cache/
+staging/
+logs/
+backups/
+status.json
+# transient run lock / scratch left by interrupted runs
+logs/update.lock

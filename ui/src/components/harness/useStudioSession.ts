@@ -1,7 +1,8 @@
 "use client";
 
 import { useThreadList } from "@openuidev/react-ui";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { workspaceSeatStore } from "./messagebox-host/workspace-seat-store.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -37,6 +38,14 @@ export function useStudioSessionId(): {
   error: string | null;
 } {
   const threadId = useThreadList((s) => s.selectedThreadId);
+  // The seat's staged workspace pick, forwarded to the studio-session
+  // route: it is consumed when the thread's session is created (an
+  // existing session keeps the workspace it was created in).
+  const pickedWorkspaceId = useSyncExternalStore(
+    workspaceSeatStore.subscribe,
+    () => workspaceSeatStore.getSnapshot().pickedId,
+    () => null,
+  );
   const [state, setState] = useState<SessionState>({ status: "idle" });
 
   useEffect(() => {
@@ -46,7 +55,11 @@ export function useStudioSessionId(): {
     }
 
     const controller = new AbortController();
-    const url = `/api/harness/studio-session?threadId=${encodeURIComponent(threadId)}`;
+    const url =
+      `/api/harness/studio-session?threadId=${encodeURIComponent(threadId)}` +
+      (pickedWorkspaceId
+        ? `&workspaceId=${encodeURIComponent(pickedWorkspaceId)}`
+        : "");
     setState({ status: "loading", threadId });
 
     void (async () => {
@@ -95,7 +108,7 @@ export function useStudioSessionId(): {
     })();
 
     return () => controller.abort();
-  }, [threadId]);
+  }, [threadId, pickedWorkspaceId]);
 
   // Only report state that belongs to the selected thread; anything else is
   // still loading for it (the effect above is about to run).

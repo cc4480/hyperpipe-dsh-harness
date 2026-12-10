@@ -26,12 +26,12 @@ Generate a new MCP server from a spec/codebase, analyse a codebase's tool surfac
 ## Gates
 
 - Offline only (--no-llm) in this install.
-- The CLI lives in a stale scratch venv - confirm it exists before relying on it.
+- The CLI lives in super-anything/tools/anything-venv; reinstall it there with pip if the binary is missing.
 
 ## Rules
 
 - Do not use this app when: Using an existing MCP server; building a DSH plugin (use dsh-doc).
-- Five CLI wrappers pointed at a stale scratch venv (~/.deepai-code/.../.venv-tools) — confirm the binary exists before relying on it.
+- The five mcp_* wrappers run mcp-anything 0.3.1 from super-anything/tools/anything-venv (installed from PyPI, github.com/gabrielekarra/mcp-anything).
 - Generation is offline (--no-llm) in this install.
 
 ## Wiring

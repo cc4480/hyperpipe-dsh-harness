@@ -11,6 +11,18 @@ import platform
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def _restore_registry(monkeypatch):
+    """The registry caches the loaded provider in module globals, which
+    monkeypatch does not restore: reload it once more under the real env,
+    or the linux/windows provider these tests load leaks into every later
+    test (real filesystem searches, real desktop calls)."""
+    yield
+    monkeypatch.undo()
+    import seams.registry as registry
+    importlib.reload(registry)
+
+
 def _fresh_registry(monkeypatch, provider_env, system):
     if provider_env is None:
         monkeypatch.delenv("PC_BRIDGE_PROVIDER", raising=False)

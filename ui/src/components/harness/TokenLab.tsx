@@ -43,6 +43,9 @@ export default function TokenLab() {
   const [benchResults, setBenchResults] = useState<TokenRunRecord[]>([]);
   const [benchError, setBenchError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // The panel opens upward from the composer bar; on the new-chat screen that
+  // bar sits mid-page, so the panel is capped to the room above the button.
+  const [roomAbove, setRoomAbove] = useState<number | null>(null);
 
   const streaming = s.status === "streaming";
 
@@ -136,7 +139,13 @@ export default function TokenLab() {
       <button
         type="button"
         className="sa-pill sa-pill-muted"
-        onClick={() => setOpen((v) => !v)}
+        onClick={(e) => {
+          // Room between the button and the bottom of the chat header, which draws above the panel.
+          const header = document.querySelector(".openui-agent-thread-header");
+          const ceiling = header ? header.getBoundingClientRect().bottom : 0;
+          setRoomAbove(Math.floor(e.currentTarget.getBoundingClientRect().top - ceiling) - 12);
+          setOpen((v) => !v);
+        }}
         aria-expanded={open}
         title="Token Lab: precise per-turn token metrics, run history, per-model stats, repeatable bench"
         style={{ gap: 6, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", cursor: "pointer" }}
@@ -144,7 +153,12 @@ export default function TokenLab() {
         Token Lab {open ? "▾" : "▸"}
       </button>
       {open && (
-        <div className="sa-tokenlab" role="dialog" aria-label="Token Lab">
+        <div
+          className="sa-tokenlab"
+          role="dialog"
+          aria-label="Token Lab"
+          style={roomAbove != null ? { maxHeight: `min(72vh, 720px, ${Math.max(200, roomAbove)}px)` } : undefined}
+        >
           <div className="sa-tokenlab-head">
             <strong>Token Lab</strong>
             <span className="sa-tokenlab-sub">

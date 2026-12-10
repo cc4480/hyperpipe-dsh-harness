@@ -16,6 +16,30 @@ GROUPS = ("read", "write", "files", "pc", "browser", "recon", "support",
           "tasks", "misc", "macros")
 
 
+def _has_screenshot_backend():
+    """True when the session and installed binaries can actually capture.
+
+    DISPLAY/WAYLAND_DISPLAY being set is not enough: the capture path
+    needs spectacle on Wayland or ImageMagick `import` on X11.
+    """
+    from seams.providers.linux import which
+    if os.environ.get("WAYLAND_DISPLAY") and which("spectacle"):
+        return True
+    return bool(os.environ.get("DISPLAY") and which("import"))
+
+
+def _has_kwin():
+    """True when KWin scripting is reachable over DBus (not just qdbus present)."""
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        return False
+    try:
+        from seams.providers.linux import _qdbus
+        _qdbus("org.kde.KWin", "/Scripting")
+        return True
+    except Exception:
+        return False
+
+
 def _load(group):
     import importlib
     return importlib.import_module("seams.providers.linux.%s" % group)
@@ -65,9 +89,8 @@ def test_hot_reload_status_and_reload():
     assert _load("read").system_info()["system"] == "Linux"
 
 
-@pytest.mark.skipif(not (os.environ.get("WAYLAND_DISPLAY")
-                         or os.environ.get("DISPLAY")),
-                    reason="no desktop session")
+@pytest.mark.skipif(not _has_screenshot_backend(),
+                    reason="no screen capture backend (spectacle/import)")
 def test_screenshot_is_png():
     read = _load("read")
     shot = read.screenshot(scale=0.25)
@@ -76,8 +99,8 @@ def test_screenshot_is_png():
     assert shot["width"] > 0 and shot["height"] > 0
 
 
-@pytest.mark.skipif(not os.environ.get("WAYLAND_DISPLAY"),
-                    reason="needs a KWin Wayland session")
+@pytest.mark.skipif(not _has_kwin(),
+                    reason="needs a reachable KWin Wayland session")
 def test_list_windows_are_typed():
     read = _load("read")
     result = read.list_windows(limit=5)

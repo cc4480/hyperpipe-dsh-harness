@@ -1,4 +1,5 @@
 import { describeTool, executeCode, listCapabilities, searchTools } from "@/lib/super-anything";
+import { isAuthorizedApiRequest } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
@@ -60,6 +61,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  // AUDIT H1: arbitrary code exec must not rely on proxy.ts alone. Require a
+  // paired app session (or loopback, which has no session issuer) in-handler.
+  if (!isAuthorizedApiRequest(request)) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
   let raw: unknown;
   try {
     raw = await request.json();

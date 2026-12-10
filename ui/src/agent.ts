@@ -413,8 +413,21 @@ const toolLoopGuard = createMiddleware({
   },
 });
 
+/**
+ * The OpenCode Free models are reached through a local shim whose upstream has
+ * no tools field: it lists the tools in the prompt and turns a reply made of a
+ * {"tool_call": ...} JSON object into a real tool call. The openui-lang prompts
+ * demand the ENTIRE reply be openui-lang, so the models often answered with a
+ * one-line "I'll search..." announcement and no call, and the turn ended there.
+ * Measured on seaglass-alpha-free with this prompt and the six Studio tools:
+ * 3 of 5 replies called a tool without this note, 5 of 5 with it (2026-12-10).
+ */
+const OPENCODE_TOOL_CALL_NOTE = `## Tool calls
+When you need a tool, your reply must be ONLY the tool-call JSON the tool instructions describe - no openui-lang and no sentence announcing what you will do. After the tool results come back, call the next tool the same way, or give the final answer in openui-lang.`;
+
 function createLegacyGraph() {
   const cfg = getLlmConfig();
+  const viaOpenCodeShim = cfg.providerName === "OpenCode Free" || cfg.model.startsWith("opencode/");
   const model = new ChatOpenAI({
     model: cfg.model,
     apiKey: cfg.apiKey || "local-tunnel",
@@ -445,7 +458,7 @@ function createLegacyGraph() {
       codemodeStatusTool,
       codemodeRefreshTool,
     ],
-    systemPrompt: `${basePrompt}\n\n${SUPER_ANYTHING_SYSTEM_ADDENDUM}`,
+    systemPrompt: `${basePrompt}\n\n${SUPER_ANYTHING_SYSTEM_ADDENDUM}${viaOpenCodeShim ? `\n\n${OPENCODE_TOOL_CALL_NOTE}` : ""}`,
     middleware: [toolLoopGuard],
   });
 

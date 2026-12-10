@@ -5,11 +5,11 @@
 <h1 align="center">anything</h1>
 
 <p align="center"><em>The open-source capability layer for agents.</em><br>
-650 tools · 16 apps · one call</p>
+655 tools · 16 apps · one call</p>
 
 ---
 
-One gateway instead of one MCP server per app: 650 tools across 16 apps, reached
+One gateway instead of one MCP server per app: 655 tools across 16 apps, reached
 through code mode, with a playbook for each app.
 
 Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that calls `codemode.call('<server>.<tool>', args)`, so hundreds of tools cost a handful of tokens in the prompt and are discovered on demand.
@@ -20,7 +20,7 @@ Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that 
 |---|---|
 | `.mcp-cli-bridge/` | the gateway: `manifest.json` (single source of truth), `caps.mjs` (gen/verify/map/doctor), `codemode/` (runtime), `capability-map.json` |
 | `repos/alterego/pc-agent` | AlterEgo PC bridge — desktop eyes/hands (109 tools, Linux provider) |
-| `repos/binary-anything` | Binary Anything — code-mode for local executables (4 tools, 22 binaries) |
+| `repos/binary-anything` | Binary Anything — code-mode for local executables (4 tools, see Binaries note below) |
 | `repos/autonomy-anything` | Autonomy Anything — goal queue + armed/observe loop over superagent tickets (6 tools) |
 | `.dsh-standalone/home/skills/cap-*` | one skill per app: trigger phrases, ordered playbook, gates |
 | `.dsh-standalone/home/skills/dsh-ops` | operating knowledge for this install |
@@ -37,7 +37,7 @@ Built on DeepSeek Harness's code-mode gateway: the agent writes JavaScript that 
 | `alterego` | 109 | 108 | desktop-control | `desktop_state` | `cap-alterego` |
 | `craft-anything` | 30 | 30 | clean-room-rebuild | `core_targets_list` | `cap-craft-anything` |
 | `rust-anything` | 25 | 25 | rust-migration | `analyze` | `cap-rust-anything` |
-| `superagent` | 14 | 14 | agent-orchestration | `orchestrator_read` | `cap-superagent` |
+| `superagent` | 15 | 15 | agent-orchestration | `orchestrator_read` | `cap-superagent` |
 | `webcrawl-anything` | 10 | 9 | web-research | `web_search` | `cap-webcrawl-anything` |
 | `api-anything` | 9 | 9 | api-learning | `list_sites` | `cap-api-anything` |
 | `understand-anything` | 6 | 6 | code-understanding | `understand_status` | `cap-understand-anything` |
@@ -64,7 +64,7 @@ Unique counts differ from totals because `rea-android` reuses `rea`'s tool names
 | `understand-anything` | 6 |
 | `rust-anything` | 25 |
 | `alterego` | 109 |
-| `superagent` | 14 |
+| `superagent` | 15 |
 | `binbridge` | 3 |
 | `skarn` | 3 |
 | `binary-anything` | 4 |
@@ -102,7 +102,9 @@ node caps.mjs gen && node caps.mjs verify && node caps.mjs doctor
 node caps.mjs map          # rewrites capability-map.json + cap-* skills
 ```
 
-Then refresh the gateway. A binary costs one entry in `repos/binary-anything/binaries.json`; an app costs one `guidance` block in `manifest.json`.
+Then refresh the gateway. An app costs one `guidance` block in `manifest.json`.
+
+**Binaries — single source of truth.** `.mcp-cli-bridge/manifest.json` (`binaries`, currently 17) is the source of truth for the gateway binary whitelist; `node caps.mjs gen` renders it to `.mcp-cli-bridge/codemode/binaries.json`. `repos/binary-anything/binaries.json` (currently 23 entries) is that app's own runtime whitelist and has drifted from the manifest (it adds app CLIs such as `craft-anything`, `rea`, `anthropic-api`) — reconciling/merging the two files is a follow-up, deliberately not done here (behaviour risk: `binbridge` serves the manifest list).
 
 ## Health
 
@@ -124,7 +126,7 @@ repos/                 our apps (alterego, binary-anything)
 
 ## Notes
 
-- `binary-anything` and `binbridge` both remain: binbridge is the stable built-in over 17 binaries, binary-anything is the app-owned, extensible surface (22 entries incl. app CLIs).
+- `binary-anything` and `binbridge` both remain: `binbridge` is the stable built-in over the manifest's 17 binaries (source of truth: `.mcp-cli-bridge/manifest.json`); `binary-anything` is the app-owned, extensible surface (23 entries in `repos/binary-anything/binaries.json` incl. app CLIs — known drift from the manifest, see “Binaries — single source of truth” above).
 - The speech-to-text ONNX model (~228MB) is intentionally untracked; it stays on disk under `.dsh-standalone/home/speech-to-text/sensevoice/models/`.
 
 ---

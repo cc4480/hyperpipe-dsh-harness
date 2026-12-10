@@ -24,6 +24,8 @@ import type { RemoteResult, TypertClientRemote } from "@deepseek-ai/dsh-typert-p
 import type {
   PairingRequestId,
   PairingRequestsValue,
+  RemoteConnectionStatus,
+  RemoteLoginId,
 } from "../remote-connection/src/types.ts";
 import { harness, type HarnessResult } from "../useHarness";
 import { en } from "../remote-connection/src/client/locales.ts";
@@ -40,12 +42,72 @@ async function toRemote<T>(call: Promise<HarnessResult<T>>): Promise<RemoteResul
   };
 }
 
+/**
+ * Engine addresses are the harness gateway's own listen origins (loopback or
+ * unspecified hosts). Until a publicUrl is configured, the gateway advertises
+ * its listener origin, and while it marks such deployments unreachable for
+ * QR login, it still permits the owner token link — a same-machine
+ * convenience designed for the gateway's own UI, where the panel and the
+ * destination are the same product. In this app the gateway is an engine
+ * behind the app (one app, one connection: the user stays in Anything), so
+ * an engine deployment address is an UNCONFIGURED deployment: no user-facing
+ * link may point at it, and the surface presents the designed unconfigured
+ * state until a reachable, trusted URL is configured on the gateway.
+ */
+export function isEngineAddress(rawUrl: string): boolean {
+  let hostname: string;
+  try {
+    hostname = new URL(rawUrl).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (hostname.startsWith("[") && hostname.endsWith("]")) hostname = hostname.slice(1, -1);
+  return (
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname === "::1" ||
+    hostname === "::" ||
+    hostname === "0.0.0.0" ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)
+  );
+}
+
+/**
+ * Status read with the app-side deployment projection: an engine address
+ * (see isEngineAddress) never permits credential links in this app, whatever
+ * the gateway's same-machine allowance says. Availability is passed through
+ * untouched — the gateway already reports loopback as 'unreachable-host'.
+ */
+async function readStatus(id: RemoteLoginId | null): Promise<RemoteResult<RemoteConnectionStatus>> {
+  const result = await toRemote(harness("remoteConnection/status", { id }));
+  if (result.ok && result.value.loginUrlAllowed && isEngineAddress(result.value.url)) {
+    return { ok: true, value: { ...result.value, loginUrlAllowed: false } };
+  }
+  return result;
+}
+
 /** The remoteConnection face over POST /api/harness/rpc (owner-authenticated server-side). */
 export const remoteConnectionFace: RemoteConnectionApi = {
-  status: (id) => toRemote(harness("remoteConnection/status", { id })),
+  status: (id) => readStatus(id),
   create: () => toRemote(harness("remoteConnection/create", {})),
   cancel: (id) => toRemote(harness("remoteConnection/cancel", { id })),
-  loginUrl: () => toRemote(harness("remoteConnection/loginUrl", {})),
+  loginUrl: async () => {
+    // Never hand the user an engine address: while the deployment advertises
+    // one, the login link is the designed unavailable error, exactly as the
+    // gateway itself answers remoteConnection/create in this state.
+    const status = await readStatus(null);
+    if (status.ok && isEngineAddress(status.value.url)) {
+      return {
+        ok: false,
+        error: {
+          code: "remote-connection/unavailable",
+          message: "Configure a reachable, trusted URL before signing in remotely.",
+          details: { reason: status.value.availability },
+        } as never,
+      };
+    }
+    return toRemote(harness("remoteConnection/loginUrl", {}));
+  },
   pairingRequests: (signal) =>
     toRemote(harness("remoteConnection/pairingRequests", {}, { signal })),
   decidePairing: (id, decision, signal) =>

@@ -24,6 +24,13 @@ BRIDGE = PC_AGENT.parent / "bridge"
 sys.path.insert(0, str(PC_AGENT))
 os.environ.setdefault("APPDATA", "/tmp/pc-bridge-test-appdata")
 
+# The transport client (bridge/op_call.py) lives in the upstream AlterEgo
+# checkout; only the pc-agent package is vendored here. Job-client tests must
+# skip rather than fail when that sibling is absent.
+HAVE_OP_CALL = (BRIDGE / "op_call.py").is_file()
+NEEDS_OP_CALL = unittest.skipUnless(
+    HAVE_OP_CALL, "bridge/op_call.py is not vendored in this repo")
+
 import jobs  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -120,6 +127,7 @@ class ClientCase(unittest.TestCase):
         return sid
 
 
+@NEEDS_OP_CALL
 class TestClassify(unittest.TestCase):
     def test_classes(self):
         op = _load_op_call("http://127.0.0.1:1")
@@ -136,6 +144,7 @@ class TestClassify(unittest.TestCase):
         self.assertEqual(op.classify_transport_error(err), "server")
 
 
+@NEEDS_OP_CALL
 class TestSubmitPoll(ClientCase):
     def test_submit_poll_completes(self):
         self.make_manager(lambda t, a, c: {"echo": a})
@@ -176,6 +185,7 @@ class TestSubmitPoll(ClientCase):
         gate.set()
 
 
+@NEEDS_OP_CALL
 class TestLongJobResume(ClientCase):
     def test_over_62s_job_survives_disconnect_and_resumes(self):
         """The battery's long-job proof: 63s of server-side work, the

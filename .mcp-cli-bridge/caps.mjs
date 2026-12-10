@@ -27,7 +27,15 @@ const TARGETS = {
 
 const readJson = p => JSON.parse(readFileSync(p, 'utf8'))
 const writeJson = (p, value) => writeFileSync(p, JSON.stringify(value, null, 2) + '\n')
-const stable = value => JSON.stringify(value, Object.keys(value || {}).sort())
+// Canonical form for drift checks: object keys sorted at every depth. (A replacer
+// array is not a substitute: JSON.stringify applies it as a key whitelist at every
+// level, which silently dropped everything below the top-level key.)
+const canonical = value =>
+  Array.isArray(value) ? value.map(canonical)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]))
+      : value
+const stable = value => JSON.stringify(canonical(value))
 
 function loadManifest() {
   if (!existsSync(MANIFEST)) throw new Error(`no manifest at ${MANIFEST}; run: node caps.mjs migrate`)
@@ -425,6 +433,8 @@ function appsIndex(apps) {
   return lines.join('\n')
 }
 
+const HAND_WRITTEN = '<!-- caps:hand-written -->'
+
 function docs(check) {
   const m = loadManifest()
   const built = buildMap(m)
@@ -434,6 +444,13 @@ function docs(check) {
     files[resolve(DOCS_APPS, id + '.md')] = appDoc(id, app, recipes)
   }
   files[resolve(DOCS_APPS, 'README.md')] = appsIndex(built.apps)
+  // A page that carries HAND_WRITTEN is maintained by hand: never overwritten, never reported as drift.
+  for (const path of Object.keys(files)) {
+    if (existsSync(path) && readFileSync(path, 'utf8').includes(HAND_WRITTEN)) {
+      console.log('keep  ' + path + ' (hand-written)')
+      delete files[path]
+    }
+  }
   const problems = []
   if (check) {
     for (const [path, text] of Object.entries(files)) {

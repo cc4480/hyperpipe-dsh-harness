@@ -38,3 +38,16 @@
 *.bak-*
 .mcp-cli-bridge/codemode/parrot-audit.log
 .mcp-cli-bridge/codemode/*.bak*
+
+# audit hygiene 2026-12-10
+.mcp-cli-bridge/codemode/.home/
+*.log
+.assembly/
+
+# secret stores and transport tokens (AUDIT C1, fix1-secrets) — never version
+.dsh-standalone/home/.credentials.yaml*
+.deepai-transport.json*
+*.bak-token-*
+
+__pycache__/
+*.pyc

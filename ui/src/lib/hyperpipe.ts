@@ -572,9 +572,9 @@ async function discoverHarnessEntry(
     const cli = join(root, "run_agent.py");
     if (await isFile(cli)) return { entry: `${python} ${cli}`, source: "run_agent.py" };
   }
-  const moduleMain = join(sidecarRoot, "hyperpipe_mcp3", "__main__.py");
+  const moduleMain = join(/*turbopackIgnore: true*/ sidecarRoot, "hyperpipe_mcp3", "__main__.py");
   if (await isFile(moduleMain)) return { entry: `${python} -m hyperpipe_mcp3`, source: "__main__.py" };
-  const consoleScript = await readConsoleScript(join(sidecarRoot, "pyproject.toml"));
+  const consoleScript = await readConsoleScript(join(/*turbopackIgnore: true*/ sidecarRoot, "pyproject.toml"));
   if (consoleScript) {
     return { entry: consoleScript, source: "pyproject.toml [project.scripts]" };
   }
@@ -620,15 +620,15 @@ export async function getHyperPipeStatus(): Promise<HyperPipeStatus> {
   const sidecarFiles = await Promise.all(
     MCP3_SIDECAR_FILES.map(async (relative) => ({
       path: relative,
-      exists: await isFile(join(sidecarRoot, relative)),
+      exists: await isFile(join(/*turbopackIgnore: true*/ sidecarRoot, relative)),
     })),
   );
   const missing = sidecarFiles.filter((file) => !file.exists).map((file) => file.path);
   const harnessEntry = await discoverHarnessEntry(sidecarRoot);
   const workerPath =
     sandboxWorkerPath ??
-    ((await isFile(join(sidecarRoot, "hyperpipe_worker.py")))
-      ? join(sidecarRoot, "hyperpipe_worker.py")
+    ((await isFile(join(/*turbopackIgnore: true*/ sidecarRoot, "hyperpipe_worker.py")))
+      ? join(/*turbopackIgnore: true*/ sidecarRoot, "hyperpipe_worker.py")
       : undefined);
 
   const bwrapPath = await findExecutable("bwrap");

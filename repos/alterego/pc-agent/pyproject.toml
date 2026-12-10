@@ -1,0 +1,30 @@
+# pc-agent — minimal project metadata (AUDIT M6). The agent is run
+# directly (`python server.py`), not installed as a package; this file
+# gives tooling (pip, pytest) one home for pins + test config.
+# Exact environment: requirements.lock (pip freeze of .venv-pcagent).
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pc-agent"
+version = "0.1.0"
+description = "AlterEgo PC bridge — MCP desktop-control server (mock/windows/linux providers)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.3,<3.0",
+    "uvicorn>=0.56,<1.0",
+    "mss>=10.2,<11.0",
+    "psutil>=7.2,<8.0",
+    "websocket-client>=1.9,<2.0",
+    "Pillow>=13.0,<14.0",
+    "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=9.2,<10.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

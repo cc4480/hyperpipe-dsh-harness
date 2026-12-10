@@ -22,11 +22,21 @@ export async function POST(request: Request) {
     return Response.json({ error: "invalid JSON body" }, { status: 400 });
   }
 
-  const graph = createSuperAnythingGraph();
-  const stream = await graph.stream(
-    { messages },
-    { streamMode: "messages", encoding: "text/event-stream", signal: request.signal },
-  );
+  let stream: Awaited<ReturnType<ReturnType<typeof createSuperAnythingGraph>['stream']>>;
+  try {
+    const graph = createSuperAnythingGraph();
+    stream = await graph.stream(
+      { messages },
+      { streamMode: "messages", encoding: "text/event-stream", signal: request.signal },
+    );
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    console.error("[api/chat] graph.stream failed:", cause);
+    return Response.json(
+      { error: `chat stream failed: ${reason}` },
+      { status: 502, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   return new Response(stream, {
     headers: {
