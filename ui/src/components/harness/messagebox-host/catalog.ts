@@ -196,6 +196,50 @@ export function mergeCatalog(
   return { catalog: { ...harnessCatalog, groups }, presetByEntry };
 }
 
+/**
+ * Provider routes for harness-catalog picks with no Studio preset. The
+ * merged catalog shows every harness provider model, but the langgraph
+ * lane only serves models a preset names — without a route, most picks
+ * dead-ended in studio/no-preset and the trigger never changed. A pick
+ * under a known provider routes to that provider's OpenAI-compatible
+ * endpoint with the provider-prefixed model id where the endpoint
+ * expects it (the local OpenCode shim), or the bare id otherwise.
+ * Unknown providers still return null (fail loudly, write nothing).
+ */
+const PROVIDER_ROUTES: Record<
+  string,
+  { providerName: string; baseUrl: string; prefixModel: boolean }
+> = {
+  opencode: { providerName: "OpenCode Free", baseUrl: "http://127.0.0.1:3460/v1", prefixModel: true },
+  anthropic: { providerName: "Anthropic", baseUrl: "https://api.anthropic.com/v1", prefixModel: false },
+  deepseek: { providerName: "DeepSeek Official", baseUrl: "https://api.deepseek.com/v1", prefixModel: false },
+  "deepseek-official": { providerName: "DeepSeek Official", baseUrl: "https://api.deepseek.com/v1", prefixModel: false },
+  qwen: { providerName: "Qwen (DashScope)", baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1", prefixModel: false },
+  meta: { providerName: "Meta Model API", baseUrl: "https://api.meta.ai/v1", prefixModel: false },
+  local: { providerName: "Local llama.cpp", baseUrl: "http://127.0.0.1:8090/v1", prefixModel: false },
+  "local-8085": { providerName: "Local llama.cpp :8085", baseUrl: "http://127.0.0.1:8085/v1", prefixModel: false },
+};
+
+/** Synthesize a routing preset for a known-provider pick, or null. */
+export function synthesizePreset(
+  selection: ModelSelection,
+): StudioPreset | null {
+  const route = PROVIDER_ROUTES[selection.provider];
+  if (!route) return null;
+  const model = route.prefixModel
+    ? `${selection.provider}/${selection.model}`
+    : selection.model;
+  return {
+    id: `seat-${selection.provider}-${selection.model}`,
+    label: selection.model,
+    providerName: route.providerName,
+    baseUrl: route.baseUrl,
+    model,
+    requiresKey: true,
+    description: "Routed from the seat catalog pick.",
+  };
+}
+
 /** The preset a seat selection routes to, or null when nothing serves it. */
 export function presetForSelection(
   merged: MergedCatalog,
@@ -204,7 +248,8 @@ export function presetForSelection(
 ): StudioPreset | null {
   return (
     merged.presetByEntry.get(entryKey(selection.provider, selection.model)) ??
-    findPresetForModel(config.presets, selection.provider, selection.model)
+    findPresetForModel(config.presets, selection.provider, selection.model) ??
+    synthesizePreset(selection)
   );
 }
 

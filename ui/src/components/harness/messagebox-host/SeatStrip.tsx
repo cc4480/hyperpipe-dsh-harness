@@ -280,8 +280,15 @@ export default function SeatStrip({ children }: { children?: ReactNode } = {}) {
   const projectedStore = projectedRef.current;
 
   const refreshProjected = useCallback(async () => {
+    // The langgraph lane serves whatever /api/config names; a live
+    // session's recorded selection can be stale after a seat pick (the
+    // pick POSTs config and only best-effort mirrors the session), which
+    // made the trigger snap back to the old model. Config is truth here.
+    const cfg = await seatCatalog.currentConfig(true).catch(() => null);
+    const isLanggraphLane =
+      cfg !== null && (cfg as { backend?: string }).backend === "langgraph";
     const projections = projectionsStore.getSnapshot();
-    if (sessionIdRef.current && projections.modelSelection !== undefined) {
+    if (!isLanggraphLane && sessionIdRef.current && projections.modelSelection !== undefined) {
       projectedStore.set(projections.modelSelection);
       return;
     }

@@ -417,6 +417,24 @@ export const MODEL_PRESETS: ModelPreset[] = [
     requiresKey: true,
     description: "Free (zero cost) on OpenCode. No reasoning variants.",
   },
+  {
+    id: "opencode-flint-v1-1-free",
+    label: "Flint v1.1 Free (OpenCode Free)",
+    providerName: "OpenCode Free",
+    baseUrl: OPENCODE_BASE_URL,
+    model: "opencode/flint-v1.1-free",
+    requiresKey: true,
+    description: "Free (zero cost) on OpenCode via the local shim.",
+  },
+  {
+    id: "local-helper-0-8b",
+    label: "Helper 0.8B (Local llama.cpp)",
+    providerName: "Local llama.cpp",
+    baseUrl: "http://127.0.0.1:8090/v1",
+    model: "helper-0.8b",
+    requiresKey: false,
+    description: "Local llama.cpp helper model on this box.",
+  },
 ];
 
 
