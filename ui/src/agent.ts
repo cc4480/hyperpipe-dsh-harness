@@ -17,6 +17,7 @@ import {
   refreshCatalog,
   searchTools,
 } from "@/lib/super-anything";
+import { isHelperModel, runHelperTurn, wantsVisualKind } from "@/lib/helperLane";
 import { tool } from "@langchain/core/tools";
 import { ChatOpenAI } from "@langchain/openai";
 import { generateSystemPrompt } from "@openuidev/lang-core";
@@ -425,11 +426,139 @@ const toolLoopGuard = createMiddleware({
 const OPENCODE_TOOL_CALL_NOTE = `## Tool calls
 When you need a tool, your reply must be ONLY the tool-call JSON the tool instructions describe - no openui-lang and no sentence announcing what you will do. After the tool results come back, call the next tool the same way, or give the final answer in openui-lang.`;
 
+/**
+ * The shim answers through the OpenCode server's /generate route, which returns
+ * the whole reply at once, so OpenCode picks never streamed. OpenCode Zen (the
+ * hosted OpenAI-compatible API) streams token by token and takes real tool
+ * calls, so a shim pick is sent to Zen first with the same model id (minus the
+ * "opencode/" prefix) and the OpenCode key, and only falls back to the shim
+ * when Zen refuses the call.
+ *
+ * Zen's free tier is limited per network, not per key: with the limit reached
+ * it answers 429 FreeUsageLimitError with a retry-after of hours for any key or
+ * none (measured 2026-12-10). After a refusal Zen is skipped until that time so
+ * later turns go straight to the shim instead of paying a failed request first.
+ */
+const OPENCODE_ZEN_URL = "https://opencode.ai/zen/v1";
+const ZEN_DEFAULT_COOLDOWN_MS = 5 * 60_000;
+let zenSkipUntil = 0;
+
+function isOpenCodeShimUrl(baseUrl: string): boolean {
+  return baseUrl.includes("127.0.0.1:3460") || baseUrl.includes("localhost:3460");
+}
+
+/** How long to skip Zen after this error, or null when the error is not one Zen raises before streaming. */
+function zenRefusalCooldownMs(error: unknown): number | null {
+  if (!error || typeof error !== "object") return null;
+  const e = error as {
+    name?: string;
+    status?: number;
+    retryAfterMs?: number;
+    error?: { type?: string };
+    message?: string;
+  };
+  if (e.error?.type === "FreeUsageLimitError" || /free usage limit/i.test(e.message ?? "")) {
+    return typeof e.retryAfterMs === "number" && e.retryAfterMs > 0 ? e.retryAfterMs : 60 * 60_000;
+  }
+  // An HTTP error status or a failed connection means Zen answered (or not)
+  // before any token streamed, so the shim can take the call without the
+  // reply appearing twice. Mid-stream failures carry no status: re-throw.
+  if (typeof e.status === "number" || /connection|ECONNREFUSED|ENOTFOUND|fetch failed/i.test(`${e.name} ${e.message}`)) {
+    return typeof e.retryAfterMs === "number" && e.retryAfterMs > 0 ? e.retryAfterMs : ZEN_DEFAULT_COOLDOWN_MS;
+  }
+  return null;
+}
+
+function openCodeZenFirst(shimModel: ChatOpenAI) {
+  return createMiddleware({
+    name: "openCodeZenFirst",
+    wrapModelCall: async (request, handler) => {
+      const viaShim = () =>
+        handler({
+          ...request,
+          model: shimModel,
+          systemPrompt: `${request.systemPrompt}\n\n${OPENCODE_TOOL_CALL_NOTE}`,
+        });
+      if (Date.now() < zenSkipUntil) return viaShim();
+      try {
+        return await handler(request);
+      } catch (error) {
+        const cooldownMs = zenRefusalCooldownMs(error);
+        if (cooldownMs === null) throw error;
+        zenSkipUntil = Date.now() + cooldownMs;
+        console.warn(
+          `[agent] OpenCode Zen refused the call (${error instanceof Error ? error.message.slice(0, 160) : String(error)}); ` +
+            `using the non-streaming OpenCode shim until ${new Date(zenSkipUntil).toISOString()}`,
+        );
+        return viaShim();
+      }
+    },
+  });
+}
+
+/**
+ * 0.8B helper graph: same stream() shim shape as the harness backend,
+ * speaking langgraph messages SSE. Runs the narrow-job pipeline
+ * (lib/helperLane.ts) and emits tool activity frames + final answer.
+ */
+function createHelperGraph(cfg: ReturnType<typeof getLlmConfig>) {
+  const helperStream = (
+    input: { messages: StudioChatMessage[] },
+    options?: { signal?: AbortSignal },
+  ): ReadableStream<Uint8Array> => {
+    const encoder = new TextEncoder();
+    const runId = randomUUID();
+    const frame = (chunk: Record<string, unknown>) =>
+      encoder.encode(
+        `event: messages\ndata: ${JSON.stringify([chunk, { langgraph_node: "helper", langgraph_step: 1, run_id: runId }])}\n\n`,
+      );
+    return new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (bytes: Uint8Array) => {
+          try { controller.enqueue(bytes); } catch { /* closed */ }
+        };
+        const messages = input.messages ?? [];
+        const lastUser = [...messages].reverse().find((m) => m.type === "human" || m.type === "user" || (m as { role?: string }).role === "user");
+        const rawContent = lastUser?.content as unknown;
+        const intent = typeof rawContent === "string" ? rawContent : Array.isArray(rawContent) ? rawContent.map((b) => (typeof b === "object" && b !== null && typeof (b as { text?: unknown }).text === "string" ? (b as { text: string }).text : "")).join(" ") : "";
+        console.log(`[helper] INTENT=${JSON.stringify(intent.slice(0, 120))} msgs=${messages.length}`);
+        try {
+          const kind = wantsVisualKind(intent);
+          const result = await runHelperTurn({
+            baseUrl: cfg.baseUrl,
+            intent,
+            wantChart: kind.chart,
+            wantTable: kind.table,
+            signal: options?.signal,
+          });
+          const callId = `helper-${runId}`;
+          if (result.picked) {
+            send(frame({ content: "", type: "ai", id: `helper-${runId}`, tool_calls: [{ name: "codemode_execute", args: JSON.stringify({ code: result.draftCode ?? "" }), id: callId, type: "tool_call" }], invalid_tool_calls: [], additional_kwargs: {}, response_metadata: { ls_model_name: cfg.model, model_provider: "openai" } }));
+            send(frame({ content: result.rawResult ?? result.summary, type: "tool", id: `tool-${callId}`, tool_call_id: callId, status: result.rawResult ? "success" : "error", name: "codemode_execute" }));
+          }
+          const finalText = result.openui ?? result.summary;
+          send(frame({ content: finalText, type: "ai", id: `helper-${runId}`, tool_calls: [], invalid_tool_calls: [], additional_kwargs: {}, response_metadata: { ls_model_name: cfg.model, model_provider: "openai" } }));
+        } catch (e) {
+          const message = e instanceof Error ? e.message : String(e);
+          try { controller.enqueue(encoder.encode(`event: error\ndata: ${JSON.stringify({ error: "Error", message })}\n\n`)); } catch { /* closed */ }
+        }
+        try { controller.close(); } catch { /* closed */ }
+      },
+    });
+  };
+  return { stream: helperStream } as unknown as ReturnType<typeof createAgent>;
+}
+
 function createLegacyGraph() {
   const cfg = getLlmConfig();
-  const viaOpenCodeShim = cfg.providerName === "OpenCode Free" || cfg.model.startsWith("opencode/");
-  const model = new ChatOpenAI({
-    model: cfg.model,
+  // 0.8B helper lane: narrow-job pipeline instead of the agent loop
+  // (see lib/helperLane.ts). Checked before any ChatOpenAI construction.
+  if (isHelperModel(cfg.model, cfg.baseUrl)) {
+    return createHelperGraph(cfg);
+  }
+  const viaOpenCodeShim = isOpenCodeShimUrl(cfg.baseUrl);
+  const chatModel = (modelId: string, baseURL: string) => new ChatOpenAI({
+    model: modelId,
     apiKey: cfg.apiKey || "local-tunnel",
     // Chat Prime (2026-12-08): explicit per-lane sampling from llm-config.
     // Same temperature/topP on both lanes for consistency; maxTokens is
@@ -440,8 +569,13 @@ function createLegacyGraph() {
     maxTokens: cfg.sampling.maxTokens,
     streaming: true,
     useResponsesApi: false,
-    configuration: cfg.baseUrl ? { baseURL: cfg.baseUrl } : undefined,
+    configuration: baseURL ? { baseURL } : undefined,
   });
+  const model = chatModel(cfg.model, cfg.baseUrl);
+  // OpenCode picks: stream from Zen, fall back to the shim (openCodeZenFirst).
+  const zenModel = viaOpenCodeShim
+    ? chatModel(cfg.model.replace(/^opencode\//, ""), OPENCODE_ZEN_URL)
+    : null;
 
   // Local lane: the compact hand-rolled prompt (COMPACT_OPENUI_PROMPT).
   // Api lane: the full generated library prompt, byte-identical to before.
@@ -449,7 +583,7 @@ function createLegacyGraph() {
     cfg.promptVariant === "compact" ? COMPACT_OPENUI_PROMPT : buildOpenUiPrompt();
 
   const agent = createAgent({
-    model,
+    model: zenModel ?? model,
     tools: [
       loadCapabilitySkillTool,
       codemodeSearchTool,
@@ -458,8 +592,9 @@ function createLegacyGraph() {
       codemodeStatusTool,
       codemodeRefreshTool,
     ],
-    systemPrompt: `${basePrompt}\n\n${SUPER_ANYTHING_SYSTEM_ADDENDUM}${viaOpenCodeShim ? `\n\n${OPENCODE_TOOL_CALL_NOTE}` : ""}`,
-    middleware: [toolLoopGuard],
+    // The tool-call note is added only when a call goes through the shim.
+    systemPrompt: `${basePrompt}\n\n${SUPER_ANYTHING_SYSTEM_ADDENDUM}`,
+    middleware: zenModel ? [toolLoopGuard, openCodeZenFirst(model)] : [toolLoopGuard],
   });
 
   // The chat route's only call is graph.stream({ messages }); wrap it so
