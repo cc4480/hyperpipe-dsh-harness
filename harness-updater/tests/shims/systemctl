@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// Test shim: fake systemctl. Logs every call; behavior is env-driven.
+// NEVER talks to real systemd.
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+const log = process.env.UPD_TEST_SYSTEMCTL_LOG;
+if (log) fs.appendFileSync(log, JSON.stringify(args) + "\n");
+const list = (v) => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
+const known = list(process.env.UPD_TEST_KNOWN_UNITS);
+const failRestart = list(process.env.UPD_TEST_FAIL_RESTART);
+const inactive = list(process.env.UPD_TEST_INACTIVE);
+let show = {};
+try { show = JSON.parse(process.env.UPD_TEST_SHOW ?? "{}"); } catch {}
+const verb = args[1];
+if (verb === "cat") {
+  const unit = args[2].replace(/\.service$/, "");
+  if (known.includes(unit)) { console.log(`# /fake/systemd/user/${unit}.service`); console.log("[Unit]"); console.log(`Description=fake ${unit}`); process.exit(0); }
+  console.error(`No files found for ${args[2]}.`); process.exit(1);
+}
+if (verb === "restart" || verb === "stop") {
+  const unit = args[2];
+  if (verb === "restart" && failRestart.includes(unit)) { console.error(`Job for ${unit}.service failed.`); process.exit(1); }
+  process.exit(0);
+}
+if (verb === "is-active") {
+  const unit = args[2];
+  if (inactive.includes(unit) || !known.includes(unit)) { console.log("inactive"); process.exit(3); }
+  console.log("active"); process.exit(0);
+}
+if (verb === "show") {
+  const unit = args[2];
+  const props = args.filter((a, i) => args[i - 1] === "-p");
+  const info = show[unit];
+  // real systemd prints KEY=VALUE in its own (alphabetical) order, not
+  // argument order; a missing unit prints empty values, rc 0.
+  const lines = [...props].sort().map(p => `${p}=${(info && info[p]) ?? (p === "ActiveState" && known.includes(unit) ? "active" : "")}`);
+  console.log(lines.join("\n"));
+  process.exit(0);
+}
+process.exit(0);

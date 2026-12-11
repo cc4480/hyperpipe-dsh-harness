@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Test shim: fake npm. Serves pinned registry metadata and simulates
+// `npm install <tarball>` by writing the version into cwd/node_modules.
+// NEVER talks to a real registry.
+const fs = require("node:fs");
+const path = require("node:path");
+const args = process.argv.slice(2);
+const log = process.env.UPD_TEST_NPM_LOG;
+if (log) fs.appendFileSync(log, JSON.stringify({ args, cwd: process.cwd() }) + "\n");
+const OLD = process.env.UPD_TEST_OLD, NEW = process.env.UPD_TEST_NEW;
+if (args[0] === "view") {
+  if (args.includes("dist.integrity")) {
+    console.log(JSON.stringify({
+      "dist.integrity": process.env.UPD_TEST_INTEGRITY ?? "sha512-" + "A".repeat(88),
+      "dist.shasum": process.env.UPD_TEST_SHASUM ?? "0".repeat(40),
+      "dist.tarball": process.env.UPD_TEST_TARBALL_URL ?? `https://registry.invalid/dsh/-/dsh-${NEW}.tgz`,
+    }));
+    process.exit(0);
+  }
+  if (args.includes("dist-tags")) { console.log(JSON.stringify({ alpha: NEW, latest: NEW, next: NEW })); process.exit(0); }
+  if (args.includes("versions")) { console.log(JSON.stringify([OLD, NEW])); process.exit(0); }
+  process.exit(0);
+}
+if (args[0] === "install") {
+  const tarball = args[1] ?? "";
+  const m = /dsh-(.+)\.tgz$/.exec(tarball);
+  let version = m ? m[1] : NEW;
+  if (process.env.UPD_TEST_INSTALL_WRONG === "1") version = OLD;
+  const dir = path.join(process.cwd(), "node_modules", "@deepseek-ai", "dsh");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "@deepseek-ai/dsh", version }, null, 2) + "\n");
+  process.exit(0);
+}
+process.exit(0);

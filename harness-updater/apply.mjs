@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, loadConfig, log, sh, exists, nowISO, stamp, pkgVersion, cmpVer, readStatus, writeStatus, pruneBackups, diskOk, npmDistIntegrity } from "./lib.mjs";
+import { ROOT, loadConfig, log, sh, exists, nowISO, stamp, pkgVersion, cmpVer, readStatus, writeStatus, pruneBackups, diskOk, npmDistIntegrity, fetchVerifiedTarball, missingUnits, unitActive } from "./lib.mjs";
 
 // apply.mjs <version>: swap a PROVEN stage into the live tree (+ standalone
 // npm bump when that surface is behind), restart the units, verify the app
@@ -29,6 +29,25 @@ if (!sdkBehind && !standaloneBehind) { note("nothing behind — no-op"); console
   if (!d.ok) { note(`REFUSING: disk preflight failed — ${d.freeGB} GB free at ${ROOT}, need >= ${d.minGB} GB`); log(`APPLY ${version}: disk preflight FAILED (${d.freeGB} GB free, need >= ${d.minGB} GB)`); process.exit(2); }
 }
 
+// P5/N5: unit preflight — every configured unit must be a REAL systemd user
+// unit before any swap. The old config named anything-app/-harness-web/
+// -superagent, which do not exist: restarts silently failed and the live
+// app (anything-ui) was never restarted, so receipts passed against stale
+// in-memory code. Fail closed here instead. null entries are skipped
+// surfaces (see config.deployment).
+{
+  const missing = missingUnits(cfg.units);
+  if (missing.length) {
+    note(`REFUSING: configured units do not exist: ${missing.join(", ")} — fix config.units (real units: anything-ui, hyperpipe-dsh-web)`);
+    result.verdict = "refused";
+    fs.mkdirSync(stageDir, { recursive: true });
+    fs.writeFileSync(path.join(stageDir, "apply.json"), JSON.stringify(result, null, 2) + "\n");
+    writeStatus({ state: "apply-refused", last_error: `missing units: ${missing.join(", ")}` });
+    process.exit(2);
+  }
+  note(`unit preflight ok: ${Object.values(cfg.units).filter(Boolean).join(", ")} (null surfaces skipped)`);
+}
+
 // --- pin-check coordination (AUDIT M5) --------------------------------------
 // deploy/remote-access/bin/anything-app-pin-check freezes .dsh-standalone/
 // node_modules read-only (`chmod -R a-w`) and records a baseline in
@@ -47,19 +66,36 @@ function refreezeStandalone() {
   const r = sh("chmod", ["-R", "a-w", path.join(cfg.standaloneDir, "node_modules")], { timeout: 300000 });
   note(`pin-check coordination: re-froze standalone node_modules (chmod -R a-w rc=${r.code})`);
 }
-// Install @deepseek-ai/dsh@<ver> into the standalone dir from the pinned,
-// integrity-verified tarball already in the npm cache (no re-resolution
-// against the registry at apply/rollback time — AUDIT H4/M5). The version
-// of record comes from the live package-lock (pristine record of what was
-// installed), never from a fresh registry lookup.
-async function installStandalone(ver) {
-  const lock = JSON.parse(fs.readFileSync(path.join(cfg.standaloneDir, "package-lock.json"), "utf8"));
+// Install @deepseek-ai/dsh@<ver> into the standalone dir (AUDIT H4/M5).
+// - Bump (pin given): install the LOCAL tarball whose bytes were already
+//   verified against the registry dist.integrity/shasum (fetchVerifiedTarball).
+//   The live lock pins the OLD version, so installing from it could never
+//   bump (P5: the :159 binding check always rolled back). After the install,
+//   restore registry semantics in package.json/package-lock truthfully: the
+//   installed bytes ARE the verified release tarball.
+// - Rollback (no pin): install the lock-pinned OLD tarball (pristine record
+//   of what was installed; already in the npm cache — no re-resolution).
+async function installStandalone(ver, pin = null) {
+  const lockPath = path.join(cfg.standaloneDir, "package-lock.json");
+  const lock = JSON.parse(fs.readFileSync(lockPath, "utf8"));
   const entry = lock.packages?.["node_modules/@deepseek-ai/dsh"];
-  const integrity = entry?.integrity, tarball = entry?.resolved;
+  const integrity = pin?.integrity ?? entry?.integrity;
+  const tarball = pin?.file ?? entry?.resolved;
   if (!integrity || !tarball) throw new Error(`no integrity/resolved for @deepseek-ai/dsh@${ver} in standalone package-lock.json — refusing unverified install`);
   thawStandalone();
   try {
     const r = sh("npm", ["install", tarball, "--ignore-scripts", "--no-fund"], { cwd: cfg.standaloneDir, timeout: 900000 });
+    if (r.code === 0 && pin) {
+      const pkgPath = path.join(cfg.standaloneDir, "package.json");
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+      pkg.dependencies["@deepseek-ai/dsh"] = `^${ver}`;
+      fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+      const l2 = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+      if (l2.packages?.[""]?.dependencies) l2.packages[""].dependencies["@deepseek-ai/dsh"] = `^${ver}`;
+      const e2 = l2.packages?.["node_modules/@deepseek-ai/dsh"];
+      if (e2) { e2.version = ver; e2.resolved = pin.tarball; e2.integrity = pin.integrity; }
+      fs.writeFileSync(lockPath, JSON.stringify(l2, null, 2) + "\n");
+    }
     return { code: r.code, tarball, out: r.out };
   } finally { refreezeStandalone(); }
 }
@@ -100,8 +136,17 @@ async function receipts() {
   } catch (e) { out.catalog_total = null; out.catalog_error = String(e.message); }
   return out;
 }
+// P5/N5: a failed restart is a failed apply — the live app would keep the
+// old SDK in memory while the tree on disk changed. Gate on rc AND on the
+// unit actually being active afterwards; null surfaces are skipped.
 function restart(units) {
-  for (const u of units) { const r = sh("systemctl", ["--user", "restart", u], { timeout: 120000 }); note(`restart ${u} rc=${r.code}`); }
+  for (const u of units.filter(Boolean)) {
+    const r = sh("systemctl", ["--user", "restart", u], { timeout: 120000 });
+    note(`restart ${u} rc=${r.code}`);
+    if (r.code !== 0) return { ok: false, unit: u, reason: `restart rc=${r.code}: ${r.out.trim().slice(-200)}` };
+    if (!unitActive(u)) return { ok: false, unit: u, reason: "unit not active after restart" };
+  }
+  return { ok: true };
 }
 async function rollback(reason) {
   note(`ROLLBACK: ${reason}`);
@@ -142,6 +187,10 @@ if (sdkBehind) {
   if (r.code !== 0) { sh("mv", [sdkBackup, cfg.sdkTree]); note(`swap mv failed, live tree restored: ${r.out}`); process.exit(2); }
   swapped = true;
   note(`sdk tree swapped: backup=${sdkBackup}`);
+  // P5/N5: version binding for the SDK surface, mirroring the standalone
+  // check below — the tree now at cfg.sdkTree must actually be <version>.
+  const nowSdk = pkgVersion(path.join(cfg.sdkTree, "package.json"));
+  if (nowSdk !== version) { await rollback(`sdk tree version binding failed: installed=${nowSdk} expected=${version}`); }
 }
 if (standaloneBehind) {
   standaloneBackup = path.join(ROOT, "backups", `${ts}-standalone-${liveStandalone}`);
@@ -154,14 +203,22 @@ if (standaloneBehind) {
   // re-freezes around the write (pin-check coordination, above).
   const dist = npmDistIntegrity(cfg.package, version);
   if (!dist) { await rollback(`refusing standalone bump: npm dist integrity unavailable for ${cfg.package}@${version}`); }
-  const r = await installStandalone(version);
+  // P5: fetch the exact release tarball from the verified metadata and
+  // verify its bytes BEFORE installing (fail closed). The live lock pins
+  // the OLD tarball; installing it could never bump the surface.
+  const tarballFile = path.join(ROOT, "cache", `dsh-${version}.tgz`);
+  const vt = await fetchVerifiedTarball(dist, tarballFile);
+  if (!vt.ok) { await rollback(`refusing standalone bump: tarball verification failed for ${cfg.package}@${version}: ${vt.reason}`); }
+  note(`standalone tarball verified: ${vt.bytes} bytes, sha512+shasum match dist metadata`);
+  const r = await installStandalone(version, { file: tarballFile, tarball: dist.tarball, integrity: dist.integrity });
   const nowV = pkgVersion(path.join(cfg.standaloneDir, "node_modules/@deepseek-ai/dsh/package.json"));
   if (r.code !== 0 || nowV !== version) { await rollback(`standalone bump failed rc=${r.code} installed=${nowV}: ${r.out.trim().slice(-400)}`); }
   standaloneBumped = true;
   note(`standalone bumped to ${nowV}`);
 }
 const units = [cfg.units.app]; if (standaloneBumped) units.push(cfg.units.harnessWeb, cfg.units.superagent);
-restart(units);
+const rr = restart(units);
+if (!rr.ok) { await rollback(`restart failed for ${rr.unit}: ${rr.reason}`); }
 result.receipts = await receipts();
 note(`receipts: app=${result.receipts.app_http} tools_ok=${result.receipts.tools_ok} selfcheck_ok=${result.receipts.selfcheck_ok} catalog_ok=${result.receipts.catalog_ok} catalog=${result.receipts.catalog_total}`);
 // AUDIT M5: ALL receipts gate the apply — app 200, tools, selfcheck, and

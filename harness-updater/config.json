@@ -5,7 +5,14 @@
   "standaloneDir": "/home/celos/super-anything/.dsh-standalone",
   "appUrl": "http://127.0.0.1:3456",
   "catalogPath": "/home/celos/super-anything/.mcp-cli-bridge/codemode/.catalog.json",
-  "units": { "app": "anything-app", "harnessWeb": "anything-harness-web", "superagent": "anything-superagent" },
+  "units": { "app": "anything-ui", "harnessWeb": "hyperpipe-dsh-web", "superagent": null },
+  "uiDir": "/home/celos/super-anything/ui",
+  "deployment": {
+    "note": "P5/N5: units must be REAL systemd user units. apply.mjs refuses to run when a configured unit does not exist. null means the surface has no unit and is skipped.",
+    "app": "anything-ui.service (deploy/systemd/anything-ui.service) runs ui/scripts/start-standalone.cjs from /home/celos/super-anything/ui: Next.js standalone on 127.0.0.1:3456 + app-gate + harness-proxy. The UI loads the SDK client at RUNTIME from STUDIO_DSH_SDK_PATH in ui/.env.local, which points inside sdkTree (packages/sdk/client/lib/index.js). Swapping sdkTree therefore reaches the live app only after anything-ui restarts; apply restarts it and gates on its receipts.",
+    "harnessWeb": "hyperpipe-dsh-web.service runs /home/celos/Desktop/hyperpipe-dsh-app/hyperpipe-dsh-harness (apps/cli/lib/bin.js web, port 3080). That checkout is NOT managed by this updater: swapping sdkTree does not change its code, and restarting it does not update it. check.mjs reports the mismatch as a warning (live.unmanagedLiveTree). Aligning it — point the unit at sdkTree or bring the Desktop checkout under management — is an owner infra decision (AUDIT-PASS3 P5).",
+    "superagent": "No systemd unit exists. The dsh-superagent bridge is started detached by repos/superagent/scripts/studio-start.sh with DSH_HOME=.dsh-standalone/home, so it consumes the standalone surface but cannot be restarted via systemctl. units.superagent=null skips it; giving it a real unit is an owner decision."
+  },
   "markers": [
     "packages/hyperpipe/codemode",
     "packages/hyperpipe/sandbox",

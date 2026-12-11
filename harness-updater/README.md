@@ -35,11 +35,22 @@ Carlos's order of 2026-12-09: "every time they update, I want my app to update."
 4. **APPLY** (only on PASS): the live SDK tree is moved to
    `backups/<date>-sdk-<oldversion>` and the staged tree takes its place at
    the same path (the app's `STUDIO_DSH_SDK_PATH` does not change); the
-   standalone surface is bumped via npm if behind (integrity-verified,
-   installed from the lockfile-pinned cached tarball — never a fresh
-   re-resolution, never `--no-audit`; the pin-check freeze on that tree is
-   thawed before and re-frozen after the write — see `apply.mjs`);
-   the app units restart; receipts are verified (app 200, `/api/tools` real
+   standalone surface is bumped via npm if behind: the exact release
+   tarball named by the verified registry metadata is downloaded and its
+   bytes checked against `dist.integrity`/`shasum` BEFORE install (fail
+   closed, AUDIT H4; the version itself is never re-resolved). The live
+   lock pins the OLD tarball, so a bump installs the verified local file
+   and then restores registry semantics in `package.json`/`package-lock.json`;
+   ROLLBACK still installs the lock-pinned OLD tarball from the npm cache.
+   The pin-check freeze on that tree is thawed before and re-frozen after
+   each write — see `apply.mjs`;
+   the REAL app units restart (P5/N5: `anything-ui`, plus
+   `hyperpipe-dsh-web` when the standalone surface was bumped; a `null`
+   unit entry is a skipped surface). Before any swap, apply refuses if a
+   configured unit does not exist (`systemctl --user cat`), and after the
+   swap it verifies the tree at `sdkTree` really reads `<version>` (the
+   same version binding the standalone bump has). A failed restart or a
+   version mismatch rolls back. Receipts are verified (app 200, `/api/tools` real
    data, selfcheck, catalog — **all** must pass). Any failed receipt
    triggers **automatic rollback** to the backup, restoring the standalone
    from the local npm cache (no mid-rollback re-download). Backups are
@@ -61,11 +72,57 @@ Carlos's order of 2026-12-09: "every time they update, I want my app to update."
    plus `stage|prove|apply <version>` and `line-build` for individual phases.
    `HARNESS_UPDATER_DRY_RUN=1 run.sh update` stops after the prove gate.
 
+## Live deployment (P5/N5)
+
+What actually runs on this box (verified 2026-12-11 via `systemctl --user cat`):
+
+| Surface | Real unit | What it runs | Managed here? |
+| --- | --- | --- | --- |
+| App (127.0.0.1:3456) | `anything-ui.service` | `ui/scripts/start-standalone.cjs` from `/home/celos/super-anything/ui` (Next.js standalone + app-gate + harness-proxy). Loads the SDK client at runtime from `STUDIO_DSH_SDK_PATH` in `ui/.env.local`, which points inside `sdkTree`. | Yes — swapping `sdkTree` + restarting `anything-ui` reaches it. |
+| Standalone (`~/.dsh-standalone`) | none (consumed by the superagent bridge, `DSH_HOME=.dsh-standalone/home`) | `@deepseek-ai/dsh` npm install | Yes — the npm bump surface. |
+| Harness web (:3080) | `hyperpipe-dsh-web.service` | `/home/celos/Desktop/hyperpipe-dsh-app/hyperpipe-dsh-harness` (`apps/cli/lib/bin.js web`) | **No** — see gap below. |
+| Superagent bridge | none | `repos/superagent/scripts/studio-start.sh` (detached, pidfile) | No unit; `units.superagent=null` skips it. |
+
+The old config named `anything-app`, `anything-harness-web`,
+`anything-superagent` — none of those units exist. Restarts silently failed,
+the live app was never restarted, and receipts passed against stale
+in-memory code. Fixed: `config.units` now names real units, apply refuses
+missing units before any swap, and `check.mjs` records a read-only `live`
+audit (unit fragment paths, working directories, the app SDK binding) in
+`status.json`.
+
+**Open gaps (owner infra decisions, not code):**
+
+1. `hyperpipe-dsh-web.service` runs the Desktop checkout, which this updater
+   does not manage (AUDIT-PASS3 P5: it was 0.2.3-alpha.3 with uncommitted
+   changes). Security updates to `sdkTree` never reach that service.
+   `check.mjs` reports it as `live.unmanagedLiveTree` + a WARN line. Fixing
+   it means either pointing the unit at `sdkTree` or bringing the Desktop
+   checkout under management — both need the owner (unit edit + restart).
+2. The superagent bridge has no unit, so a standalone bump cannot restart
+   it; it picks the new code up on its next manual start. Unit-izing it is
+   an owner decision.
+3. `harness-updater.service`/`.timer` are still not installed (see SCHEDULE
+   above); the updater is manual-only until the owner installs them.
+
+## Tests
+
+```bash
+node --test harness-updater/tests/*.test.mjs
+```
+
+Isolated: every test builds a throwaway sandbox (temp dirs, fake live trees,
+a local receipts HTTP server on an ephemeral loopback port) and stubs
+`systemctl`/`npm` via PATH shims. No real unit is ever touched, no real
+update/apply runs against live, no registry access.
+
 ## Layout
 
 - `run.sh`, `update.mjs` — entry point + orchestrator (with run lock)
 - `check.mjs`, `stage.mjs`, `prove.mjs`, `apply.mjs`, `line-build.mjs`, `lib.mjs`
-- `config.json` — package, pristine repo, surface paths, markers, units
+- `config.json` — package, pristine repo, surface paths, markers, real units
+  (`deployment` documents what each unit runs and the open gaps)
+- `tests/` — isolated `node --test` suite (sandboxed apply/check, PATH shims)
 - `line/` — the code-mode line as a portable patch set + `manifest.json`
   (previous artifacts archived under `line/prev-*/`)
 - `staging/<version>/` — staged tree, `stage.json`, `prove.json`, build logs

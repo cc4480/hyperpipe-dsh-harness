@@ -1,5 +1,5 @@
 import path from "node:path";
-import { loadConfig, log, sh, pkgVersion, cmpVer, writeStatus, nowISO, npmDistIntegrity } from "./lib.mjs";
+import { loadConfig, log, sh, pkgVersion, cmpVer, writeStatus, nowISO, npmDistIntegrity, deploymentAudit } from "./lib.mjs";
 
 const cfg = loadConfig();
 const tags = sh("npm", ["view", cfg.package, "dist-tags", "--json"], { timeout: 60000 });
@@ -37,6 +37,12 @@ const sdkBehind = sdkRoot ? cmpVer(latest, sdkRoot) > 0 : true;
 const standaloneBehind = standalone ? cmpVer(latest, standalone) > 0 : true;
 const update_available = sdkBehind || standaloneBehind;
 
+// P5/N5: audit what ACTUALLY runs, so a "current" status can no longer hide
+// that the live service runs an unmanaged tree or a fictional unit. Read-only;
+// warnings never fail the check (the residuals are owner infra decisions).
+const live = deploymentAudit(cfg);
+for (const w of live.warnings) log(`CHECK WARN: ${w}`);
+
 const status = writeStatus({
   last_error: null,
   checked_at: nowISO(),
@@ -49,6 +55,7 @@ const status = writeStatus({
     standalone: { path: cfg.standaloneDir, version: standalone, behind: standaloneBehind },
   },
   update_available,
+  live,
   state: update_available ? "update-available" : "current",
 });
 log(`CHECK: latest=${latest} (alpha dist-tag=${distTags.alpha ?? "n/a"}) sdk_tree=${sdkRoot}/${sdkCli} standalone=${standalone} update_available=${update_available}`);
