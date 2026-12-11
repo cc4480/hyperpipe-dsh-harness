@@ -18,7 +18,7 @@
  * conversion before preserved-check, chunk+merge over 2 helper slots,
  * originals spilled to <spillDir> for audit. Zero dependencies.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { summarize as steSummarize } from '../../ste-converter/converter.mjs'
 
@@ -40,6 +40,7 @@ const DEFAULTS = {
   vaultSessionsDir: '/home/celos/Desktop/hyperpipe-dsh-app/vault/sessions',
   accountingLog: '/home/celos/Desktop/hyperpipe-dsh-app/vault/logs/ste-accounting.jsonl',
   maxConcurrency: 2,
+  retentionDays: 30,
 }
 
 const NUMBER_WORDS = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90, hundred:100, thousand:1000 }
@@ -120,7 +121,7 @@ export function mergeSummaries(summaries) {
     if (m[1] === 'FAILED') failed = true
     if (cause === 'NONE' && m[3] && m[3] !== 'NONE' && m[3] !== 'UNKNOWN') cause = m[3]
     for (const line of m[2].split('\n')) {
-      const key = line.toLowerCase()
+      const key = line // exact-byte: case variants are distinct facts
       if (line && !seen.has(key)) { seen.add(key); factLines.push(line) }
     }
   }
@@ -129,19 +130,36 @@ export function mergeSummaries(summaries) {
 
 function spillOriginal(text, meta) {
   try {
-    mkdirSync(meta.spillDir, { recursive: true })
+    mkdirSync(meta.spillDir, { recursive: true, mode: 0o700 })
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
     const file = join(meta.spillDir, `${stamp}-${meta.toolName ?? 'tool'}.txt`)
-    writeFileSync(file, text)
+    writeFileSync(file, text, { mode: 0o600 })
+    pruneSpill(meta)
     return file
   } catch { return null }
+}
+
+/** Retention (audit H1): prune spilled originals older than retentionDays
+ * (default 30; <=0 disables). Fail-open: pruning never breaks compression.
+ * Vault session notes are the permanent record and are never pruned here. */
+function pruneSpill(meta) {
+  try {
+    const days = Number(meta.retentionDays)
+    if (!Number.isFinite(days) || days <= 0) return
+    const cutoff = Date.now() - days * 86400000
+    for (const name of readdirSync(meta.spillDir)) {
+      if (!name.endsWith('.txt')) continue
+      const p = join(meta.spillDir, name)
+      try { if (statSync(p).mtimeMs < cutoff) unlinkSync(p) } catch { /* keep on error */ }
+    }
+  } catch { /* fail-open */ }
 }
 
 /** Write one vault session note per compaction (blueprint S5 step: sessions/ notes). Fail-open. */
 function writeVaultSessionNote(config, data) {
   try {
     const dir = config.vaultSessionsDir
-    mkdirSync(dir, { recursive: true })
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
     const file = join(dir, `${stamp}-compaction-${String(data.compactionId ?? 'x').slice(0, 8)}.md`)
     const body = [
@@ -155,7 +173,7 @@ function writeVaultSessionNote(config, data) {
       ``,
       `Links: [[INDEX]]`,
     ].join("\n")
-    writeFileSync(file, body)
+    writeFileSync(file, body, { mode: 0o600 })
     return file
   } catch { return null }
 }
@@ -163,8 +181,8 @@ function writeVaultSessionNote(config, data) {
 /** Append one JSONL accounting line (blueprint S8). Fail-open. */
 function appendAccounting(config, row) {
   try {
-    mkdirSync(dirname(config.accountingLog), { recursive: true })
-    writeFileSync(config.accountingLog, JSON.stringify(row) + "\n", { flag: 'a' })
+    mkdirSync(dirname(config.accountingLog), { recursive: true, mode: 0o700 })
+    writeFileSync(config.accountingLog, JSON.stringify(row) + "\n", { flag: 'a', mode: 0o600 })
   } catch { /* fail-open */ }
 }
 

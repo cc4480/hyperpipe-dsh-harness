@@ -51,9 +51,11 @@ export function wordsToNumerals(text) {
 const PROTECT_RE = new RegExp([
   '```[\\s\\S]*?```',                       // fenced code
   '`[^`\\n]+`',                             // inline code
-  'https?://[^\\s)]+',                      // URLs
-  '(?:~|\\.{1,2})?/[\\w.\\-~/]+',            // unix paths
-  '[A-Za-z]:\\\\[^\\s]+',                   // windows paths
+  // A sentence-terminating period is punctuation, not part of the span. Keep
+  // it out so convertSentence does not append a second one (bundle.js.. bug).
+  'https?://[^\\s)]*[^\\s).!?]',             // URLs
+  '(?:~|\\.{1,2})?/[\\w.\\-~/]*[\\w\\-~/]',   // unix paths
+  '[A-Za-z]:\\\\[^\\s]*[^\\s.!?]',           // windows paths
   '\\b\\d{1,3}(?:\\.\\d{1,3}){3}(?::\\d{1,5})?\\b', // IPv4, optional :port
   '(?:[0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F]{0,4}(?:%[A-Za-z0-9]+)?(?::\\d{1,5})?', // IPv6 (incl. ::1), optional %iface/:port
   '\\bv?\\d+\\.\\d+(?:\\.\\d+)+(?:[-+][\\w.]+)?\\b', // version strings (0.2.3-alpha.3)
@@ -244,8 +246,8 @@ export function convert(text) {
   }
   for (const line of text.split('\n')) {
     const trimmed = line.trim()
-    if (/^```/.test(trimmed)) { flush(); outLines.push(trimmed); inFence = !inFence; continue }
-    if (inFence || (trimmed && isStructured(trimmed))) { flush(); outLines.push(trimmed); continue }
+    if (/^```/.test(trimmed)) { flush(); outLines.push(line); inFence = !inFence; continue }
+    if (inFence || (trimmed && isStructured(trimmed))) { flush(); outLines.push(line); continue }
     proseBuf.push(line)
   }
   flush()
@@ -271,8 +273,16 @@ export function summarize(text, { maxFacts = 24, maxChars = 6000 } = {}) {
   // never a degeneration. This is the failure the helper had.
   const trimmed = text.trim()
   if (SUMMARY_RE.test(trimmed)) return trimmed
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  const pairs = text.split('\n').map((raw) => ({ raw, t: raw.trim() })).filter((p) => p.t)
+  const lines = pairs.map((p) => p.t)
   if (!lines.length) return 'Result: OK\nFacts: NONE\nCause: NONE'
+  // Fence state: fence markers and fenced code are verbatim, never prose.
+  const fenced = []
+  let inFence = false
+  for (const p of pairs) {
+    if (/^```/.test(p.t)) { fenced.push(true); inFence = !inFence; continue }
+    fenced.push(inFence)
+  }
   const tail = lines.slice(-15).join('\n')
   const failed = FAIL_RE.test(tail) && !/\b(all .*passed|0 failed|no errors?)\b/i.test(tail)
   const result = failed ? 'FAILED' : 'OK'
@@ -299,7 +309,7 @@ export function summarize(text, { maxFacts = 24, maxChars = 6000 } = {}) {
   const proseShapes = new Set()
   let chars = 0, dropped = 0, collapsed = 0
   const push = (piece) => {
-    const key = piece.toLowerCase()
+    const key = piece // exact-byte: case variants are distinct facts, never silently merged
     if (!piece || seenFacts.has(key)) return
     seenFacts.add(key)
     facts.push(piece)
@@ -308,10 +318,11 @@ export function summarize(text, { maxFacts = 24, maxChars = 6000 } = {}) {
   for (const s of scored) {
     const isForced = forced.has(s.i)
     let candidate
-    if (isStructured(s.line)) {
-      if (seenStructured.has(s.line)) continue // byte-identical: no information lost
-      seenStructured.add(s.line)
-      candidate = s.line
+    if (fenced[s.i] || isStructured(s.line)) {
+      const raw = pairs[s.i].raw
+      if (seenStructured.has(raw)) continue // byte-identical: no information lost
+      seenStructured.add(raw)
+      candidate = raw
     } else {
       const shape = s.line.replace(/\d+/g, '#')
       if (proseShapes.has(shape)) { collapsed++; continue }
@@ -328,10 +339,11 @@ export function summarize(text, { maxFacts = 24, maxChars = 6000 } = {}) {
 
   let cause = 'NONE'
   if (failed) {
-    const causeLine = [...lines].reverse().find((l) => CAUSE_RE.test(l))
-      ?? [...lines].reverse().find((l) => FAIL_RE.test(l))
-    cause = causeLine
-      ? (isStructured(causeLine) ? causeLine : convert(causeLine)).replace(/\.$/, '')
+    let ci = -1
+    for (let i = lines.length - 1; i >= 0; i--) if (CAUSE_RE.test(lines[i])) { ci = i; break }
+    if (ci < 0) for (let i = lines.length - 1; i >= 0; i--) if (FAIL_RE.test(lines[i])) { ci = i; break }
+    cause = ci >= 0
+      ? ((fenced[ci] || isStructured(lines[ci])) ? pairs[ci].raw : convert(lines[ci])).replace(/\.$/, '')
       : 'UNKNOWN'
   }
   return `Result: ${result}\nFacts: ${facts.join('\n')}\nCause: ${cause}`

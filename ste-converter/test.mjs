@@ -120,5 +120,24 @@ check('job SUMMARIZE template', runJob('SUMMARIZE', okLog).startsWith('Result: O
 check('empty in empty out', convert('') === '' && convert('   ') === '')
 check('output shorter than verbose input', convert(samples[2]).length < samples[2].length, convert(samples[2]))
 
+// 31-34: prose artifacts fixed (2026-12-11): no double period after a protected
+// path/URL, and meaning-bearing adverbs are preserved, not deleted.
+check('no double period after path', convert('Output written to /home/celos/app/dist/bundle.js.') === 'Output written to /home/celos/app/dist/bundle.js.', convert('Output written to /home/celos/app/dist/bundle.js.'))
+check('no double period after URL', !/\.\./.test(convert('See https://example.com/docs.')), convert('See https://example.com/docs.'))
+check('adverb successfully kept', convert('The build completed successfully.').includes('successfully'), convert('The build completed successfully.'))
+check('adverbs automatically/correctly kept', convert('It runs automatically and correctly.').includes('automatically') && convert('It runs automatically and correctly.').includes('correctly'), convert('It runs automatically and correctly.'))
+
+// 35-42: residual H1 gaps fixed (2026-12-11): fences, indentation, case variants.
+const pyFence = ['before prose', '```python', 'if x:', '    print("hello world")', '```', 'after prose'].join('\n')
+const pySum = summarize(pyFence)
+check('summarize keeps fenced code verbatim', pySum.includes('    print("hello world")'), pySum)
+check('summarize keeps fence markers', (pySum.match(/```/g) || []).length >= 2, pySum)
+check('convert keeps fenced indentation', convert(pyFence).includes('    print("hello world")'), convert(pyFence))
+check('convert keeps structured indentation', convert('def f():\n    return 42').includes('    return 42'), convert('def f():\n    return 42'))
+const caseSum = summarize('Error: Alpha\nerror: alpha\nERROR: ALPHA')
+check('summarize keeps case variants', caseSum.includes('Error: Alpha') && caseSum.includes('error: alpha') && caseSum.includes('ERROR: ALPHA'), caseSum)
+check('fenced summarize idempotent', summarize(pySum) === pySum.trim(), pySum)
+check('fenced convert idempotent', convert(convert(pyFence)) === convert(pyFence))
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

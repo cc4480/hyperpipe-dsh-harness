@@ -15,6 +15,10 @@ Accuracy contract (v3, 2026-12-11):
 - Facts keep line boundaries. Near-identical prose lines collapse and
   over-budget lines drop ONLY with a declared count; the original is
   spilled to disk BEFORE any replacement is accepted (fail-closed spill).
+- Fenced code blocks and fence markers pass through verbatim in BOTH
+  convert() and summarize(); structured/fenced lines keep their original
+  indentation. Dedup is exact-byte everywhere (case variants are distinct
+  facts, never silently merged).
 - Multi-chunk merges keep every fact line; FAILED wins; the first
   concrete Cause wins.
 
@@ -28,9 +32,14 @@ strict keep-original-on-drop.
 Config: enabled, thresholdChars, skipTools, appendNumbers, maxFacts
 (forced failure-line cap, default 24), maxFactChars (fact budget, default
 6000), slotContextTokens/outputReserveTokens (chunk size), spillDir,
-vaultSessionsDir, accountingLog.
+vaultSessionsDir, accountingLog, retentionDays (spilled-original retention,
+default 30; <=0 disables pruning). Pruning is fail-open and runs after each
+successful spill; vault session notes are the permanent record and are never
+pruned. Spill files/dirs are created 0600/0700; vault notes 0600.
 
 Test: `node test.mjs` (no service needed; throwaway temp dirs).
 Restart hyperpipe-dsh-web to activate. Rollback: remove the insert block
-or set enabled: false; backups cordis.patch.yml.bak-compressor-20261210
-and index.mjs.bak-pre-converter-20261211.
+or set enabled: false; backups live under app `backups/`:
+`backups/harness-bak-20261211/packages/bundle/web-app/cordis.patch.yml.bak-compressor-20261210`
+and `backups/plugins/ste-compressor/index.mjs.bak-pre-converter-20261211`
+(paths relative to the app root; moved there by app hygiene 2026-12-11).

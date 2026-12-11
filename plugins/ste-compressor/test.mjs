@@ -1,6 +1,6 @@
 /** ste-compressor tests. Run: node test.mjs — exit 0 = all pass.
  * Uses throwaway spill/accounting dirs; never writes the real vault. */
-import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, utimesSync, statSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { apply, compressText, compressTextDetailed, mergeSummaries, numbersPreserved, wordsToNumerals, chunkText } from './index.mjs'
@@ -111,7 +111,7 @@ check('dead endpoint config irrelevant (rules only)', dead === null || typeof de
 
 const handlers = {}
 const ctx = { on: (event, fn) => { handlers[event] = fn }, logger: { info() {}, warn() {} } }
-apply(ctx, {})
+apply(ctx, config) // throwaway dirs: handler tests must never write the real vault
 const listener = handlers['tools/post-execute']
 check('session/event handler registered', typeof handlers['session/event'] === 'function')
 const small = { kind: 'accept', content: [{ type: 'text', text: 'short result' }] }
@@ -122,6 +122,28 @@ const readDecision = await listener({ name: 'read', signal: undefined }, { isErr
 check('read tool skipped', readDecision === big)
 const errDecision = await listener({ name: 'bash', signal: undefined }, { isError: true, content: big.content }, async () => big)
 check('error result skipped', errDecision === big)
+
+// Residual H1 gaps fixed (2026-12-11): merge case variants, retention, modes.
+const mergedCase = mergeSummaries(['Result: OK\nFacts: Foo bar\nfoo bar\nCause: NONE'])
+check('merge keeps case variants', mergedCase.includes('Foo bar') && mergedCase.includes('foo bar'), mergedCase)
+const oldFile = join(config.spillDir, '2026-01-01T00-00-00-000Z-old.txt')
+writeFileSync(oldFile, 'ancient original')
+const oldDate = new Date(Date.now() - 40 * 86400000)
+utimesSync(oldFile, oldDate, oldDate)
+const retained = await compressTextDetailed(log, { ...config, retentionDays: 30 })
+check('retention prunes old original', !existsSync(oldFile))
+check('retention keeps fresh original', !!retained && existsSync(retained.receipt.spilledTo))
+check('spill file mode 0600', !!retained && (statSync(retained.receipt.spilledTo).mode & 0o777) === 0o600)
+check('spill dir mode 0700', (statSync(config.spillDir).mode & 0o777) === 0o700)
+const oldFile2 = join(config.spillDir, '2026-01-02T00-00-00-000Z-old2.txt')
+writeFileSync(oldFile2, 'ancient original 2')
+utimesSync(oldFile2, oldDate, oldDate)
+await compressTextDetailed(log, { ...config, retentionDays: 0 })
+check('retention disabled keeps old', existsSync(oldFile2))
+handlers['session/event']({}, { type: 'compaction/summary', data: { compactionId: 'test1234', provider: 'p', model: 'm', shadowedTokenCount: 1, shadowedSeqs: [], summary: [{ type: 'text', text: 'x' }] } })
+const notes = readdirSync(config.vaultSessionsDir)
+check('vault note written to throwaway dir', notes.length > 0)
+check('vault note mode 0600', notes.every((n) => (statSync(join(config.vaultSessionsDir, n)).mode & 0o777) === 0o600))
 
 rmSync(work, { recursive: true, force: true })
 console.log(failures === 0 ? 'ALL PASS' : `${failures} FAILURES`)
