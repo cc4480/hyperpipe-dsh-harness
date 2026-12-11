@@ -1,0 +1,33 @@
+# Nested git checkouts — each is versioned in its own repository.
+/hyperpipe-dsh-harness/
+/openui-standalone/
+
+# Secrets / credentials — never commit.
+opencode-shim/server-password
+.opencode/opencode.env
+*.password
+*.token
+launch-token
+*.pem
+*.key
+.env
+.env.*
+
+# Transient runtime data: logs, backups, the agent memory vault (its
+# ste-originals spills hold raw tool output), and live workspaces.
+/logs/
+/backups/
+/vault/
+/openui-workspace/
+/.opencode/
+opencode-shim/*.log
+opencode-shim/backups-shim-audit-*/
+*.log
+
+# Local pre-edit backups (the live source is committed, not its .bak copies).
+*.bak*
+
+# Dependencies / build residue / caches.
+node_modules/
+__pycache__/
+*.pyc

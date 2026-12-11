@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Hyperpipe DSH
+Exec=/home/celos/Desktop/hyperpipe-dsh-app/start-app.sh
+Icon=utilities-terminal
+Terminal=false
+Categories=Development;
