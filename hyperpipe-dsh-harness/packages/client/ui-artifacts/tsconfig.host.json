@@ -1,0 +1,1 @@
+{"compilerOptions":{"outDir":"lib/types","rootDir":"src","tsBuildInfoFile":"lib/tsconfig.host.tsbuildinfo"},"extends":"../../../tsconfig.base.json","files":["src/index.ts","src/artifacts.ts","src/collect.ts"],"references":[{"path":"../../../vendor/cordis"},{"path":"../connection/tsconfig.host.json"},{"path":"../../core/session"},{"path":"../../deliverables/workspace-changes"}]}

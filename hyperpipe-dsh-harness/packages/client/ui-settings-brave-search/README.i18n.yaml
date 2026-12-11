@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-settings-brave-search/README.md
+/:
+  en: dd391f21b70a397f
+  zh: e44caecd6a0a31ae
+/deepseek-ai-dsh-client-ui-settings-brave-search:
+  en: a6650b7f30c4a4fd
+  zh: 076c229be2a87292
+/deepseek-ai-dsh-client-ui-settings-brave-search/summary:
+  en: 0e48f25beb4e51f1
+  zh: 5a4b06516cb1518d
+/deepseek-ai-dsh-client-ui-settings-brave-search/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-client-ui-settings-brave-search/use-this-package:
+  en: 5021bd5dfc317a0b
+  zh: 8c17cf0294b9f043
+/deepseek-ai-dsh-client-ui-settings-brave-search/understand-the-implementation:
+  en: 01a41b2fe13dfcf1
+  zh: 025ab1841798a7d0
+/deepseek-ai-dsh-client-ui-settings-brave-search/further-exploration:
+  en: 7d2b954fe203d539
+  zh: d2f7e816a6541073
+/deepseek-ai-dsh-client-ui-settings-brave-search/model-experience:
+  en: 6b7c6f82ab6c8435
+  zh: 4517689c899abcbe
+/deepseek-ai-dsh-client-ui-settings-brave-search/model-experience/kv-cache-effect:
+  en: ca75c51c89c2c9b0
+  zh: 6e1c9a8fdde89577
+/deepseek-ai-dsh-client-ui-settings-brave-search/known-limitations-and-deferred-work:
+  en: 70cea2e56712975e
+  zh: 7f02e3539f384afd
+/deepseek-ai-dsh-client-ui-settings-brave-search/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

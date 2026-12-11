@@ -1,0 +1,11 @@
+/** Artifacts page: a quiet header over a list of saved-file rows. */
+.root { display: flex; flex-direction: column; gap: 8px; padding: 12px; min-width: 0; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.title { font-size: 13px; font-weight: 600; }
+.refresh { padding: 4px 10px; border: none; border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-1); color: inherit; font-size: 12px; cursor: pointer; }
+.note { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.row { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 10px; border: none; border-radius: var(--dsw-radius-lg); background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.row:hover { background: var(--dsw-alias-bg-layer-1); }
+.name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { color: var(--dsw-alias-label-secondary); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

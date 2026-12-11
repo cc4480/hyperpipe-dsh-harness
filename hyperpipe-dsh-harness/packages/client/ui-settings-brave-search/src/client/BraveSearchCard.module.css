@@ -1,0 +1,11 @@
+/*
+ * Brave Search page: the key field is the shared settings form's; the only
+ * line built here is the hint under it saying where to get a key.
+ */
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-tertiary);
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Hashline-Bearbeitungswerkzeuge",
+    "description": "Dateien über den Dateisystemdienst anhand von LINE#HASH-Ankern lesen, durchsuchen und bearbeiten."
+  }
+}
