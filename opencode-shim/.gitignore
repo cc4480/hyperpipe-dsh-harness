@@ -1,2 +1,5 @@
 server-password
 *.log
+# live-app secrets must never be copied or versioned here (N8 sync hygiene)
+.env
+.env.*
