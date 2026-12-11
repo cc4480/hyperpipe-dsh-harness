@@ -1,6 +1,7 @@
 import { ensureStudioSession } from "@/lib/harness";
 import { withWorkspaces } from "@/lib/workspaceStore";
 import { workspaceForThread } from "@/lib/workspaces";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic";
 // shared harness store or every panel bound to it fails session/not-found,
 // so the route materializes it (see ensureStudioSession in @/lib/harness).
 export async function GET(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const url = new URL(request.url);
   const threadId = url.searchParams.get("threadId") ?? "";
   const found = await withWorkspaces((data) => {

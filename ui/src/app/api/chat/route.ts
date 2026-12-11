@@ -2,6 +2,7 @@ import { createSuperAnythingGraph, hasLlmConfig, type ChatTurnContext } from "@/
 import { getLlmConfig } from "@/lib/llm-config";
 import { withWorkspaces } from "@/lib/workspaceStore";
 import { workspaceForThread } from "@/lib/workspaces";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 /** The thread's workspace folder and own session, when the request names a known thread. */
 async function turnContext(threadId: unknown): Promise<ChatTurnContext> {
@@ -20,6 +21,8 @@ async function turnContext(threadId: unknown): Promise<ChatTurnContext> {
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   if (!hasLlmConfig()) {
     const cfg = getLlmConfig();
     const names = cfg.keyNames?.length ? cfg.keyNames.join(" or ") : "OPENAI_API_KEY";

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { getLlmConfig, hasLlmConfig } from "@/lib/llm-config";
 import { getAutonomySnapshot, getGatewayStatus, listCapabilities } from "@/lib/super-anything";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
@@ -31,7 +32,9 @@ function json(data: unknown, status = 200) {
   });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   try {
     const [gateway, autonomy] = await Promise.all([
       getGatewayStatus().catch((err) => ({ error: errorString(err) })),

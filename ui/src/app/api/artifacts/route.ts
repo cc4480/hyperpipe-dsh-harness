@@ -1,4 +1,5 @@
 import { withStore, type StoredArtifact } from "@/lib/store";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
@@ -9,6 +10,8 @@ function summary({ content: _content, ...rest }: StoredArtifact) {
 
 // GET /api/artifacts?name=&type=&order=asc|desc -> { artifacts }
 export async function GET(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const url = new URL(request.url);
   const name = url.searchParams.get("name")?.toLowerCase() ?? "";
   const types = url.searchParams.getAll("type");

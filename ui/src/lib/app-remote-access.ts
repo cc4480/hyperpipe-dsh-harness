@@ -220,3 +220,15 @@ export function isAuthorizedApiRequest(request: Request): boolean {
     hasAppSessionCookie(request.headers.get("cookie"))
   );
 }
+
+/**
+ * The shared 401 refusal for the in-handler guards (AUDIT N2). Every
+ * guarded route answers with the same shape so clients and tests can
+ * rely on one contract: { error: "unauthorized" }, no-store.
+ */
+export function unauthorizedApiResponse(): Response {
+  return Response.json(
+    { error: "unauthorized" },
+    { status: 401, headers: { "cache-control": "no-store" } },
+  );
+}

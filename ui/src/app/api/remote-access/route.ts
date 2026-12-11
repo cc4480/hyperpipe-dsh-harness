@@ -8,20 +8,18 @@
  * the standalone server sets from the socket (and the app gate overwrites
  * with the real LAN address for proxied requests), so a paired phone —
  * which reaches this route through the gate — cannot mint new links.
+ * Loopback trust uses the shared `isLoopbackRequest` helper, which honours
+ * x-forwarded-for only while the app server itself binds loopback-only
+ * (AUDIT N1/XFF: single source in lib/app-remote-access.ts).
  */
 import { NextRequest, NextResponse } from "next/server";
 import os from "node:os";
 import {
+  isLoopbackRequest,
   listSessions,
   mintPairToken,
   revokeSession,
 } from "@/lib/app-remote-access";
-
-function isLoopback(request: NextRequest): boolean {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = (forwarded?.split(",")[0] ?? "").trim();
-  return ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
-}
 
 /** This machine's non-internal IPv4 addresses (the gate listens on these). */
 function externalIPv4Hosts(): string[] {
@@ -43,7 +41,7 @@ function forbidden(): NextResponse {
 
 /** POST { host } → a one-use pairing link for the app gate at that LAN address. */
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  if (!isLoopback(request)) return forbidden();
+  if (!isLoopbackRequest(request)) return forbidden();
   let host: unknown;
   try {
     host = (await request.json())?.host;
@@ -66,13 +64,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
 /** GET → the live paired sessions (metadata only). */
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  if (!isLoopback(request)) return forbidden();
+  if (!isLoopbackRequest(request)) return forbidden();
   return NextResponse.json({ sessions: await listSessions() });
 }
 
 /** DELETE ?id=<session hash> → revoke that paired session. */
 export async function DELETE(request: NextRequest): Promise<NextResponse> {
-  if (!isLoopback(request)) return forbidden();
+  if (!isLoopbackRequest(request)) return forbidden();
   const id = request.nextUrl.searchParams.get("id");
   if (id === null || !(await revokeSession(id))) {
     return NextResponse.json({ error: "Unknown session." }, { status: 404 });

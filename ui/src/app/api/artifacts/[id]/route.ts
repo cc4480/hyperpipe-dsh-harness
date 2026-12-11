@@ -1,11 +1,14 @@
 import { withStore, type StoredArtifact } from "@/lib/store";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 // GET /api/artifacts/:id -> full artifact (with content)
-export async function GET(_request: Request, { params }: Ctx) {
+export async function GET(request: Request, { params }: Ctx) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const { id } = await params;
   const artifact = await withStore((data) => data.artifacts.find((a) => a.id === id) ?? null);
   if (!artifact) return Response.json({ error: "not found" }, { status: 404 });
@@ -14,6 +17,7 @@ export async function GET(_request: Request, { params }: Ctx) {
 
 // PATCH /api/artifacts/:id { title?, content? } -> updated summary
 export async function PATCH(request: Request, { params }: Ctx) {
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const { id } = await params;
   const patch = (await request.json().catch(() => ({}))) as { title?: string; content?: unknown };
   const updated = await withStore((data) => {
@@ -30,7 +34,8 @@ export async function PATCH(request: Request, { params }: Ctx) {
 }
 
 // DELETE /api/artifacts/:id
-export async function DELETE(_request: Request, { params }: Ctx) {
+export async function DELETE(request: Request, { params }: Ctx) {
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const { id } = await params;
   await withStore((data) => {
     data.artifacts = data.artifacts.filter((a) => a.id !== id);

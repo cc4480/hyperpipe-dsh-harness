@@ -8,6 +8,7 @@ import {
   superagentWork,
   type SuperagentTool,
 } from "@/lib/super-anything";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
@@ -83,7 +84,9 @@ function unwrap<T>(result: Guarded<T>): T | { error: string } {
   return result.ok ? result.data : { error: result.error };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const [status, agents, tickets, tools] = await Promise.all([
     guard(() => superagentStatus()),
     // The agent roles and model bindings the orchestrator reports.
@@ -102,6 +105,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   let raw: unknown;
   try {
     raw = await request.json();

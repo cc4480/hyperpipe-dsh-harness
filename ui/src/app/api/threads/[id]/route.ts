@@ -1,6 +1,7 @@
 import { withStore } from "@/lib/store";
 import { withWorkspaces } from "@/lib/workspaceStore";
 import { workspaceById } from "@/lib/workspaces";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
@@ -10,6 +11,8 @@ type Ctx = { params: Promise<{ id: string }> };
 // workspaceId moves the thread (and its harness session) to another folder;
 // null leaves it without a workspace.
 export async function PATCH(request: Request, { params }: Ctx) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as { title?: string; workspaceId?: unknown };
   const result = await withWorkspaces((data) => {
@@ -41,7 +44,8 @@ export async function PATCH(request: Request, { params }: Ctx) {
 }
 
 // DELETE /api/threads/:id -> removes the thread and its messages
-export async function DELETE(_request: Request, { params }: Ctx) {
+export async function DELETE(request: Request, { params }: Ctx) {
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const { id } = await params;
   await withStore((data) => {
     data.threads = data.threads.filter((t) => t.id !== id);

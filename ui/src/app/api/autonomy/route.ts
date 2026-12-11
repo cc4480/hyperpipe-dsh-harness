@@ -1,4 +1,5 @@
 import { getAutonomySnapshot, updateAutonomyAction } from "@/lib/super-anything";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
@@ -27,7 +28,9 @@ function error(message: string, status = 400) {
   return json({ error: message }, status);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   try {
     return json({ snapshot: await getAutonomySnapshot() });
   } catch (err) {
@@ -36,6 +39,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   let raw: unknown;
   try {
     raw = await request.json();

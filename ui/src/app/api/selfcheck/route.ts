@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 
 import { harnessRpc } from "@/lib/harnessRpc";
 import { getLlmConfig, hasLlmConfig } from "@/lib/llm-config";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 import {
   getAutonomySnapshot,
   getGatewayStatus,
@@ -63,7 +64,9 @@ async function storeCheck(): Promise<Check> {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const checks: Check[] = [];
 
   checks.push({

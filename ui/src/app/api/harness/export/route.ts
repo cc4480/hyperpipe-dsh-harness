@@ -1,4 +1,5 @@
 import { harnessUrl } from "@/lib/harnessRpc";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,6 +46,8 @@ async function fetchUpstream(
 }
 
 async function handle(request: Request, head: boolean): Promise<Response> {
+  // AUDIT N2: paired app session (or loopback) required in-handler (GET and HEAD).
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const url = new URL(request.url);
   const sessionId = (url.searchParams.get("sessionId") ?? "").trim();
   const all = url.searchParams.get("all");

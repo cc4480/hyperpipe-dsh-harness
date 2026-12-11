@@ -1,11 +1,14 @@
 import { withStore } from "@/lib/store";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 // GET /api/threads/:id/messages -> { messages }
-export async function GET(_request: Request, { params }: Ctx) {
+export async function GET(request: Request, { params }: Ctx) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const { id } = await params;
   const messages = await withStore((data) => data.messages[id] ?? []);
   return Response.json({ messages });
@@ -13,6 +16,7 @@ export async function GET(_request: Request, { params }: Ctx) {
 
 // PUT /api/threads/:id/messages { messages } -> replaces the saved history
 export async function PUT(request: Request, { params }: Ctx) {
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const { id } = await params;
   const body = (await request.json()) as { messages?: unknown[] };
   if (!Array.isArray(body.messages)) {

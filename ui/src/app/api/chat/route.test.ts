@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const chatMocks = vi.hoisted(() => ({ hasLlmConfig: vi.fn(), stream: vi.fn(), createGraph: vi.fn(), getLlmConfig: vi.fn() }));
 vi.mock('@/agent', () => ({ hasLlmConfig: chatMocks.hasLlmConfig, createSuperAnythingGraph: chatMocks.createGraph }));
@@ -8,17 +8,36 @@ vi.mock('@/lib/workspaceStore', () => ({ withWorkspaces: (fn: (d: unknown) => un
 
 import { POST } from './route';
 
+// Loopback ask: Next fills x-forwarded-for from the socket (127.0.0.1 here),
+// which the in-handler guard (AUDIT N2) accepts while the bind is loopback-only.
 function chatRequest2(body: unknown) {
-  return new Request('http://localhost/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  return new Request('http://localhost/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '127.0.0.1' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
 }
 beforeEach(() => {
+  vi.stubEnv('HOSTNAME', '127.0.0.1');
   chatMocks.hasLlmConfig.mockReset();
   chatMocks.stream.mockReset();
   chatMocks.createGraph.mockReset();
   chatMocks.createGraph.mockReturnValue({ stream: chatMocks.stream });
 });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('POST /api/chat', () => {
+  it('refuses an unpaired LAN/tailnet ask with 401 before touching the graph (AUDIT N2)', async () => {
+    const res = await POST(new Request('http://localhost/api/chat', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '192.168.1.50' }, body: JSON.stringify({ messages: [] }) }));
+    expect(res.status).toBe(401);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(await res.json()).toEqual({ error: 'unauthorized' });
+    expect(chatMocks.hasLlmConfig).not.toHaveBeenCalled();
+    expect(chatMocks.createGraph).not.toHaveBeenCalled();
+  });
+  it('refuses an ask with no forwarded address and no paired cookie', async () => {
+    const res = await POST(new Request('http://localhost/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: [] }) }));
+    expect(res.status).toBe(401);
+    expect(chatMocks.createGraph).not.toHaveBeenCalled();
+  });
   it('returns 503 naming the picked provider and the key it needs when that key is missing', async () => {
     chatMocks.hasLlmConfig.mockReturnValue(false);
     chatMocks.getLlmConfig.mockReturnValue({ providerName: 'Anthropic', model: 'claude-sonnet-4-5', keyNames: ['ANTHROPIC_API_KEY'] });

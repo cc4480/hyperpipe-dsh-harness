@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import os from "node:os";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,16 +12,59 @@ const LOG_CANDIDATES = [
   "/tmp/dsh-web.log",
 ].filter(Boolean) as string[];
 
-/** Resolve the (tokened) harness web URL: env override, else the last `dsh web:` line in the log. */
+/**
+ * AUDIT N4: the per-launch `?token=` is a credential for the harness web
+ * gateway. It is never returned to API callers: the URL is stripped of its
+ * token (and fragment) before it leaves this route. First-time harness
+ * sign-in stays on the owner's own desktop channel (the `dsh web` output);
+ * a caller who already visited the tokened URL keeps the signed cookie.
+ */
+function stripToken(raw: string): string | null {
+  try {
+    const u = new URL(raw);
+    u.searchParams.delete("token");
+    u.hash = "";
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A scraped log line is trusted only when it names an address of this
+ * machine (loopback or one of its interfaces, e.g. the tailnet address).
+ * The candidate logs can be world-writable, so a planted line must not
+ * redirect the link to an attacker host; it can at worst supply a wrong
+ * port on this machine (a DoS, not a phishing redirect).
+ */
+function isOwnHost(hostname: string): boolean {
+  const bare = hostname.replace(/^\[|\]$/g, "");
+  if (bare === "127.0.0.1" || bare === "::1" || bare === "localhost") return true;
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const entry of entries ?? []) {
+      if (entry.address === bare) return true;
+    }
+  }
+  return false;
+}
+
+/** Resolve the harness web URL: env override, else the last `dsh web:` line in the log. Always token-free. */
 function resolveHarnessUrl(): { url: string; tokened: boolean } {
   const env = process.env.HARNESS_URL;
-  if (env) return { url: env, tokened: /[?&]token=/.test(env) };
+  if (env) {
+    const clean = stripToken(env);
+    if (clean) return { url: clean, tokened: false };
+  }
   for (const file of LOG_CANDIDATES) {
     try {
       const lines = readFileSync(file, "utf8").split("\n");
       for (let i = lines.length - 1; i >= 0; i--) {
         const m = lines[i].match(/dsh web:\s*(https?:\/\/\S+)/);
-        if (m) return { url: m[1], tokened: /[?&]token=/.test(m[1]) };
+        if (!m) continue;
+        const clean = stripToken(m[1]);
+        if (!clean) continue;
+        if (!isOwnHost(new URL(clean).hostname)) continue;
+        return { url: clean, tokened: false };
       }
     } catch {
       /* try next */
@@ -49,6 +94,8 @@ const ACTIONS: Record<string, string> = {
 };
 
 export async function GET(req: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(req)) return unauthorizedApiResponse();
   const { url, tokened } = resolveHarnessUrl();
   const action = new URL(req.url).searchParams.get("action");
   const links = Object.fromEntries(

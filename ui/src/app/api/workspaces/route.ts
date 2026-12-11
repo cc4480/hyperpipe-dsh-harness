@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { isAuthorizedApiRequest } from "@/lib/app-remote-access";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 import { withWorkspaces } from "@/lib/workspaceStore";
 import { addWorkspace, defaultWorkspaceId, resolveFolder, WorkspaceError, workspaceViews } from "@/lib/workspaces";
 
@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic";
 
 // GET /api/workspaces -> the app's workspace registry (one workspace per
 // folder), shaped like the cloned picker's WorkspaceSnapshot.
-export async function GET() {
+export async function GET(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const snapshot = await withWorkspaces((data) => ({
     ok: true as const,
     items: workspaceViews(data),

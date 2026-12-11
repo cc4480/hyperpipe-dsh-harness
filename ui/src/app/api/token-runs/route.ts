@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { TokenRunRecord } from "@/lib/tokenRuns";
 import { appendTokenRun, clearTokenRuns, listTokenRuns } from "@/lib/tokenRunsStore";
+import { isAuthorizedApiRequest, unauthorizedApiResponse } from "@/lib/app-remote-access";
 
 // Token Lab run history. GET lists recorded turns, POST appends one settled
 // turn, DELETE clears history. Appends are fire-and-forget from the client:
@@ -38,12 +39,15 @@ function sanitize(raw: unknown): TokenRunRecord | null {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // AUDIT N2: paired app session (or loopback) required in-handler.
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   const runs = await listTokenRuns();
   return NextResponse.json({ runs });
 }
 
 export async function POST(req: Request) {
+  if (!isAuthorizedApiRequest(req)) return unauthorizedApiResponse();
   let body: unknown;
   try {
     body = await req.json();
@@ -58,7 +62,8 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true, count: runs.length });
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  if (!isAuthorizedApiRequest(request)) return unauthorizedApiResponse();
   await clearTokenRuns();
   return NextResponse.json({ ok: true });
 }
