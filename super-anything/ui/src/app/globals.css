@@ -1,0 +1,2514 @@
+/* ══ Base ══ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border: 0 solid;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-weight: var(--openui-font-weight-regular);
+  font-variation-settings: var(--openui-font-variation-regular);
+  letter-spacing: var(--openui-letter-spacing-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+b,
+strong {
+  font-variation-settings: var(--openui-font-variation-medium);
+}
+
+[data-openui-devtools-root] {
+  font-variation-settings: normal;
+}
+
+/* ══ Tokens ══ */
+:root {
+  /* palette */
+  --sa-ink: #0b0f14;
+  --sa-panel: #10161d;
+  --sa-panel-2: #131b24;
+  --sa-signal: #3df5a3;
+  --sa-signal-dim: rgba(61, 245, 163, 0.14);
+  --sa-fog: #e8eef4;
+  --sa-muted: #8a9aa8;
+  --sa-line: rgba(255, 255, 255, 0.09);
+  --sa-warn: #f5b93d;
+  --sa-danger: #f55c5c;
+
+  /* spacing scale */
+  --sa-space-1: 4px;
+  --sa-space-2: 8px;
+  --sa-space-3: 12px;
+  --sa-space-4: 16px;
+  --sa-space-5: 24px;
+  --sa-space-6: 32px;
+
+  /* radii: one scale for controls, buttons, cards and the composer */
+  --sa-radius-xs: 6px;
+  --sa-radius-sm: 8px;
+  --sa-radius-md: 10px;
+  --sa-radius-lg: 14px;
+  --sa-radius-card: 12px;
+  --sa-radius-composer: 16px;
+  --sa-radius-pill: 999px;
+
+  /* One shared column for the chat header, message list and composer. */
+  --sa-chat-column: 760px;
+  --sa-chat-gutter: var(--sa-space-4);
+
+  /* Sidebar widths, mirroring the library's agentInterface.css: expanded is
+     var(--openui-agent-sidebar-width, 272px) (never overridden in this app)
+     and the collapsed rail is calc(32px + 18px + 18px) = 68px. */
+  --sa-sidebar-width: 272px;
+  --sa-sidebar-width-collapsed: 68px;
+
+  /* semantic aliases, mapped onto the palette above (no parallel scheme) */
+  --sa-surface: var(--sa-panel);
+  --sa-surface-2: var(--sa-panel-2);
+  --sa-text: var(--sa-fog);
+  --sa-text-muted: var(--sa-muted);
+  --sa-text-soft: #c5d1dc;
+  --sa-accent: var(--sa-signal);
+  --sa-accent-line: rgba(61, 245, 163, 0.35);
+  --sa-hover: rgba(255, 255, 255, 0.06);
+  --sa-chip: rgba(255, 255, 255, 0.04);
+  --sa-border-hairline: var(--sa-line);
+  --sa-focus-ring: var(--sa-signal);
+  --sa-panel-bg: rgba(16, 22, 29, 0.96);
+  --sa-warn-text: #fbd38d;
+}
+
+/* Light mode: same token names, light values (dark stays the default). */
+[data-mode="light"] {
+  --sa-ink: #f5f7f9;
+  --sa-panel: #ffffff;
+  --sa-panel-2: #f1f4f7;
+  --sa-signal: #067a47;
+  --sa-signal-dim: rgba(6, 122, 71, 0.1);
+  --sa-fog: #101820;
+  --sa-muted: #5a6a77;
+  --sa-line: rgba(15, 23, 32, 0.14);
+  --sa-warn: #9a6400;
+  --sa-danger: #c02b2b;
+  --sa-text-soft: #35424e;
+  --sa-accent-line: rgba(6, 122, 71, 0.4);
+  --sa-hover: rgba(15, 23, 32, 0.06);
+  --sa-chip: rgba(15, 23, 32, 0.05);
+  --sa-panel-bg: rgba(250, 250, 252, 0.97);
+  --sa-warn-text: #7a5200;
+
+  /* Aliases resolve on :root, so they must be re-declared here to follow the
+     light palette instead of inheriting the dark computed values. */
+  --sa-surface: var(--sa-panel);
+  --sa-surface-2: var(--sa-panel-2);
+  --sa-text: var(--sa-fog);
+  --sa-text-muted: var(--sa-muted);
+  --sa-accent: var(--sa-signal);
+  --sa-border-hairline: var(--sa-line);
+  --sa-focus-ring: var(--sa-signal);
+}
+
+/* Chat window palette: OpenUI's neutral grey token scope is re-mapped onto the
+   Studio's blue-black surfaces, so the chat, harness panels and right sidebar
+   read as one window. Light mode keeps the library's own light tokens. */
+.sa-shell[data-mode="dark"] [class^="openui-theme-"],
+html:has(.sa-shell[data-mode="dark"]) [class^="openui-theme-portal-"] {
+  --openui-background: var(--sa-ink);
+  --openui-foreground: var(--sa-panel);
+  --openui-popover-background: var(--sa-panel-2);
+  --openui-text-neutral-primary: var(--sa-fog);
+  --openui-text-neutral-secondary: color-mix(in srgb, var(--sa-fog) 62%, transparent);
+  --openui-text-neutral-tertiary: color-mix(in srgb, var(--sa-fog) 30%, transparent);
+  --openui-border-default: var(--sa-line);
+  --openui-border-interactive: rgba(255, 255, 255, 0.14);
+  --openui-border-interactive-emphasis: var(--sa-accent-line);
+  --openui-highlight-subtle: rgba(255, 255, 255, 0.02);
+  --openui-highlight: var(--sa-hover);
+  --openui-highlight-strong: rgba(255, 255, 255, 0.1);
+  --openui-highlight-intense: rgba(255, 255, 255, 0.22);
+  --openui-sunk-light: rgba(255, 255, 255, 0.02);
+  --openui-sunk: var(--sa-line);
+  --openui-sunk-deep: rgba(255, 255, 255, 0.08);
+  --openui-elevated-light: rgba(255, 255, 255, 0.04);
+  --openui-elevated: rgba(255, 255, 255, 0.08);
+  --openui-elevated-strong: rgba(255, 255, 255, 0.16);
+  --openui-elevated-intense: rgba(255, 255, 255, 0.32);
+  --openui-chat-user-response-bg: var(--sa-panel-2);
+  --openui-chat-user-response-text: var(--sa-fog);
+}
+
+/* Same remap for theme scopes whose class attribute does not START with the
+   prefix (the [class^=...] selectors above miss those), plus the sidebar
+   surface itself: the library paints the sidebar container transparent and
+   still owns purple tokens, so the sidebar gets the Anything logo palette —
+   dark navy surface, teal/green accent, no purple or magenta. */
+.sa-shell[data-mode="dark"] [class*="openui-theme-"],
+html:has(.sa-shell[data-mode="dark"]) [class*="openui-theme-portal-"] {
+  --openui-background: var(--sa-ink);
+  --openui-foreground: var(--sa-panel);
+  --openui-popover-background: var(--sa-panel-2);
+  --openui-text-neutral-primary: var(--sa-fog);
+  --openui-text-neutral-secondary: color-mix(in srgb, var(--sa-fog) 62%, transparent);
+  --openui-text-neutral-tertiary: color-mix(in srgb, var(--sa-fog) 30%, transparent);
+  --openui-border-default: var(--sa-line);
+  --openui-border-interactive: rgba(255, 255, 255, 0.14);
+  --openui-border-interactive-emphasis: var(--sa-accent-line);
+  --openui-highlight-subtle: rgba(255, 255, 255, 0.02);
+  --openui-highlight: var(--sa-hover);
+  --openui-highlight-strong: rgba(255, 255, 255, 0.1);
+  --openui-highlight-intense: rgba(255, 255, 255, 0.22);
+  --openui-sunk-light: rgba(255, 255, 255, 0.02);
+  --openui-sunk: var(--sa-line);
+  --openui-sunk-deep: rgba(255, 255, 255, 0.08);
+  --openui-elevated-light: rgba(255, 255, 255, 0.04);
+  --openui-elevated: rgba(255, 255, 255, 0.08);
+  --openui-elevated-strong: rgba(255, 255, 255, 0.16);
+  --openui-elevated-intense: rgba(255, 255, 255, 0.32);
+  --openui-chat-user-response-bg: var(--sa-panel-2);
+  --openui-chat-user-response-text: var(--sa-fog);
+}
+
+.sa-shell .openui-agent-sidebar-container {
+  background: linear-gradient(180deg, var(--sa-panel) 0%, var(--sa-ink) 100%);
+  --openui-background: var(--sa-ink);
+  --openui-foreground: var(--sa-panel);
+  --openui-inverted-background: var(--sa-panel-2);
+  --openui-purple-background: var(--sa-signal-dim);
+  --openui-text-purple-primary: var(--sa-accent);
+  --openui-text-purple-inverted: var(--sa-ink);
+}
+
+/* ══ Shared components ══ */
+
+/* Wordmark */
+.sa-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  min-width: 0;
+  white-space: nowrap;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.sa-wordmark-img {
+  border-radius: var(--sa-radius-xs);
+}
+
+.sa-wordmark-text {
+  font-size: 16px;
+}
+
+.sa-wordmark-badge {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-signal-dim);
+  color: var(--sa-accent);
+  border: 1px solid var(--sa-accent-line);
+}
+
+/* The badge sits on a light green wash in light mode; darken the text for contrast. */
+[data-mode="light"] .sa-wordmark-badge {
+  color: #05693d;
+}
+
+/* Header status pill & popover */
+.sa-status-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sa-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  max-width: 100%;
+  min-height: 26px;
+  padding: 4px var(--sa-space-2);
+  border-radius: var(--sa-radius-xs);
+  border: 1px solid var(--sa-line);
+  background: var(--sa-chip);
+  color: inherit;
+  font-size: 12px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.sa-header-pill:hover {
+  border-color: var(--sa-accent-line);
+  background: var(--sa-hover);
+}
+
+.sa-header-pill > span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sa-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.sa-dot-ok {
+  background: var(--sa-signal);
+  box-shadow: 0 0 8px var(--sa-signal);
+}
+
+.sa-dot-warn {
+  background: var(--sa-warn);
+  box-shadow: 0 0 8px var(--sa-warn);
+}
+
+.sa-status-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  z-index: 60;
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-lg);
+  padding: 14px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+}
+
+[data-mode="light"] .sa-status-popover {
+  box-shadow: 0 18px 44px rgba(15, 23, 32, 0.16);
+}
+
+.sa-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.sa-pop-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sa-icon-close {
+  background: transparent;
+  color: var(--sa-muted);
+  cursor: pointer;
+  padding: var(--sa-space-1);
+  border-radius: var(--sa-radius-xs);
+}
+
+.sa-icon-close:hover {
+  color: var(--sa-text);
+  background: var(--sa-hover);
+}
+
+.sa-pop-alert {
+  display: flex;
+  gap: var(--sa-space-2);
+  align-items: flex-start;
+  padding: var(--sa-space-2) 10px;
+  margin-bottom: 10px;
+  border-radius: var(--sa-radius-sm);
+  background: rgba(245, 185, 61, 0.12);
+  border: 1px solid rgba(245, 185, 61, 0.35);
+  color: var(--sa-warn-text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.sa-pop-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sa-space-2);
+  margin-bottom: var(--sa-space-3);
+}
+
+.sa-pop-kv {
+  background: var(--sa-surface-2);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-sm);
+  padding: var(--sa-space-2) 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sa-pop-kv span {
+  font-size: 11px;
+  color: var(--sa-muted);
+}
+
+.sa-pop-kv code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-1);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.sa-pop-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Generative Super-Anything Cards */
+.sa-card {
+  background: linear-gradient(180deg, rgba(19, 27, 36, 0.94), rgba(11, 15, 20, 0.96));
+  color: var(--sa-text);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-lg);
+  padding: var(--sa-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-3);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+[data-mode="light"] .sa-card {
+  background: linear-gradient(180deg, #ffffff, #f7f9fb);
+  box-shadow: 0 10px 30px rgba(15, 23, 32, 0.08);
+}
+
+.sa-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sa-space-3);
+}
+
+.sa-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sa-icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--sa-signal-dim);
+  border: 1px solid rgba(61, 245, 163, 0.3);
+  color: var(--sa-accent);
+  flex-shrink: 0;
+}
+
+.sa-icon-armed {
+  background: rgba(245, 185, 61, 0.14);
+  border-color: rgba(245, 185, 61, 0.4);
+  color: var(--sa-warn);
+}
+
+.sa-card-title {
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+
+.sa-card-sub {
+  font-size: 12px;
+  color: var(--sa-muted);
+}
+
+.sa-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.sa-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-1);
+  padding: 2px 8px;
+  border-radius: var(--sa-radius-pill);
+  font-size: 11px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.sa-pill-signal {
+  background: var(--sa-signal-dim);
+  color: var(--sa-accent);
+  border-color: var(--sa-accent-line);
+}
+
+.sa-pill-ok {
+  background: rgba(61, 245, 163, 0.12);
+  color: var(--sa-accent);
+  border-color: rgba(61, 245, 163, 0.28);
+}
+
+.sa-pill-warn {
+  background: rgba(245, 185, 61, 0.14);
+  color: var(--sa-warn);
+  border-color: rgba(245, 185, 61, 0.35);
+}
+
+[data-mode="light"] .sa-pill-warn {
+  color: var(--sa-warn-text);
+  background: rgba(154, 100, 0, 0.1);
+  border-color: rgba(154, 100, 0, 0.32);
+}
+
+.sa-pill-danger {
+  background: rgba(245, 92, 92, 0.14);
+  color: var(--sa-danger);
+  border-color: rgba(245, 92, 92, 0.35);
+}
+
+.sa-pill-muted {
+  background: var(--sa-chip);
+  color: var(--sa-muted);
+  border-color: var(--sa-line);
+}
+
+.sa-card-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--sa-text-soft);
+}
+
+.sa-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-3);
+  font-size: 12px;
+  color: var(--sa-muted);
+}
+
+.sa-mono-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.sa-mono-label code {
+  color: var(--sa-text);
+}
+
+.sa-triggers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sa-trigger-chip {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--sa-radius-xs);
+  background: var(--sa-chip);
+  border: 1px solid var(--sa-line);
+  color: var(--sa-muted);
+}
+
+.sa-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sa-space-2);
+}
+
+.sa-stat-box {
+  background: var(--sa-surface-2);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-md);
+  padding: 10px;
+  text-align: center;
+}
+
+.sa-stat-box b {
+  display: block;
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--sa-accent);
+}
+
+.sa-stat-box span {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--sa-muted);
+}
+
+.sa-code-block-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sa-code-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 12px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  color: var(--sa-accent);
+  cursor: pointer;
+}
+
+.sa-code-pre {
+  background: #070a0e;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-md);
+  padding: 10px var(--sa-space-3);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cfe0ee;
+  overflow-x: auto;
+  max-height: 260px;
+}
+
+.sa-inline-note {
+  font-size: 12px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  color: var(--sa-accent);
+}
+
+.sa-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-2);
+}
+
+.sa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px var(--sa-space-3);
+  border-radius: var(--sa-radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.sa-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sa-btn-primary {
+  background: var(--sa-signal);
+  color: #06120c;
+}
+
+/* In light mode the accent fill is darker, so switch its label to light text. */
+[data-mode="light"] .sa-btn-primary {
+  color: #f2fff8;
+}
+
+.sa-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 0 20px rgba(61, 245, 163, 0.3);
+}
+
+.sa-btn-ghost {
+  background: var(--sa-chip);
+  color: var(--sa-text);
+  border-color: var(--sa-line);
+}
+
+.sa-btn-ghost:hover:not(:disabled) {
+  border-color: rgba(61, 245, 163, 0.45);
+}
+
+[data-mode="light"] .sa-btn-ghost:hover:not(:disabled) {
+  border-color: rgba(6, 122, 71, 0.45);
+}
+
+.sa-text-signal {
+  color: var(--sa-accent);
+}
+
+.sa-text-warn {
+  color: var(--sa-warn);
+}
+
+/* ══ Shell ══ */
+
+/* Immersive shell & ambient backdrop */
+.sa-shell {
+  position: relative;
+  min-height: 100vh;
+  height: 100%;
+  overflow-x: hidden;
+}
+
+/* Command Deck landing: the page backdrop is a blue one shade darker than
+   the boxes that sit on it (cards run #131b24 at their top stop). */
+.sa-shell--deck {
+  background: linear-gradient(180deg, #0c1524 0%, #070f1c 100%);
+}
+
+[data-mode="light"] .sa-shell--deck {
+  background: linear-gradient(180deg, #e7edf4 0%, #d9e3ee 100%);
+}
+
+.sa-ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(960px 520px at 14% -8%, rgba(61, 245, 163, 0.14), transparent 60%),
+    radial-gradient(840px 480px at 90% 10%, rgba(61, 245, 163, 0.08), transparent 60%);
+}
+
+[data-mode="light"] .sa-ambient-bg {
+  background:
+    radial-gradient(960px 520px at 14% -8%, rgba(6, 122, 71, 0.08), transparent 60%),
+    radial-gradient(840px 480px at 90% 10%, rgba(6, 122, 71, 0.05), transparent 60%);
+}
+
+.sa-ambient-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.25;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(900px 640px at 50% 0%, #000 20%, transparent 78%);
+}
+
+[data-mode="light"] .sa-ambient-grid {
+  background-image:
+    linear-gradient(rgba(15, 23, 32, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 32, 0.05) 1px, transparent 1px);
+}
+
+/* The chat column's centre axis: the content column starts after the
+   sidebar and, while the right sidebar is open, ends before the padding it
+   reserves (.sa-has-right .openui-agent-container), so the column centre
+   sits offset from the viewport centre by the amounts below. The fixed top
+   switcher consumes the same offset, so both top rows share one axis in
+   every sidebar state. The collapsed state is the stylesheet's existing
+   signal: the sidebar toggle reads "Expand sidebar". */
+.sa-shell {
+  --sa-main-axis-offset: calc(var(--sa-sidebar-width) / 2);
+  /* Single source of truth for the right dock's width. BOTH the dock's own
+     width (.sa-right) and the chat container's reserved space
+     (.sa-has-right .openui-agent-container padding-right) read this var, so
+     dragging the dock's divider resizes the chat with it \u2014 the same
+     one-variable pattern the left rail uses (--openui-agent-sidebar-width
+     inside the library's flex container). RightSidebar.tsx republishes the
+     var live while dragging; this line is the resting default: the sidebar
+     width itself, so the two sides are equal by construction. */
+  --sa-right-width: var(--sa-sidebar-width);
+}
+
+.sa-shell:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+  --sa-main-axis-offset: calc(var(--sa-sidebar-width-collapsed) / 2);
+}
+
+.sa-shell.sa-has-right {
+  --sa-main-axis-offset: calc((var(--sa-sidebar-width) - var(--sa-right-width)) / 2);
+}
+
+.sa-shell.sa-has-right:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+  --sa-main-axis-offset: calc((var(--sa-sidebar-width-collapsed) - var(--sa-right-width)) / 2);
+}
+
+
+
+/* Command deck */
+.sa-deck {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sa-deck-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sa-space-4);
+  padding: 30px 0 var(--sa-space-2);
+}
+
+.sa-deck-logo {
+  flex-shrink: 0;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+}
+
+.sa-eyebrow {
+  font: 600 11px/1 var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.18em;
+  color: var(--sa-accent);
+  margin-bottom: 10px;
+}
+
+.sa-deck-title {
+  font-size: clamp(32px, 4.2vw, 52px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+
+.sa-deck-sub {
+  margin-top: 10px;
+  max-width: 600px;
+  color: var(--sa-muted);
+  font-size: 15px;
+}
+
+.sa-open-chat-btn {
+  min-width: 184px;
+  justify-content: center;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+
+.sa-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 88px));
+  gap: 8px;
+  justify-content: center;
+}
+
+/* Hero stat boxes sit directly under the title: thinner and smaller than
+   the standard stat box. */
+.sa-hero-stats .sa-stat-box {
+  padding: 5px 6px;
+}
+
+.sa-hero-stats .sa-stat-box b {
+  font-size: 15px;
+}
+
+.sa-hero-stats .sa-stat-box span {
+  font-size: 10px;
+  margin-top: 1px;
+}
+
+.sa-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 18px;
+  /* The content boxes sit ~2–3 inches below the header block. */
+  margin-top: clamp(150px, 24vh, 250px);
+}
+
+/* Tool detail panel (Command Deck catalog entry tools) */
+.sa-tool-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(4, 8, 13, 0.68);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 6vh 16px 32px;
+  overflow-y: auto;
+}
+
+.sa-tool-panel {
+  width: 100%;
+  max-width: 660px;
+  gap: var(--sa-space-4);
+}
+
+.sa-tool-params {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sa-tool-param {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.sa-glass {
+  backdrop-filter: blur(16px);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.sa-glass:hover {
+  border-color: rgba(61, 245, 163, 0.34);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.4), 0 0 28px rgba(61, 245, 163, 0.08);
+}
+
+[data-mode="light"] .sa-glass:hover {
+  box-shadow: 0 18px 46px rgba(15, 23, 32, 0.12), 0 0 28px rgba(6, 122, 71, 0.06);
+}
+
+.sa-goal-form,
+.sa-search-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-2);
+}
+
+.sa-search-form {
+  flex-direction: row;
+  align-items: center;
+}
+
+.sa-input-row {
+  display: flex;
+  gap: var(--sa-space-2);
+}
+
+.sa-input,
+.sa-code-editor {
+  width: 100%;
+  background: rgba(7, 10, 14, 0.85);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-sm);
+  padding: 9px var(--sa-space-3);
+  font-size: 13px;
+  color: var(--sa-text);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+[data-mode="light"] .sa-input,
+[data-mode="light"] .sa-code-editor {
+  background: #ffffff;
+  border-color: var(--sa-line);
+}
+
+.sa-code-editor {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.sa-input:focus,
+.sa-code-editor:focus {
+  border-color: rgba(61, 245, 163, 0.55);
+  box-shadow: 0 0 0 3px rgba(61, 245, 163, 0.12);
+}
+
+.sa-matches-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+
+.sa-match-chip {
+  background: rgba(61, 245, 163, 0.05);
+  border: 1px solid rgba(61, 245, 163, 0.22);
+  border-radius: var(--sa-radius-md);
+  padding: 10px var(--sa-space-3);
+  font-size: 12px;
+}
+
+.sa-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: var(--sa-space-3);
+}
+
+.sa-app-tile {
+  background: rgba(14, 20, 27, 0.86);
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-mode="light"] .sa-app-tile {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.sa-app-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(61, 245, 163, 0.38);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+[data-mode="light"] .sa-app-tile:hover {
+  box-shadow: 0 12px 32px rgba(15, 23, 32, 0.12);
+}
+
+/* ══ Sidebar ══ */
+
+/* Rail rhythm: one 8px grid from brand header to footer. The collapsed rail
+   keeps its 32px hit targets and centring, so this only touches the expanded
+   layout. Overrides are scoped under .sa-shell because the library stylesheet
+   is imported by page.tsx after globals.css and wins equal-specificity ties. */
+.sa-shell .openui-agent-sidebar-container:not(:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"])) {
+  padding: var(--sa-space-3);
+  gap: var(--sa-space-3);
+}
+
+.sa-shell .openui-agent-sidebar-actions {
+  gap: var(--sa-space-3);
+}
+
+/* Wordmark in the sidebar header: keep the mark only in the library logo slot. */
+.openui-agent-sidebar-header__top-row .sa-wordmark-img {
+  display: none;
+}
+
+.sa-shell .openui-agent-sidebar-header__top-row {
+  gap: var(--sa-space-2);
+  align-items: center;
+  min-width: 0;
+  min-height: 36px;
+}
+
+.sa-shell .openui-agent-sidebar-header__toggle-button {
+  flex-shrink: 0;
+  margin-left: auto;
+  margin-right: -4px;
+  color: var(--sa-muted);
+}
+
+.sa-shell .openui-agent-sidebar-header__toggle-button:hover {
+  color: var(--sa-text);
+}
+
+.openui-agent-sidebar-header__top-row .sa-wordmark {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.openui-agent-sidebar-header__top-row .sa-wordmark-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Expanded: library logo is 0x0, so show our mark inline before the text */
+.openui-agent-sidebar-container:not(:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"])) .openui-agent-sidebar-header__top-row .sa-wordmark-img {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Collapsed rail: only the library logo (toggle revealed on hover) */
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .sa-wordmark {
+  display: none;
+}
+
+/* Rail: no inner scrollbars, centred column */
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+  overflow: hidden;
+}
+
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .openui-agent-sidebar-footer {
+  align-items: center;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 0;
+  border-top-color: transparent;
+  gap: var(--sa-space-2);
+  overflow: hidden;
+}
+
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .openui-agent-sidebar-content {
+  overflow: hidden;
+}
+
+/* Collapsed rail: keep thread rows inside the 32px rail. The label is clipped
+   (not display:none) so the button keeps its accessible name. */
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .openui-agent-thread-list,
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .openui-agent-thread-list-content,
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .openui-agent-thread-button {
+  width: 32px;
+  max-width: 32px;
+  overflow: hidden;
+}
+
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .openui-agent-thread-button-title {
+  width: 32px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .openui-agent-thread-button-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .openui-agent-thread-button-dropdown-trigger {
+  display: none;
+}
+
+/* Footer: Harness button = icon + label row; theme toggle pinned at the bottom */
+.sa-shell .openui-agent-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-2);
+  min-width: 0;
+  margin-top: 0;
+  padding-top: var(--sa-space-3);
+  border-top: 1px solid var(--sa-line);
+}
+
+/* Expanded rail: Harness button and theme toggle share one 32px row. */
+.openui-agent-sidebar-container:not(:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"])) .openui-agent-sidebar-footer {
+  flex-direction: row;
+  align-items: center;
+}
+
+.openui-agent-sidebar-container:not(:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"])) .sa-harness-menu {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.sa-harness-menu {
+  min-width: 0;
+  width: 100%;
+}
+
+.sa-harness-menu > .sa-harness-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--sa-space-2);
+  border-radius: var(--sa-radius-sm);
+  background: transparent;
+  color: var(--sa-muted, inherit);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sa-harness-btn:hover,
+.sa-harness-btn[aria-expanded="true"] {
+  background: var(--sa-hover);
+  color: var(--sa-text);
+}
+
+.sa-harness-btn[aria-expanded="true"] {
+  border-color: var(--sa-line);
+}
+
+.sa-harness-btn > svg {
+  flex-shrink: 0;
+}
+
+.sa-harness-chev {
+  flex-shrink: 0;
+  opacity: 0.6;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.sa-harness-btn:hover .sa-harness-chev,
+.sa-harness-btn[aria-expanded="true"] .sa-harness-chev {
+  opacity: 1;
+}
+
+.sa-harness-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .sa-harness-menu {
+  width: 32px !important;
+}
+
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .sa-harness-btn {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .sa-harness-label,
+.openui-agent-sidebar-container:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) .sa-harness-chev {
+  display: none;
+}
+
+/* Thread list scrolls inside its own region only */
+.sa-shell .openui-agent-sidebar-content {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-2);
+}
+
+.sa-shell .openui-agent-thread-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sa-line) transparent;
+  padding-right: 2px;
+}
+
+.sa-shell .openui-agent-thread-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sa-shell .openui-agent-thread-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sa-shell .openui-agent-thread-list::-webkit-scrollbar-thumb {
+  background: var(--sa-line);
+  border-radius: var(--sa-radius-pill);
+}
+
+.sa-shell .openui-agent-thread-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(138, 154, 168, 0.45);
+}
+
+[data-mode="light"] .sa-shell .openui-agent-thread-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(90, 106, 119, 0.45);
+}
+
+/* Thread rows: 30px targets, one 12.5px label scale, ellipsis + hover title. */
+.sa-shell .openui-agent-thread-list-content {
+  gap: 2px;
+}
+
+.sa-shell .openui-agent-thread-list-group {
+  padding: 2px var(--sa-space-2) 4px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sa-muted);
+}
+
+.sa-shell .openui-agent-thread-button {
+  width: 100%;
+  margin: 0;
+  border-radius: var(--sa-radius-sm);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.sa-shell .openui-agent-thread-button:hover,
+.sa-shell .openui-agent-thread-button:focus-within {
+  background: var(--sa-hover);
+}
+
+.sa-shell .openui-agent-thread-button--selected,
+.sa-shell .openui-agent-thread-button--selected:hover,
+.sa-shell .openui-agent-thread-button--selected.openui-agent-thread-button--actions-open {
+  background: var(--sa-signal-dim);
+}
+
+.sa-shell .openui-agent-thread-button-title {
+  height: 30px;
+  padding: 0 var(--sa-space-2);
+  gap: var(--sa-space-2);
+  font-size: 12.5px;
+  color: var(--sa-text-soft);
+}
+
+.sa-shell .openui-agent-thread-button:hover .openui-agent-thread-button-title,
+.sa-shell .openui-agent-thread-button:focus-within .openui-agent-thread-button-title {
+  color: var(--sa-text);
+}
+
+.sa-shell .openui-agent-thread-button--selected .openui-agent-thread-button-title {
+  color: var(--sa-accent);
+}
+
+.sa-shell .openui-agent-thread-button--selected:hover .openui-agent-thread-button-title,
+.sa-shell .openui-agent-thread-button--selected:focus-within .openui-agent-thread-button-title {
+  color: var(--sa-accent);
+}
+
+.sa-shell .openui-agent-thread-button-icon {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.sa-shell .openui-agent-thread-button--selected .openui-agent-thread-button-icon {
+  opacity: 1;
+}
+
+.sa-shell .openui-agent-thread-button-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sa-shell .openui-agent-thread-button-title:focus-visible {
+  outline: 2px solid var(--sa-accent);
+  outline-offset: -2px;
+  border-radius: var(--sa-radius-sm);
+}
+
+.sa-shell .openui-agent-thread-button-dropdown-trigger {
+  right: var(--sa-space-1);
+  border-radius: var(--sa-radius-xs);
+  color: var(--sa-muted);
+}
+
+.sa-shell .openui-agent-thread-button-dropdown-trigger:hover {
+  color: var(--sa-text);
+}
+
+/* Primary rail action: New Chat reads as the one filled row in the rail. */
+.sa-shell .openui-agent-sidebar-primary-actions {
+  gap: var(--sa-space-1);
+}
+
+.sa-shell .openui-agent-sidebar-container .openui-agent-new-chat-button:not(.openui-agent-new-chat-button--collapsed) {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0 var(--sa-space-2);
+  gap: var(--sa-space-2);
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-line);
+  background: var(--sa-chip);
+  color: var(--sa-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sa-shell .openui-agent-sidebar-container .openui-agent-new-chat-button:not(.openui-agent-new-chat-button--collapsed):hover {
+  background: var(--sa-hover);
+  border-color: var(--sa-accent-line);
+}
+
+.sa-shell .openui-agent-sidebar-container .openui-agent-new-chat-button:not(.openui-agent-new-chat-button--collapsed).openui-agent-new-chat-button--selected,
+.sa-shell .openui-agent-sidebar-container .openui-agent-new-chat-button:not(.openui-agent-new-chat-button--collapsed).openui-agent-new-chat-button--selected:hover {
+  background: var(--sa-signal-dim);
+  border-color: var(--sa-accent-line);
+  color: var(--sa-accent);
+}
+
+.sa-shell .openui-agent-sidebar-container .openui-agent-new-chat-button:not(.openui-agent-new-chat-button--collapsed) .openui-agent-new-chat-button__icon {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.sa-shell .openui-agent-new-chat-button:focus-visible,
+.sa-shell .openui-agent-history-button:focus-visible,
+.sa-shell .openui-agent-theme-toggle:focus-visible {
+  outline: 2px solid var(--sa-accent);
+  outline-offset: 2px;
+}
+
+/* Footer controls: theme toggle shares the rail's 32px row height. */
+.sa-shell .openui-agent-theme-toggle {
+  margin-left: 0;
+  border-radius: var(--sa-radius-sm);
+  color: var(--sa-muted);
+}
+
+.sa-shell .openui-agent-theme-toggle:hover {
+  background: var(--sa-hover);
+  color: var(--sa-text);
+}
+
+/* ══ Harness menu popover ══ */
+.sa-harness-pop {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(280px, calc(100vw - 24px));
+  padding: var(--sa-space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sa-line) transparent;
+  background: var(--sa-panel-bg);
+  backdrop-filter: blur(14px);
+  color: var(--sa-text);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-md);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+}
+
+.sa-harness-pop::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sa-harness-pop::-webkit-scrollbar-thumb {
+  background: var(--sa-line);
+  border-radius: var(--sa-radius-pill);
+}
+
+.sa-harness-pop[data-mode="light"] {
+  box-shadow: 0 18px 44px rgba(15, 23, 32, 0.16);
+}
+
+.sa-harness-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0;
+}
+
+.sa-harness-group + .sa-harness-group {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--sa-line);
+}
+
+.sa-harness-group-title {
+  padding: 4px var(--sa-space-2) 2px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sa-muted);
+}
+
+.sa-harness-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  width: 100%;
+  height: 30px;
+  padding: 0 var(--sa-space-2);
+  border-radius: var(--sa-radius-xs);
+  background: transparent;
+  color: var(--sa-text-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sa-harness-item > svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.sa-harness-item:hover,
+.sa-harness-item:focus-visible {
+  background: var(--sa-hover);
+  color: var(--sa-text);
+  outline: none;
+}
+
+.sa-harness-item:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--sa-accent-line);
+}
+
+.sa-harness-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ══ Chat ══ */
+
+/* Chat header: title row first, then one contained toolbar bar. The header
+   is a normal flex child instead of an overlay, so the message list always
+   starts below it; the view switcher lives at the bottom of the screen
+   now, so the header needs no top clearance. */
+.openui-agent-thread-header {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 3;
+  display: flex !important;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--sa-space-2);
+  padding: 14px max(var(--sa-chat-gutter), calc((100% - var(--sa-chat-column)) / 2 + var(--sa-chat-gutter))) var(--sa-space-2) !important;
+}
+
+.openui-agent-thread-header__start:empty {
+  display: none;
+}
+
+/* The title row keeps its height even when empty (29px = title line +
+   padding + hairline), so selecting a thread never grows the header and
+   shoves the chat down. */
+.openui-agent-thread-header__center:empty {
+  display: flex;
+  min-height: 29px;
+}
+
+.openui-agent-thread-header__center {
+  order: 1;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 0;
+}
+
+.openui-agent-thread-header__center:not(:empty) {
+  padding-bottom: var(--sa-space-2);
+  border-bottom: 1px solid var(--sa-line);
+}
+
+.openui-agent-thread-header__title {
+  max-width: 100%;
+  gap: var(--sa-space-2);
+  color: var(--sa-text);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 20px;
+}
+
+.openui-agent-thread-header__title::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--sa-signal);
+  box-shadow: 0 0 8px var(--sa-signal-dim);
+}
+
+/* One contained bar: the toolbar chips sit on a single bordered surface
+   inside the chat column instead of two loose rows floating on the chat. */
+.openui-agent-thread-header__end {
+  order: 2;
+  flex: 0 0 auto;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start !important;
+  align-items: center;
+  gap: var(--sa-space-1) var(--sa-space-2);
+  min-height: 0;
+  max-width: 100%;
+  background: var(--sa-chip);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-card);
+  padding: 6px 8px;
+}
+
+.openui-agent-thread-header__end > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* The header is in flow now, so the scroll area needs no floating offset. */
+.sa-shell .openui-agent-thread-chat-panel {
+  --openui-agent-floating-top: 0px !important;
+}
+
+/* Keep the message column on the same centre axis as the composer and the
+   header; the scroll area still scrolls by wheel, keys and touch. */
+.sa-shell .openui-agent-thread-scroll-area {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+
+.sa-shell .openui-agent-thread-scroll-area::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* One rhythm between turns, one bubble radius. */
+.sa-shell .openui-agent-thread-messages {
+  gap: var(--sa-space-5);
+}
+
+.sa-shell[data-mode="dark"] .openui-shell-thread-message-user__content {
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-card);
+}
+
+/* Header keeps its own hairline surface instead of letting messages run under it. */
+.sa-shell .openui-agent-thread-header {
+  /* Fully opaque: a semi-transparent header let scrolled messages show through. */
+  background: var(--sa-ink) !important;
+  backdrop-filter: none;
+  z-index: 6;
+}
+
+/* Toolbar controls share one 32px hit target. */
+.sa-shell .openui-agent-thread-header__end button {
+  min-height: 32px;
+}
+
+/* Status and token widgets, moved from the thread header to a row under the
+   composer controls. Their pop-ups open upward: the row sits at the bottom. */
+.sa-composer-status {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sa-space-1) var(--sa-space-2);
+  margin-top: 6px;
+  min-height: 0;
+}
+
+.sa-composer-status > * {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 900px) {
+  .sa-composer-status {
+    flex-wrap: wrap;
+  }
+}
+
+.sa-composer-status .sa-status-popover {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: auto;
+}
+
+.sa-composer-status .sa-tokenlab {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+/* Welcome screen: subtitle under the headline, starter cards read as cards. */
+.sa-shell .openui-agent-welcome-screen__description {
+  max-width: 560px;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.sa-shell .openui-agent-conversation-starter-item-card {
+  background: var(--sa-chip);
+  border: 1px solid var(--sa-line);
+}
+
+.sa-shell .openui-agent-conversation-starter-item-card:hover {
+  background: var(--sa-hover);
+  border-color: var(--sa-accent-line);
+}
+
+.sa-shell .openui-agent-welcome-screen__desktop-starters .openui-agent-conversation-starter--card {
+  padding-inline: 0;
+}
+
+/* New-chat logo: a real centerpiece, ~2x the library's 64px cap. */
+.sa-shell .openui-agent-welcome-screen__image {
+  width: 136px;
+  height: 136px;
+  border-radius: 28px;
+}
+
+/* Quick links: wrap into a tidy grid so every starter card is fully
+   visible inside the chat column, and let card labels render complete
+   instead of the library's 2-line clamp. */
+.sa-shell .openui-agent-conversation-starter--card {
+  flex-wrap: wrap;
+}
+
+.sa-shell .openui-agent-conversation-starter-item-card {
+  flex: 1 1 200px;
+}
+
+.sa-shell .openui-agent-conversation-starter-item-card__text {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+/* Error card: one danger surface, title and body on the shared type scale. */
+.sa-shell .openui-agent-thread-error {
+  padding-inline: 0;
+}
+
+.sa-shell .openui-agent-thread-error .openui-callout {
+  background: color-mix(in srgb, var(--sa-danger) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sa-danger) 35%, transparent);
+  border-radius: var(--sa-radius-card);
+}
+
+.sa-shell .openui-agent-thread-error .openui-callout-title {
+  color: var(--sa-danger);
+  font-size: 14px;
+}
+
+.sa-shell .openui-agent-thread-error .openui-callout-description {
+  color: var(--sa-text-soft);
+  font-size: 13px;
+}
+
+/* Empty composer: the send button reads as unavailable until text is typed. */
+.sa-shell .openui-agent-thread-composer__input-wrapper:has(.openui-agent-thread-composer__input:placeholder-shown) .openui-agent-thread-composer__submit-button.openui-icon-button {
+  background: var(--sa-chip);
+  color: var(--sa-muted);
+  box-shadow: inset 0 0 0 1px var(--sa-line);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Header model switcher (preset list inside the status popover) */
+.sa-muted-sep {
+  color: var(--sa-muted);
+  opacity: 0.6;
+}
+
+.sa-preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.sa-preset-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sa-muted);
+  margin-bottom: 2px;
+}
+
+.sa-preset-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface-2);
+  border: 1px solid var(--sa-line);
+  color: var(--sa-text);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.sa-preset-item:hover {
+  border-color: rgba(61, 245, 163, 0.4);
+}
+
+.sa-preset-item.is-active {
+  border-color: rgba(61, 245, 163, 0.65);
+  background: rgba(61, 245, 163, 0.08);
+}
+
+[data-mode="light"] .sa-preset-item:hover {
+  border-color: rgba(6, 122, 71, 0.4);
+}
+
+[data-mode="light"] .sa-preset-item.is-active {
+  border-color: rgba(6, 122, 71, 0.55);
+  background: rgba(6, 122, 71, 0.08);
+}
+
+.sa-preset-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sa-preset-sub {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--sa-muted);
+}
+
+/* ══ Composer ══ */
+
+/* One shell for both composers (welcome + thread), so radius, border and
+   focus ring match wherever the input appears. */
+.sa-shell .openui-agent-thread-composer {
+  padding: 0 var(--sa-space-4);
+  margin-bottom: var(--sa-space-3);
+}
+
+.sa-shell .openui-agent-thread-composer__input-wrapper,
+.sa-shell .openui-agent-desktop-welcome-composer {
+  background: var(--sa-panel-2);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-composer);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.sa-shell[data-mode="light"] .openui-agent-thread-composer__input-wrapper,
+.sa-shell[data-mode="light"] .openui-agent-desktop-welcome-composer {
+  background: var(--sa-panel);
+  box-shadow: 0 10px 30px rgba(15, 23, 32, 0.08);
+}
+
+.sa-shell .openui-agent-thread-composer__input-wrapper:focus-within,
+.sa-shell .openui-agent-desktop-welcome-composer:focus-within {
+  border-color: var(--sa-accent-line);
+  box-shadow: 0 0 0 3px var(--sa-signal-dim), 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.sa-shell[data-mode="light"] .openui-agent-thread-composer__input-wrapper:focus-within,
+.sa-shell[data-mode="light"] .openui-agent-desktop-welcome-composer:focus-within {
+  box-shadow: 0 0 0 3px var(--sa-signal-dim), 0 10px 30px rgba(15, 23, 32, 0.08);
+}
+
+.sa-shell .openui-agent-thread-composer__input-wrapper {
+  padding: 9px 9px 9px var(--sa-space-4);
+}
+
+.sa-shell .openui-agent-thread-composer__input,
+.sa-shell .openui-agent-desktop-welcome-composer__input {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sa-text);
+  caret-color: var(--sa-signal);
+}
+
+.sa-shell .openui-agent-thread-composer__input::placeholder,
+.sa-shell .openui-agent-desktop-welcome-composer__input::placeholder {
+  color: var(--sa-muted);
+  opacity: 1;
+}
+
+.sa-shell .openui-agent-thread-composer__action-bar,
+.sa-shell .openui-agent-desktop-welcome-composer__action-bar {
+  align-items: flex-end;
+  padding-bottom: 1px;
+}
+
+/* Send button: brand accent when armed, quiet chip when disabled. */
+.sa-shell .openui-agent-thread-composer .openui-agent-thread-composer__submit-button.openui-icon-button,
+.sa-shell .openui-agent-desktop-welcome-composer .openui-agent-desktop-welcome-composer__submit-button.openui-icon-button {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-signal);
+  color: #06120c;
+  box-shadow: 0 0 0 1px rgba(61, 245, 163, 0.35);
+  transition: background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.sa-shell .openui-agent-thread-composer__submit-button:focus-visible,
+.sa-shell .openui-agent-desktop-welcome-composer__submit-button:focus-visible {
+  outline: 2px solid var(--sa-accent);
+  outline-offset: 2px;
+}
+
+.sa-shell .openui-agent-thread-composer .openui-agent-thread-composer__submit-button.openui-icon-button:not(:disabled):hover,
+.sa-shell .openui-agent-thread-composer .openui-agent-thread-composer__submit-button.openui-icon-button:not(:disabled):active,
+.sa-shell .openui-agent-desktop-welcome-composer .openui-agent-desktop-welcome-composer__submit-button.openui-icon-button:not(:disabled):hover,
+.sa-shell .openui-agent-desktop-welcome-composer .openui-agent-desktop-welcome-composer__submit-button.openui-icon-button:not(:disabled):active {
+  background: var(--sa-signal);
+  opacity: 0.9;
+  box-shadow: 0 0 16px rgba(61, 245, 163, 0.35);
+}
+
+.sa-shell[data-mode="light"] .openui-agent-thread-composer .openui-agent-thread-composer__submit-button.openui-icon-button,
+.sa-shell[data-mode="light"] .openui-agent-desktop-welcome-composer .openui-agent-desktop-welcome-composer__submit-button.openui-icon-button {
+  color: #f2fff8;
+  box-shadow: 0 0 0 1px rgba(6, 122, 71, 0.35);
+}
+
+.sa-shell .openui-agent-thread-composer .openui-agent-thread-composer__submit-button.openui-icon-button:disabled,
+.sa-shell .openui-agent-desktop-welcome-composer .openui-agent-desktop-welcome-composer__submit-button.openui-icon-button:disabled {
+  background: var(--sa-chip);
+  color: var(--sa-muted);
+  box-shadow: inset 0 0 0 1px var(--sa-line);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Keep the floating composer clear of the bottom edge / iOS home bar. */
+.sa-shell .openui-agent-composer-slot {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ══ Harness panels ══ */
+.sa-hpanel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--sa-panel-bg);
+  backdrop-filter: blur(12px);
+  /* The view switcher sits at the bottom now: no top clearance needed. */
+  padding-top: 0;
+}
+
+.sa-hpanel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--sa-line);
+}
+
+.sa-hpanel-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Panel titles keep one 48px row whether or not a subtitle is present. */
+.sa-hpanel .sa-panel-header {
+  height: 48px;
+  min-height: 0 !important;
+  padding-block: 0 !important;
+}
+
+.sa-hpanel-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: var(--sa-space-4) 20px;
+}
+
+.sa-hpanel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-3);
+  max-width: 960px;
+}
+
+.sa-hrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--sa-space-2) 10px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-sm);
+}
+
+.sa-hrow > .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.sa-hmuted {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.sa-hpanel input,
+.sa-hpanel select,
+.sa-hpanel textarea {
+  background: var(--sa-chip);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-sm);
+  padding: 6px var(--sa-space-2);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  height: 30px;
+}
+
+.sa-hpanel input:focus-visible,
+.sa-hpanel select:focus-visible,
+.sa-hpanel textarea:focus-visible {
+  border-color: var(--sa-focus-ring);
+  box-shadow: 0 0 0 2px var(--sa-signal-dim);
+  outline: none;
+}
+
+/* ══ Right sidebar ══ */
+.sa-right {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--sa-right-width);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  background: var(--sa-panel-bg);
+  border-left: 1px solid var(--sa-line);
+  /* The view switcher sits at the bottom now: no top clearance needed. */
+  padding-top: 0;
+  backdrop-filter: blur(12px);
+}
+
+.sa-right-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px var(--sa-space-2);
+  border: 0;
+  border-radius: var(--sa-radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.sa-right-tab:hover,
+.sa-right-tab.is-active {
+  opacity: 1;
+  background: var(--sa-hover);
+}
+
+.sa-right-tab.is-active {
+  background: var(--sa-signal-dim);
+  color: var(--sa-accent);
+  box-shadow: inset 0 0 0 1px var(--sa-accent-line);
+}
+
+.sa-right-close {
+  margin-left: auto;
+}
+
+.sa-right-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sa-space-4);
+}
+
+.sa-has-right .openui-agent-container {
+  padding-right: var(--sa-right-width);
+}
+
+/* ══ Motion & accessibility ══ */
+.sa-btn:focus-visible,
+.sa-header-pill:focus-visible,
+.sa-code-toggle:focus-visible,
+.sa-icon-close:focus-visible,
+.sa-preset-item:focus-visible,
+.sa-harness-btn:focus-visible,
+.sa-right-tab:focus-visible {
+  outline: 2px solid var(--sa-accent);
+  outline-offset: 2px;
+}
+
+.sa-input:focus-visible,
+.sa-code-editor:focus-visible {
+  border-color: var(--sa-accent);
+  box-shadow: 0 0 0 3px var(--sa-signal-dim);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sa-app-tile:hover,
+  .sa-glass:hover,
+  .sa-btn:hover {
+    transform: none;
+  }
+}
+
+/* ══ Responsive ══ */
+@media (max-width: 1100px) {
+  /* keep the chat header pill clear of the centered switcher */
+  .sa-header-pill > span:nth-child(3),
+  .sa-header-pill > span:nth-child(4) {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .sa-right {
+    width: 100vw;
+  }
+
+  .sa-has-right .openui-agent-container {
+    padding-right: 0;
+  }
+
+  /* The right sidebar reserves no container padding at this width, so it
+     contributes nothing to the centre-axis offset; the sidebar's half
+     remains. Same selectors as the desktop offset rules, later in the
+     file, so these win inside this breakpoint. */
+  .sa-shell.sa-has-right {
+    --sa-main-axis-offset: calc(var(--sa-sidebar-width) / 2);
+  }
+
+  .sa-shell.sa-has-right:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+    --sa-main-axis-offset: calc(var(--sa-sidebar-width-collapsed) / 2);
+  }
+}
+
+@media (max-width: 760px) {
+  /* Mobile: the sidebar is an overlay, not a layout column, so the chat
+     column's centre axis is the viewport centre again. Same selectors as
+     the desktop offset rules, later in the file, so these win here. */
+  .sa-shell,
+  .sa-shell.sa-has-right,
+  .sa-shell:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]),
+  .sa-shell.sa-has-right:has(.openui-agent-sidebar-header__toggle-button[aria-label="Expand sidebar"]) {
+    --sa-main-axis-offset: 0px;
+  }
+
+  /* Mobile: the switcher stays at the bottom (the top of the chat stays
+     clean on every screen size); it just gets tighter. */
+
+
+  .openui-agent-thread-header {
+    padding-top: 14px !important;
+  }
+
+  .sa-hpanel,
+  .sa-right {
+    padding-top: 0;
+  }
+
+  .sa-hpanel {
+    left: 0 !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .sa-hero-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .sa-input-row,
+  .sa-search-form {
+    flex-wrap: wrap;
+  }
+}
+
+/* Live token counter (components/harness/LiveTokenCounter): pulsing dot
+   shown beside the serving model while a response streams. */
+.sa-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sa-signal);
+  flex: none;
+  animation: sa-live-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes sa-live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+/* Token Lab panel (Agent N): anchored under the header toggle chip. */
+.sa-tokenlab-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.sa-tokenlab {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 90;
+  width: min(620px, 94vw);
+  max-height: min(72vh, 720px);
+  overflow-y: auto;
+  padding: 14px 16px;
+  background: var(--sa-panel-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--sa-text, var(--sa-ink));
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-md);
+  box-shadow: 0 18px 48px #00000080;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.sa-tokenlab-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.sa-tokenlab-sub,
+.sa-tokenlab-note {
+  color: var(--sa-muted);
+  font-size: 11.5px;
+}
+
+.sa-tokenlab section {
+  margin-top: 12px;
+}
+
+.sa-tokenlab h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sa-muted);
+}
+
+.sa-tokenlab-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+}
+
+.sa-tokenlab-grid > span {
+  color: var(--sa-muted);
+}
+
+.sa-tokenlab-hero {
+  font-size: 15px;
+  color: var(--sa-signal);
+}
+
+.sa-tokenlab-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.sa-tokenlab-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sa-tokenlab-table th,
+.sa-tokenlab-table td {
+  padding: 3px 8px 3px 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sa-tokenlab-table th {
+  color: var(--sa-muted);
+  font-weight: 500;
+  border-bottom: 1px solid var(--sa-line);
+}
+
+.sa-tokenlab-dim {
+  opacity: 0.55;
+}
+
+.sa-tokenlab-error {
+  color: var(--sa-danger);
+}
+
+.sa-tokenlab-foot {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sa-line);
+  color: var(--sa-muted);
+  font-size: 11px;
+}
+
+/* ── Trajectory stage 2: conversation view tabs + pane ──────────────────
+   The tab strip lives in the session header (ThreadHeader); the pane
+   replaces the conversation content while Trajectory is selected. */
+.sa-conv-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+.sa-traj-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+.sa-traj-empty {
+  padding: 24px;
+  color: var(--sa-muted);
+  font-size: 13px;
+}
+
+.sa-conv-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-hover);
+  flex-shrink: 0;
+}
+
+.sa-conv-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: calc(var(--sa-radius-sm) - 2px);
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sa-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.sa-conv-tab:hover {
+  color: var(--sa-text);
+}
+
+.sa-conv-tab.is-active {
+  background: var(--sa-signal);
+  color: #06120c;
+  box-shadow: 0 0 14px rgba(61, 245, 163, 0.3);
+}
+
+[data-mode="light"] .sa-conv-tab.is-active {
+  color: #f2fff8;
+}
+
+.sa-conv-tab:focus-visible {
+  outline: 2px solid var(--sa-accent);
+  outline-offset: 1px;
+}
+
+/* ══ Command Deck polish (2026-12-08, owner order 08:20) ══
+   Landing page only: every rule is scoped under .sa-deck, which renders
+   only in the deck view. The top cards' green is --sa-signal (#3df5a3 in
+   dark mode, #067a47 in light), the same green the cards' icon boxes,
+   signal pills and primary buttons already use.
+   - Ghost buttons now mirror the cards' icon-box recipe exactly
+     (signal-dim fill, accent-line border, accent text); primary buttons
+     gain a resting glow that strengthens on hover.
+   - Cards and app tiles carry a signal halo behind them (brighter on
+     hover) and a layered parallax hover: the card lifts, a sheen layer
+     drifts the opposite way, and the icon box floats a step further, so
+     the layers move at different rates. */
+.sa-deck .sa-card,
+.sa-deck .sa-app-tile {
+  position: relative;
+  isolation: isolate;
+}
+
+.sa-deck .sa-card::before,
+.sa-deck .sa-app-tile::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: inherit;
+  background: radial-gradient(60% 60% at 50% 42%, rgba(61, 245, 163, 0.16), transparent 70%);
+  filter: blur(14px);
+  opacity: 0.55;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.45s ease;
+}
+
+.sa-deck .sa-card:hover::before,
+.sa-deck .sa-app-tile:hover::before {
+  opacity: 1;
+  transform: scale(1.04);
+}
+
+[data-mode="light"] .sa-deck .sa-card::before,
+[data-mode="light"] .sa-deck .sa-app-tile::before {
+  background: radial-gradient(60% 60% at 50% 42%, rgba(6, 122, 71, 0.13), transparent 70%);
+}
+
+/* Parallax layer 2: the sheen drifts against the lift. */
+.sa-deck .sa-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(61, 245, 163, 0.07) 48%, transparent 62%);
+  transform: translateX(-14px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.55s ease, opacity 0.4s ease;
+}
+
+.sa-deck .sa-card:hover::after {
+  transform: translateX(14px);
+  opacity: 1;
+}
+
+.sa-deck .sa-glass:hover {
+  transform: translateY(-5px);
+}
+
+.sa-deck .sa-app-tile:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 0 30px rgba(61, 245, 163, 0.13);
+}
+
+.sa-deck .sa-card:hover {
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.4), 0 0 34px rgba(61, 245, 163, 0.14);
+}
+
+[data-mode="light"] .sa-deck .sa-card:hover {
+  box-shadow: 0 18px 46px rgba(15, 23, 32, 0.12), 0 0 34px rgba(6, 122, 71, 0.1);
+}
+
+[data-mode="light"] .sa-deck .sa-app-tile:hover {
+  box-shadow: 0 12px 32px rgba(15, 23, 32, 0.12), 0 0 30px rgba(6, 122, 71, 0.1);
+}
+
+/* Parallax layer 3: the icon box floats a step beyond the card. */
+.sa-deck .sa-card .sa-icon-box {
+  transition: transform 0.4s ease;
+}
+
+.sa-deck .sa-card:hover .sa-icon-box {
+  transform: translateY(-3px) scale(1.07);
+}
+
+/* Buttons: the top cards' green, with a glow behind them. */
+.sa-deck .sa-btn-primary {
+  box-shadow: 0 0 16px rgba(61, 245, 163, 0.28);
+}
+
+.sa-deck .sa-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 0 28px rgba(61, 245, 163, 0.5);
+}
+
+[data-mode="light"] .sa-deck .sa-btn-primary {
+  box-shadow: 0 0 16px rgba(6, 122, 71, 0.22);
+}
+
+.sa-deck .sa-btn-ghost {
+  background: var(--sa-signal-dim);
+  color: var(--sa-accent);
+  border-color: var(--sa-accent-line);
+}
+
+.sa-deck .sa-btn-ghost:hover:not(:disabled) {
+  border-color: rgba(61, 245, 163, 0.65);
+  box-shadow: 0 0 18px rgba(61, 245, 163, 0.3);
+}
+
+[data-mode="light"] .sa-deck .sa-btn-ghost:hover:not(:disabled) {
+  border-color: rgba(6, 122, 71, 0.55);
+  box-shadow: 0 0 18px rgba(6, 122, 71, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-deck .sa-card::before,
+  .sa-deck .sa-card::after,
+  .sa-deck .sa-app-tile::before,
+  .sa-deck .sa-card .sa-icon-box {
+    transition: none;
+  }
+
+  .sa-deck .sa-glass:hover,
+  .sa-deck .sa-app-tile:hover,
+  .sa-deck .sa-card:hover .sa-icon-box,
+  .sa-deck .sa-card:hover::after {
+    transform: none;
+  }
+}
+
+/* Agent AR Phase 3: Workspaces left rail (cloned ui-workspace browser). */
+.sa-chat-row { display: flex; height: 100%; min-height: 0; }
+.sa-workspaces-rail { flex: 0 0 288px; width: 288px; min-height: 0; overflow-y: auto; border-right: 1px solid rgba(127, 127, 127, 0.25); }
+.sa-chat-col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.sa-workspace-host { position: relative; }
+.sa-workspace-notice { margin: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12px; background: rgba(127, 127, 127, 0.12); }
+.sa-workspace-menu { display: flex; flex-direction: column; min-width: 180px; padding: 4px; border-radius: 10px; background: #1c1f26; border: 1px solid rgba(127, 127, 127, 0.3); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.sa-workspace-menu button { text-align: left; padding: 6px 10px; border-radius: 6px; background: none; border: none; color: inherit; font-size: 13px; cursor: pointer; }
+.sa-workspace-menu button:hover { background: rgba(127, 127, 127, 0.15); }
+
+/* ── Workspace-grouped thread list (components/WorkspaceThreadList.tsx) ── */
+/* Mirrors OpenUI's own .openui-agent-sidebar-content--collapsed, which this
+   custom sidebar cannot get from its (unexported) visual-state hook. */
+.openui-agent-sidebar-container--collapsed .sa-ws-sidebar-content {
+  width: 100%;
+  align-items: flex-start;
+  opacity: 0;
+  pointer-events: none;
+}
+.sa-ws-sidebar-content { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.sa-ws-thread-list { overflow-y: auto; min-height: 0; flex: 1; }
+.sa-ws-group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.sa-ws-group-header {
+  display: flex; align-items: center; gap: 6px; width: 100%;
+  border: 0; background: transparent; cursor: pointer; text-align: left;
+}
+.sa-ws-group-header:hover { color: var(--openui-text-neutral-primary); }
+.sa-ws-group-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sa-ws-group-count { opacity: 0.7; font-variant-numeric: tabular-nums; }
+.sa-ws-rename {
+  flex: 1; min-width: 0; margin: 2px 4px; padding: 4px 6px;
+  border: 1px solid var(--openui-border-interactive-emphasis, #3b82f6); border-radius: 6px;
+  background: transparent; color: inherit; font: inherit;
+}
+.sa-ws-menu {
+  position: absolute; top: 100%; right: 0; z-index: 50; min-width: 200px; max-width: 260px;
+  display: flex; flex-direction: column; padding: 4px;
+  border: 1px solid var(--openui-border-default, rgba(127,127,127,.3)); border-radius: 10px;
+  background: var(--openui-foreground, #15181f); box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+.sa-ws-menu button {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 0; border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sa-ws-menu button:hover:not(:disabled) { background: rgba(127,127,127,.14); }
+.sa-ws-menu button:disabled { opacity: .55; cursor: default; }
+.sa-ws-menu-label { padding: 6px 8px 2px; font-size: 11px; opacity: .65; }
+.sa-ws-menu-danger { color: #f87171 !important; }

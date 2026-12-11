@@ -1,0 +1,284 @@
+{
+  "servers": {
+    "cli-bridge": {
+      "transport": "stdio",
+      "command": "${CODEMODE_ROOT}/../cli-bridge-rs",
+      "args": [],
+      "cwd": "${CODEMODE_ROOT}/../..",
+      "env": {
+        "PATH": "/home/celos/super-anything/tools/parse-venv/bin:/home/celos/super-anything/tools:/home/celos/tools/parse-venv/bin:/home/celos/tools:${PATH}"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 20000,
+      "toolLoading": "eager",
+      "platforms": [
+        "linux",
+        "darwin"
+      ]
+    },
+    "craft-anything": {
+      "transport": "stdio",
+      "command": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/craft-anything/bin/craft-anything-cli",
+      "args": [
+        "mcp"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/craft-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand",
+      "platforms": [
+        "linux",
+        "darwin"
+      ]
+    },
+    "api-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "dist/cli.js",
+        "mcp",
+        "--no-learn"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/api-anything",
+      "env": {
+        "API_ANYTHING_HOME": "${CODEMODE_ROOT}/../../.api-anything"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "rea": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "scripts/rea.mjs",
+        "mcp"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea",
+      "env": {
+        "GHIDRA_INSTALL_DIR": "/home/celos/super-anything/tools/ghidra_12.2_PUBLIC",
+        "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "REA_JADX_MCP_JAR": "/home/celos/super-anything/tools/jadx-headless-mcp-0.8.0-all.jar",
+        "REA_KUNA_COMMAND": "/home/celos/tools/kuna-1.1000/kuna-v1.1000-linux-x86_64/kuna",
+        "REA_ADB_PATH": "/usr/bin/adb",
+        "REA_PWNTOOLS_PYTHON": "/home/celos/tools/pwntools-venv/bin/python",
+        "REA_APKTOOL_COMMAND": "/usr/bin/apktool",
+        "REA_BINWALK_COMMAND": "/home/celos/tools/binwalk-3.1.0/binwalk",
+        "REA_TSHARK_COMMAND": "/usr/bin/tshark",
+        "REA_CAPINFOS_COMMAND": "/usr/bin/capinfos",
+        "REA_SIGROK_COMMAND": "/usr/bin/sigrok-cli",
+        "REA_YARA_COMMAND": "/usr/bin/yara",
+        "REA_WAKARU_COMMAND": "/home/celos/tools/wakaru-1.14.0/wakaru",
+        "REA_WABT_BIN_DIRECTORY": "/home/celos/tools/wabt-1.0.42/bin"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand"
+    },
+    "rea-android": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "scripts/rea.mjs",
+        "mcp"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rea-android",
+      "env": {
+        "GHIDRA_INSTALL_DIR": "/home/celos/super-anything/tools/ghidra_12.2_PUBLIC",
+        "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk-amd64",
+        "REA_JADX_MCP_JAR": "/home/celos/super-anything/tools/jadx-headless-mcp-0.8.0-all.jar",
+        "REA_KUNA_COMMAND": "/home/celos/tools/kuna-1.1000/kuna-v1.1000-linux-x86_64/kuna",
+        "REA_ADB_PATH": "/usr/bin/adb",
+        "REA_PWNTOOLS_PYTHON": "/home/celos/tools/pwntools-venv/bin/python",
+        "REA_APKTOOL_COMMAND": "/usr/bin/apktool",
+        "REA_BINWALK_COMMAND": "/home/celos/tools/binwalk-3.1.0/binwalk",
+        "REA_TSHARK_COMMAND": "/usr/bin/tshark",
+        "REA_CAPINFOS_COMMAND": "/usr/bin/capinfos",
+        "REA_SIGROK_COMMAND": "/usr/bin/sigrok-cli",
+        "REA_YARA_COMMAND": "/usr/bin/yara",
+        "REA_WAKARU_COMMAND": "/home/celos/tools/wakaru-1.14.0/wakaru",
+        "REA_WABT_BIN_DIRECTORY": "/home/celos/tools/wabt-1.0.42/bin"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 45000,
+      "toolLoading": "on-demand"
+    },
+    "webcrawl": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "dist/bin.js"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/webcrawl/packages/mcp",
+      "env": {
+        "WEBCRAWL_MODE": "local"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "rust-anything": {
+      "transport": "stdio",
+      "command": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rust-anything/rust-anything",
+      "args": [
+        "mcp"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/rust-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 20000,
+      "toolLoading": "on-demand",
+      "platforms": [
+        "linux",
+        "darwin"
+      ]
+    },
+    "alterego": {
+      "transport": "stdio",
+      "command": "${PYTHON_BIN:-python3}",
+      "args": [
+        "${CODEMODE_ROOT}/../pc-bridge-remote-stdio.py"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../..",
+      "env": {
+        "PC_BRIDGE_URL": "http://127.0.0.1:8765",
+        "PC_BRIDGE_TOKEN_FILE": "/home/celos/super-anything/.homes/pc-agent/bridge-token"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 60000,
+      "toolLoading": "on-demand"
+    },
+    "superagent": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "superagent-bridge.mjs"
+      ],
+      "cwd": "${CODEMODE_ROOT}",
+      "env": {
+        "SUPERAGENT_BRIDGE_URL": "http://127.0.0.1:9401",
+        "SUPERAGENT_BRIDGE_TOKEN": "${SUPERAGENT_BRIDGE_TOKEN}"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 20000,
+      "toolLoading": "eager"
+    },
+    "binbridge": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "binbridge.mjs"
+      ],
+      "cwd": "${CODEMODE_ROOT}",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 15000,
+      "toolLoading": "eager"
+    },
+    "skarn": {
+      "transport": "stdio",
+      "command": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/skarn/skarn",
+      "args": [
+        "serve"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/skarn",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "binary-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "/home/celos/super-anything/repos/binary-anything/src/server.mjs"
+      ],
+      "cwd": "/home/celos/super-anything/repos/binary-anything",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 20000,
+      "toolLoading": "eager"
+    },
+    "autonomy-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "/home/celos/super-anything/repos/autonomy-anything/src/server.mjs"
+      ],
+      "cwd": "/home/celos/super-anything/repos/autonomy-anything",
+      "env": {
+        "SUPERAGENT_BRIDGE_URL": "http://127.0.0.1:9401",
+        "SUPERAGENT_BRIDGE_TOKEN": "${SUPERAGENT_BRIDGE_TOKEN}",
+        "AUTONOMY_STATE_DIR": "/home/celos/super-anything/repos/autonomy-anything/state"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 15000,
+      "toolLoading": "eager"
+    },
+    "understand-anything": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "${CODEMODE_ROOT}/../../.dsh-standalone/home/capabilities/understand-anything/understand-anything-plugin/packages/mcp/bin/understand-anything-mcp.mjs"
+      ],
+      "cwd": "${CODEMODE_ROOT}/../..",
+      "env": {},
+      "enabled": true,
+      "startupTimeoutMs": 60000,
+      "toolLoading": "on-demand"
+    },
+    "parrot": {
+      "transport": "stdio",
+      "command": "${NODE_BIN}",
+      "args": [
+        "/home/celos/super-anything/parrot/node-kit/parrot-mcp.mjs"
+      ],
+      "cwd": "/home/celos/super-anything/parrot/node-kit",
+      "env": {
+        "PARROT_CATALOG": "/home/celos/super-anything/parrot/catalog-compact.json",
+        "PARROT_AUDIT_LOG": "/home/celos/super-anything/.mcp-cli-bridge/codemode/parrot-audit.log",
+        "PARROT_ENABLE_DESTRUCTIVE": "0"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "eager"
+    },
+    "google-docs": {
+      "transport": "stdio",
+      "command": "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+      "args": [
+        "/home/celos/toolbus/node_modules/mcp-remote/dist/proxy.js",
+        "https://docsmcp.googleapis.com/mcp/v1"
+      ],
+      "enabled": false,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand",
+      "_note": "Staged for A4. Connect once with mcp-remote to sign in, then flip enabled in this file and re-run sync.mjs."
+    },
+    "google-sheets": {
+      "transport": "stdio",
+      "command": "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+      "args": [
+        "/home/celos/toolbus/node_modules/mcp-remote/dist/proxy.js",
+        "https://sheetmcp.googleapis.com/mcp/v1"
+      ],
+      "enabled": false,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand",
+      "_note": "Staged for A4."
+    },
+    "google-slides": {
+      "transport": "stdio",
+      "command": "/home/celos/.nvm/versions/node/v22.23.5/bin/node",
+      "args": [
+        "/home/celos/toolbus/node_modules/mcp-remote/dist/proxy.js",
+        "https://slidesmcp.googleapis.com/mcp/v1"
+      ],
+      "enabled": false,
+      "startupTimeoutMs": 30000,
+      "toolLoading": "on-demand",
+      "_note": "Staged for A4."
+    }
+  }
+}

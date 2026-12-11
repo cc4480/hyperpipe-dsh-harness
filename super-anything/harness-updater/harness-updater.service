@@ -1,0 +1,17 @@
+[Unit]
+Description=DeepSeek Harness Updater (check -> stage -> prove -> apply)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/celos/super-anything/harness-updater
+ExecStart=/home/celos/.nvm/versions/node/v22.23.5/bin/node /home/celos/super-anything/harness-updater/update.mjs
+# The updater only ever runs as celos; keep the default home/systemd sandbox
+# expectations of the other user units (no hardening drop-ins live here yet).
+StandardOutput=journal
+StandardError=journal
+# A full pipeline (stage+prove builds) can legitimately take over an hour on
+# this box; never let the default 90s stop timeout kill a mid-apply swap.
+TimeoutStartSec=4h
+TimeoutStopSec=5min

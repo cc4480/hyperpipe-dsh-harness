@@ -1,0 +1,93 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@deepseek-ai/dsh-client-store": [
+        "./src/components/harness/messagebox-host/seam/store.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-slots/client": [
+        "./src/components/harness/trajectory/contract/slots.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-conversation/client": [
+        "./src/components/harness/trajectory/contract/conversation.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-primitives/client": [
+        "./src/components/harness/messagebox-host/seam/primitives/index.tsx"
+      ],
+      "@deepseek-ai/dsh-util-values": [
+        "./src/components/harness/messagebox-host/seam/util-values.ts"
+      ],
+      "@deepseek-ai/dsh-util-text-search": [
+        "./src/components/harness/messagebox-host/seam/text-search.ts"
+      ],
+      "@deepseek-ai/dsh-agent-preset-registry/display": [
+        "./src/components/harness/messagebox-host/seam/registry-display.ts"
+      ],
+      "@deepseek-ai/dsh-agent-preset-registry/types": [
+        "./src/components/harness/messagebox-host/seam/registry-types.ts"
+      ],
+      "fuzzysort": [
+        "./src/components/harness/messagebox-host/seam/fuzzysort.ts"
+      ],
+      "@deepseek-ai/dsh-client-locale/client": [
+        "./src/components/harness/messagebox-host/seam/locale.ts"
+      ],
+      "@deepseek-ai/dsh-api-workspace-controller/client": [
+        "./src/components/harness/workspace-host/seam/workspace-controller.d.ts"
+      ],
+      "@deepseek-ai/dsh-api-workspace-controller/default-workspace": [
+        "./src/components/harness/workspace-host/seam/workspace-default.ts"
+      ],
+      "@deepseek-ai/dsh-api-session-controller/client/directories": [
+        "./src/components/harness/workspace-host/seam/session-directories.ts"
+      ],
+      "@deepseek-ai/dsh-util-workspace-path": [
+        "./src/components/harness/workspace-host/seam/util-workspace-path.ts"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "src/components/harness/subagent/src/client/index.ts",
+    "src/components/harness/subagent/src/client/sidebar-chat",
+    "src/components/harness/workspace/src/index.ts",
+    "src/components/harness/workspace/src/types.ts",
+    "src/components/harness/workspace/src/client/index.ts",
+    "src/components/harness/workspace/src/client/navigation.ts",
+    "src/components/harness/workspace/src/client/shortcuts.ts",
+    "src/components/harness/workspace/src/client/toast/register.ts",
+    "src/components/harness/workspace/src/client/session-actions/context-menus.tsx"
+  ]
+}

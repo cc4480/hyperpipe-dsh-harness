@@ -1,0 +1,31 @@
+{
+  "package": "@deepseek-ai/dsh",
+  "pristineRepo": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "sdkTree": "/home/celos/super-anything/hyperpipe-dsh/deepseek-harness",
+  "standaloneDir": "/home/celos/super-anything/.dsh-standalone",
+  "appUrl": "http://127.0.0.1:3456",
+  "catalogPath": "/home/celos/super-anything/.mcp-cli-bridge/codemode/.catalog.json",
+  "units": { "app": "anything-ui", "harnessWeb": "hyperpipe-dsh-web", "superagent": null },
+  "uiDir": "/home/celos/super-anything/ui",
+  "deployment": {
+    "note": "P5/N5: units must be REAL systemd user units. apply.mjs refuses to run when a configured unit does not exist. null means the surface has no unit and is skipped.",
+    "app": "anything-ui.service (deploy/systemd/anything-ui.service) runs ui/scripts/start-standalone.cjs from /home/celos/super-anything/ui: Next.js standalone on 127.0.0.1:3456 + app-gate + harness-proxy. The UI loads the SDK client at RUNTIME from STUDIO_DSH_SDK_PATH in ui/.env.local, which points inside sdkTree (packages/sdk/client/lib/index.js). Swapping sdkTree therefore reaches the live app only after anything-ui restarts; apply restarts it and gates on its receipts.",
+    "harnessWeb": "hyperpipe-dsh-web.service runs /home/celos/Desktop/hyperpipe-dsh-app/hyperpipe-dsh-harness (apps/cli/lib/bin.js web, port 3080). That checkout is NOT managed by this updater: swapping sdkTree does not change its code, and restarting it does not update it. check.mjs reports the mismatch as a warning (live.unmanagedLiveTree). Aligning it — point the unit at sdkTree or bring the Desktop checkout under management — is an owner infra decision (AUDIT-PASS3 P5).",
+    "superagent": "No systemd unit exists. The dsh-superagent bridge is started detached by repos/superagent/scripts/studio-start.sh with DSH_HOME=.dsh-standalone/home, so it consumes the standalone surface but cannot be restarted via systemctl. units.superagent=null skips it; giving it a real unit is an owner decision."
+  },
+  "markers": [
+    "packages/hyperpipe/codemode",
+    "packages/hyperpipe/sandbox",
+    "packages/hyperpipe/tool-binaries",
+    "services/hyperpipe-mcp3"
+  ],
+  "lineRefs": { "base": "main", "line": "openui-dsh-plugin", "wiring": "codemode-wiring" },
+  "pins": {
+    "note": "Pinned known-good pristine commits (AUDIT H4). stage.mjs resolves a release ref ONLY against this allowlist: an annotated tag must additionally pass `git verify-tag`; every other ref (lightweight tag, bare commit) must match a pinned commit exactly. Append new pins only after a release is proven by hand. Upstream dsh-v* tags are lightweight (no signatures), so the pinned commit is the trust anchor.",
+    "commits": [
+      "086c2aa5f394717b2e3e16d8503266623ffd4cb4",
+      "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
+    ]
+  },
+  "minFreeGB": 2
+}

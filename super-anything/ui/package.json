@@ -1,0 +1,113 @@
+{
+  "name": "super-anything-ui",
+  "productName": "Anything OpenUI Studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenUI generative interface for Super-Anything (650 tools, 16 apps, Superagent, Autonomy-Anything)",
+  "author": "cc4480",
+  "homepage": "https://github.com/cc4480/super-anything",
+  "desktopName": "anything-openui-studio.desktop",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "generate": "openui generate src/lib/library.ts --spec --out src/generated/spec.json",
+    "predev": "npm run generate",
+    "dev": "next dev --port 3456 -H 127.0.0.1",
+    "prebuild": "npm run generate",
+    "build": "next build",
+    "start": "node scripts/prepare-standalone.cjs && node scripts/start-standalone.cjs",
+    "lint": "eslint",
+    "desktop:prepare": "npm run build && node scripts/prepare-standalone.cjs",
+    "desktop:dev": "electron . --dev-url=http://localhost:3456",
+    "desktop:start": "electron .",
+    "dist:linux": "npm run desktop:prepare && electron-builder --linux",
+    "dist:win": "npm run desktop:prepare && electron-builder --win",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.2",
+    "@langchain/langgraph": "^1.7.7",
+    "@langchain/openai": "^1.8.6",
+    "@openuidev/intelligent-ui-library": "^0.0.6",
+    "@openuidev/lang-core": "^1.3.0",
+    "@openuidev/react-headless": "^0.20.3",
+    "@openuidev/react-lang": "^1.3.0",
+    "@openuidev/react-ui": "^0.20.3",
+    "@tanstack/react-virtual": "3.14.10",
+    "clsx": "^2.1.1",
+    "diff": "9.0.0",
+    "katex": "0.18.7",
+    "langchain": "^1.6.10",
+    "lucide-react": "^1.88.0",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm": "3.1.0",
+    "micromark-extension-gfm": "3.0.0",
+    "mime": "4.1.1",
+    "next": "^16.5.1",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shiki": "4.4.3",
+    "simple-icons": "16.31.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@openuidev/cli": "^0.6.3",
+    "@types/mdast": "4.0.4",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.cc4480.anything.openui",
+    "productName": "Anything OpenUI Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**",
+      "public/anything-mark.png",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "afterPack": "scripts/after-pack.cjs",
+    "npmRebuild": false,
+    "icon": "public/anything-mark.png",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development",
+      "maintainer": "cc4480",
+      "syncDesktopName": true
+    }
+  },
+  "allowScripts": {
+    "@openuidev/lang-core": true,
+    "electron": true,
+    "electron-winstaller": true,
+    "esbuild": true
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "zod": "$zod"
+  }
+}

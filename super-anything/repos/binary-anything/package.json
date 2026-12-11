@@ -1,0 +1,12 @@
+{
+  "name": "binary-anything",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Code-mode for local executables: one list/help/run surface over a manifest of binaries instead of an MCP server per app.",
+  "bin": { "binary-anything": "src/server.mjs" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node test/smoke.mjs"
+  }
+}

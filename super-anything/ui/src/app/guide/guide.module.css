@@ -1,0 +1,219 @@
+/* Newcomer guide page — own stylesheet (Agent AL, 2026-12-08).
+   Palette and card language sampled from the Command Deck's tokens in
+   globals.css (:root --sa-* variables, deck backdrop gradient at
+   globals.css:673, .sa-glass hover). Nothing here touches shared styles. */
+
+.page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0c1524 0%, #070f1c 100%);
+  color: var(--sa-fog);
+  padding: 28px 20px 72px;
+}
+
+.wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.backLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sa-muted);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.backLink:hover {
+  color: var(--sa-signal);
+}
+
+.hero {
+  text-align: center;
+  padding: 26px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+}
+
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sa-signal);
+}
+
+.title {
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.1;
+  margin: 0;
+  font-weight: 700;
+}
+
+.signal {
+  color: var(--sa-signal);
+}
+
+.sub {
+  max-width: 620px;
+  margin: 0;
+  color: var(--sa-muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.chip {
+  font-size: 13px;
+  color: var(--sa-fog);
+  background: var(--sa-signal-dim);
+  border: 1px solid rgba(61, 245, 163, 0.28);
+  border-radius: var(--sa-radius-pill);
+  padding: 5px 13px;
+}
+
+.card {
+  position: relative;
+  background: var(--sa-panel);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-lg);
+  padding: 22px 24px;
+  transition: transform 0.22s ease, border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(61, 245, 163, 0.34);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.4),
+    0 0 28px rgba(61, 245, 163, 0.08);
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  margin: 0 0 10px;
+  font-weight: 650;
+}
+
+.cardIcon {
+  color: var(--sa-signal);
+  flex-shrink: 0;
+}
+
+.card p {
+  margin: 0 0 10px;
+  color: var(--sa-fog);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.card p:last-child {
+  margin-bottom: 0;
+}
+
+.list {
+  margin: 4px 0 10px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.list:last-child {
+  margin-bottom: 0;
+}
+
+.btnPrimary,
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: var(--sa-radius-pill);
+  padding: 3px 11px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.btnPrimary {
+  background: var(--sa-signal);
+  color: #06281a;
+  box-shadow: 0 0 16px rgba(61, 245, 163, 0.28);
+}
+
+.btnGhost {
+  background: var(--sa-signal-dim);
+  color: var(--sa-signal);
+  border: 1px solid rgba(61, 245, 163, 0.28);
+}
+
+.footer {
+  text-align: center;
+  padding: 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--sa-muted);
+  font-size: 15px;
+}
+
+.footer p {
+  margin: 0;
+}
+
+.btnPrimaryLg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--sa-signal);
+  color: #06281a;
+  font-size: 14.5px;
+  font-weight: 650;
+  text-decoration: none;
+  border-radius: var(--sa-radius-pill);
+  padding: 10px 22px;
+  box-shadow: 0 0 16px rgba(61, 245, 163, 0.28);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.btnPrimaryLg:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 26px rgba(61, 245, 163, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .btnPrimaryLg {
+    transition: none;
+  }
+  .card:hover,
+  .btnPrimaryLg:hover {
+    transform: none;
+  }
+}

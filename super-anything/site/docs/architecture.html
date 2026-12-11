@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture — Anything</title>
+<style>
+:root{--ink:#0B0F14;--panel:#10161D;--signal:#3DF5A3;--fog:#E8EEF4;--muted:#8A9AA8;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box} body{margin:0;background:var(--ink);color:var(--fog);font:15px/1.65 "Inter","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:rgba(11,15,20,.9);position:sticky;top:0;backdrop-filter:blur(10px)}
+nav{display:flex;gap:20px;align-items:center;height:60px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none} nav a:hover{color:var(--fog)}
+.brand{display:flex;gap:9px;align-items:center;color:var(--fog);font-weight:600;margin-right:auto}
+.brand svg{width:24px;height:24px}
+main{padding:44px 0 80px}
+h1{letter-spacing:-.02em} h2{letter-spacing:-.01em;margin-top:2em}
+a{color:var(--signal)} code{background:#161E27;padding:.12em .35em;border-radius:4px;font-size:.92em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14px} th,td{border:1px solid var(--line);padding:8px 10px;text-align:left} th{background:var(--panel)}
+blockquote{margin:1em 0;padding:.4em 1em;border-left:3px solid var(--signal);color:var(--muted)}
+img{max-width:100%}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:13px}
+</style></head><body>
+<header><div class="wrap"><nav>
+<a class="brand" href="/site/index.html"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g></svg>anything</a>
+<a href="/site/docs/index.html">Overview</a><a href="/site/docs/quickstart.html">Quickstart</a><a href="/site/docs/apps/README.html">Apps</a><a href="/site/docs/use-cases.html">Use cases</a><a href="/site/docs/autonomy.html">Autonomy</a><a href="/site/index.html">Landing</a>
+</nav></div></header>
+<main class="wrap"><p align="center"><img src="/brand/png/anything-mark-512.png" width="56" alt="Anything"></p>
+<h1>Architecture</h1>
+<p>One gateway, one manifest, generated configs, skills on top.</p>
+<pre><code class="language-">manifest.json ──gen──&gt; upstreams.json / tools.json / binaries.json
+      │                        │
+      │                        ▼
+      │              codemode gateway (MCP)
+      │                 search · describe · execute
+      │                        │
+      │                        ▼
+      │            15 apps / 642 tools
+      │
+      └──map/docs──&gt; capability-map.json + cap-* skills + docs/apps</code></pre>
+<h2>Pieces</h2>
+<table><thead><tr><th>piece</th><th>role</th></tr></thead><tbody><tr><td><code>manifest.json</code></td><td>single source of truth: upstreams, wrappers, binaries, guidance</td></tr><tr><td><code>caps.mjs</code></td><td><code>gen</code>, <code>verify</code>, <code>doctor</code>, <code>map</code>, <code>docs</code></td></tr><tr><td><code>codemode/</code></td><td>gateway runtime, generated configs, live catalog</td></tr><tr><td><code>capability-map.json</code></td><td>app → tools → entry points, generated</td></tr><tr><td><code>skills/cap-*</code></td><td>one playbook per app, generated from the map</td></tr><tr><td><code>docs/</code></td><td>this site; app pages generated, narrative pages authored</td></tr></tbody></table>
+<h2>Request flow</h2>
+<ol><li>The agent searches by intent (<code>codemode.search</code>).</li><li>It reads one schema (<code>describe</code>), never the whole catalog.</li><li>It writes one call (<code>execute</code> / <code>call</code>), which the gateway routes to the app.</li><li>The app answers; the agent acts on the result.</li></ol>
+<p>Tool schemas never enter the prompt until they are needed — that is the code-mode trade: a small fixed surface, discovery on demand.</p>
+<h2>Drift guards</h2>
+<table><thead><tr><th>guard</th><th>catches</th></tr></thead><tbody><tr><td><code>caps.mjs verify</code></td><td>generated configs differing from the manifest</td></tr><tr><td><code>caps.mjs map --check</code></td><td>capability-map or skills drifting</td></tr><tr><td><code>caps.mjs docs --check</code></td><td>app docs drifting from the live catalog</td></tr><tr><td><code>doctor</code></td><td>upstream commands or cwds that no longer resolve</td></tr><tr><td>self-check</td><td>all of the above plus gateway heartbeat</td></tr></tbody></table>
+<h2>Adding a capability</h2>
+<pre><code class="language-sh">cd .mcp-cli-bridge
+node caps.mjs gen &amp;&amp; node caps.mjs verify &amp;&amp; node caps.mjs doctor
+node caps.mjs map &amp;&amp; node caps.mjs docs</code></pre>
+<p>Then refresh the gateway. A binary costs one entry in <code>repos/binary-anything/binaries.json</code>; an app costs one <code>guidance</code> block.</p>
+<hr>
+<p><a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a></p></main>
+<footer class="wrap">Anything · the open-source capability layer for agents · powered by DSH</footer>
+</body></html>

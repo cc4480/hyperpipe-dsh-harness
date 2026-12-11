@@ -1,0 +1,38 @@
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "@deepseek-ai/dsh-subagent-claude-code": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-subagent-codex": "0.2.3-alpha.3",
+    "@local/dsh-ptc-all": "link:/home/celos/super-anything/plugins/dsh-ptc-all",
+    "dsh-superagent": "link:/home/celos/super-anything/repos/superagent",
+    "@local/anything-theme": "link:/home/celos/super-anything/plugins/anything-theme",
+    "@dsh-local/view-37097c34-c200-42d0-9e97-7a95c7bc1dce": "link:/home/celos/super-anything/.dsh-standalone/home/profiles/web/created-plugins/37097c34-c200-42d0-9e97-7a95c7bc1dce"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@local/dsh-ptc-all",
+        "dsh-superagent",
+        "@deepseek-ai/dsh-experimental-voice-input-bundle",
+        "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+        "@deepseek-ai/dsh-experimental-forge-bundle",
+        "@deepseek-ai/dsh-client-ui-connectors",
+        "@deepseek-ai/dsh-timeline",
+        "@deepseek-ai/dsh-experimental-terminal-bundle",
+        "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+        "@deepseek-ai/dsh-experimental-session-titles-bundle",
+        "@deepseek-ai/dsh-experimental-badge-skill-bundle",
+        "@deepseek-ai/dsh-deepseek-chat-import",
+        "@deepseek-ai/dsh-subagent-codex",
+        "@deepseek-ai/dsh-subagent-claude-code",
+        "@dsh-local/view-37097c34-c200-42d0-9e97-7a95c7bc1dce",
+        "@local/anything-theme",
+        "@deepseek-ai/dsh-experimental-auto-review",
+        "@deepseek-ai/dsh-read-aloud-bundle"
+      ]
+    }
+  }
+}

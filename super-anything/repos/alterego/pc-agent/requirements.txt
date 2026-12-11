@@ -1,0 +1,11 @@
+# pc-agent (Python 3.11+). Upper-bounded to the versions verified in
+# the working venv (.venv-pcagent, Python 3.12.3, `pip check` clean);
+# exact pins are in requirements.lock. pywin32 is unchanged apart
+# from the win32 marker so Linux installs no longer break (AUDIT M6).
+mcp>=2.3,<3.0
+uvicorn>=0.56,<1.0
+mss>=10.2,<11.0
+pywin32>=306; sys_platform == 'win32'
+psutil>=7.2,<8.0
+websocket-client>=1.9,<2.0  # browser_cdp (Edge CDP tools)
+Pillow>=13.0,<14.0  # screenshot scale option (seams/providers/windows/read.py)

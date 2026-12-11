@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>craft-anything — Anything</title>
+<style>
+:root{--ink:#0B0F14;--panel:#10161D;--signal:#3DF5A3;--fog:#E8EEF4;--muted:#8A9AA8;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box} body{margin:0;background:var(--ink);color:var(--fog);font:15px/1.65 "Inter","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:rgba(11,15,20,.9);position:sticky;top:0;backdrop-filter:blur(10px)}
+nav{display:flex;gap:20px;align-items:center;height:60px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none} nav a:hover{color:var(--fog)}
+.brand{display:flex;gap:9px;align-items:center;color:var(--fog);font-weight:600;margin-right:auto}
+.brand svg{width:24px;height:24px}
+main{padding:44px 0 80px}
+h1{letter-spacing:-.02em} h2{letter-spacing:-.01em;margin-top:2em}
+a{color:var(--signal)} code{background:#161E27;padding:.12em .35em;border-radius:4px;font-size:.92em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14px} th,td{border:1px solid var(--line);padding:8px 10px;text-align:left} th{background:var(--panel)}
+blockquote{margin:1em 0;padding:.4em 1em;border-left:3px solid var(--signal);color:var(--muted)}
+img{max-width:100%}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:13px}
+</style></head><body>
+<header><div class="wrap"><nav>
+<a class="brand" href="/site/index.html"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g></svg>anything</a>
+<a href="/site/docs/index.html">Overview</a><a href="/site/docs/quickstart.html">Quickstart</a><a href="/site/docs/apps/README.html">Apps</a><a href="/site/docs/use-cases.html">Use cases</a><a href="/site/docs/autonomy.html">Autonomy</a><a href="/site/index.html">Landing</a>
+</nav></div></header>
+<main class="wrap"><p align="center"><img src="/brand/png/anything-mark-512.png" width="56" alt="Anything"></p>
+<h1>craft-anything</h1>
+<p><strong>clean-room-rebuild</strong> · 30 tools (30 unique) · skill <code>cap-craft-anything</code></p>
+<p><strong>Trigger:</strong> "craft anything", "rebuild this app", "clean-room this", "figure out how this works and rebuild it"</p>
+<p>Study an app, game, file or device with real inspection tools, record evidence/unknowns/hypotheses, then plan and rebuild it.</p>
+<blockquote><p>Not for: You only need to read or convert a file (parse-anything), reverse-engineer for understanding rather than rebuild (rea), or port to Rust (rust-anything).</p></blockquote>
+<h2>Start here</h2>
+<table><thead><tr><th>tool</th><th>what it does</th></tr></thead><tbody><tr><td><code>core_targets_list</code></td><td>Every open target with its id, kind and sha256.</td></tr><tr><td><code>core_target_open</code></td><td>see tool description</td></tr><tr><td><code>list_toolsets</code></td><td>List the groups of tools (native code, Android, web, Electron, runtime…) with how many tools each has and whether it is enabled in this connection.</td></tr><tr><td><code>enable_toolset</code></td><td>Add a group of tools to this connection's tool list (the list then changes)</td></tr><tr><td><code>core_session_show</code></td><td>What's open, which target is active, Clean room or Deep mode, evidence and unknown counts, version.</td></tr></tbody></table>
+<h2>Recipes</h2>
+<h3>Triage an unknown file</h3>
+<ol><li><code>core_target_open</code> with the path</li><li><code>core_brief_write</code> — the question and what done means</li><li><code>core_plan_update</code> — numbered plan</li><li><code>list_toolsets</code> then <code>enable_toolset</code> for the domain you need</li><li><code>core_evidence_show</code> as you inspect; <code>core_unknown_add</code> for every gap</li><li><code>core_finding_record</code> once an answer has evidence</li></ol>
+<h2>Rules</h2>
+<ul><li>The MCP server exposes only Essentials + enabled toolsets (30 tools). The CLI lists 331; call list_toolsets then enable_toolset to unlock more.</li><li>Workflow is evidence -> unknowns -> hypotheses -> findings -> report; core_person_ask / core_action_approve post questions to the Craft app.</li><li>Five CLI wrappers (craft_*) duplicate part of the MCP surface; prefer the MCP tools.</li></ul>
+<h2>Gates</h2>
+<ul><li>A finding without an evidence id is rejected.</li><li>Verify unknowns before calling them resolved.</li><li>Write the handoff at the end of every turn.</li></ul>
+<h2>Wiring</h2>
+<ul><li>server prefix: <code>craft-anything.</code></li><li>docs: <code>/home/celos/anything-suite/craft-anything/README.md</code></li><li>discover: <code>codemode.search("craft-anything")</code> then <code>describe</code> then <code>execute</code></li></ul>
+<hr>
+<p><a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a></p></main>
+<footer class="wrap">Anything · the open-source capability layer for agents · powered by DSH</footer>
+</body></html>

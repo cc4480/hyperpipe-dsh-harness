@@ -1,0 +1,74 @@
+# runtime and bulk: regenerated or already on disk, not versioned
+.dsh-standalone/node_modules/
+**/node_modules/
+.dsh-standalone/home/sessions/
+.dsh-standalone/home/state/
+.dsh-standalone/home/storages/session_projcache/
+.dsh-standalone/.home/
+.mcp-cli-bridge/codemode/.catalog.json
+.mcp-cli-bridge/codemode/*.png
+.mcp-cli-bridge/*.png
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# nested app repos carry their own git history
+
+# agent runtime homes (tokens, app data)
+.homes/
+
+# runtime model weights (too large for git; ~228MB)
+.dsh-standalone/home/speech-to-text/sensevoice/models/
+
+# runtime attachments (image previews)
+.dsh-standalone/home/attachments/
+.dsh-standalone/home/llm-deepseek/
+.dsh-standalone/home/profiles/*/.plugin-manager/
+.dsh-standalone/home/profiles/*/created-plugins/
+.mcp-cli-bridge/codemode/.calls.jsonl
+.mcp-cli-bridge/codemode/.status.json
+.dsh-standalone/home/cache/
+
+# Understand-Anything analysis data (generated)
+.ua/
+
+# runtime snapshots, backups, and probe output
+.dsh-standalone/home/backups/
+.dsh-standalone/home/capabilities/*/probes/
+*.bak-*
+.mcp-cli-bridge/codemode/parrot-audit.log
+.mcp-cli-bridge/codemode/*.bak*
+
+# audit hygiene 2026-12-10
+.mcp-cli-bridge/codemode/.home/
+*.log
+.assembly/
+
+# secret stores and transport tokens (AUDIT C1, fix1-secrets) — never version
+.dsh-standalone/home/.credentials.yaml*
+.deepai-transport.json*
+*.bak-token-*
+
+__pycache__/
+*.pyc
+
+# --- audit remediation 2026-12-11 (P6): secret-bearing + heavy local dirs ---
+# secrets / runtime config that must never reach origin
+/.opencode/
+/searxng/settings.yml
+.dsh-standalone/home/.env
+.dsh-standalone/home/.env.*
+# local model weights, toolchains and venvs (multi-GB, not source)
+/models/
+/tools/
+/openset-llm/
+/.venv-pcagent/
+/.pytest_cache/
+# harness working copies managed outside this repo
+/hyperpipe-dsh/
+# gateway scratch: backups, trial catalogs, logs
+.mcp-cli-bridge/codemode/*.bak*
+.mcp-cli-bridge/codemode/.catalog.trial.json
+.mcp-cli-bridge/codemode/*.log
+# gateway secrets file: upstreams.json names its values as ${VAR}
+.mcp-cli-bridge/codemode/.env

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Serve the Anything UI on loopback, and advertise an address a phone can use.
+# Right after boot the addresses may not exist yet; wait briefly instead of
+# starting loopback-only, which would leave the phone's Host untrusted.
+set -uo pipefail
+NODE=/home/celos/.nvm/versions/node/v22.23.5/bin/node
+BIN=/home/celos/super-anything/.dsh-standalone/node_modules/@deepseek-ai/dsh/lib/bin.js
+HELPER=/home/celos/.local/bin/dsh-remote-addresses
+ADDR_LAN=''
+ADDR_TS=''
+for _ in $(seq 1 30); do
+  while read -r label addr; do
+    case "$label" in
+      lan) ADDR_LAN=$addr ;;
+      tailscale) ADDR_TS=$addr ;;
+    esac
+  done < <("$HELPER" 2>/dev/null)
+  [ -n "$ADDR_LAN$ADDR_TS" ] && break
+  sleep 2
+done
+extra=()
+# Prefer the Tailscale address: it is stable across DHCP and works from the
+# phone on Wi-Fi and on mobile data alike.
+advertise=${ADDR_TS:-$ADDR_LAN}
+if [ -n "$advertise" ]; then
+  extra+=(--public-url "http://$advertise:7777/")
+fi
+if [ -n "$ADDR_LAN" ]; then
+  extra+=(--trusted-host "$ADDR_LAN")
+fi
+if [ -n "$ADDR_TS" ]; then
+  extra+=(--trusted-host "$ADDR_TS")
+fi
+exec "$NODE" "$BIN" --profile web --port 7777 --no-open "${extra[@]}"

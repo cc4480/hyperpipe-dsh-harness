@@ -1,0 +1,72 @@
+name: ci
+
+# Audit H3 (2026-12-11): nothing here was ever run automatically - no workflow,
+# no hooks, 129 test files and ui lint/test scripts with no runner.
+# Four cheap gates: secret scan, exec-escape rule, ui lint + tests, repo hygiene.
+
+on:
+  push: { branches: ['**'] }
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: secret scan (added lines)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: scan added lines in the pushed range
+        run: sh scripts/secret-scan.sh --range ${{ github.event.before || 'HEAD~1' }}..${{ github.sha }}
+      - name: credential debt must not grow (scripts/credential-debt.sh)
+        run: sh scripts/credential-debt.sh
+
+  gateway-gates:
+    name: code-mode exec-escape gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: run the gate check (dependency-free)
+        run: node .mcp-cli-bridge/codemode/test/exec-escape.check.mjs
+
+  ui:
+    name: ui lint + tests
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ui } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, 'cache-dependency-path': ui/package-lock.json }
+      - run: npm ci
+      - run: npm run generate --if-present
+      # lint is advisory - src/app/page.tsx:180 has 1 pre-existing error, plus 676 warnings
+      - name: eslint
+        run: npm run lint
+        continue-on-error: true
+      # tests are blocking - 7 files / 83 tests were green on 2026-12-11
+      - name: vitest
+        run: npx vitest run
+
+  hygiene:
+    name: repo hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: node_modules must never be tracked
+        run: |
+          if git ls-files | grep 'node_modules/'; then echo 'node_modules is tracked'; exit 1; fi
+      - name: tracked build output stays bounded
+        run: |
+          # grep -c prints 0 but exits 1 when nothing matches; under bash -e that
+          # killed the step before the check, so keep the count and drop the status.
+          n=$(git ls-files | grep -E '(^|/)(dist|\.next|build)/' | grep -vc '^\.dsh-standalone/' || true)
+          echo "tracked build files outside .dsh-standalone: $n"
+          test "$n" -le 20

@@ -1,0 +1,71 @@
+{
+  "unit": {
+    "name": "workspace",
+    "version": 2
+  },
+  "global": {
+    "initialized": true,
+    "workspaceIds": [
+      "ca27feb8-d677-46a9-bc25-b080e842e8b2",
+      "a79c8bb1-8194-4613-b458-28a7fe217e4a",
+      "bdc85dca-7cb2-479a-9d18-0e045d3f95e7"
+    ],
+    "archivedSessionIds": [
+      "orchestrator-f8a9a870512c2b355832758fdecaa3ad",
+      "session-5a12e8b4-8fb9-4d94-8dc0-a8f814504bc4",
+      "session-138ff380-351c-45ad-920a-b26ba3cbf725",
+      "session-b01b3046-9935-44e3-87f2-027222eb8d8a",
+      "session-2afb7e5b-01ac-4851-86cc-d2337867519d",
+      "session-52158d63-c0b9-4108-89ef-cb8a2d194037",
+      "session-2b6f067c-bcc1-4ca4-9116-76fd88a4fa9e",
+      "session-0ac16eaf-5178-461d-a062-e7c059dd1f0d",
+      "session-73f67ac4-fef4-47c2-a832-2432b1b87b84",
+      "session-ce7d9138-01f2-4046-9cd9-005d08d47159",
+      "session-f2078a22-9cef-48a9-a350-a10e6aedf559",
+      "session-07800fb9-3127-4a65-9ff5-fad7a8b5cd14",
+      "session-3a4bc121-e3ed-4db9-a9f7-699d187cbe9c",
+      "session-36f9c05d-a2c2-4124-95bf-24dddb312bd7",
+      "session-4d6aeaf2-7c42-4f43-8dd6-63ccdf65b8b4",
+      "session-ceffb7d2-cfc1-485d-886f-52ec5db439db",
+      "session-26eb1f34-cb2e-41e1-8376-9e1a0332e77a",
+      "session-64fe6843-06c0-4fc8-b0a2-9a81c8cd438e"
+    ],
+    "pinnedSessionIds": []
+  },
+  "tables": {
+    "workspaces": {
+      "bdc85dca-7cb2-479a-9d18-0e045d3f95e7": {
+        "path": "/home/celos/Desktop",
+        "title": "Desktop",
+        "sessionIds": [
+          "session-58dbb56b-3734-4d54-8226-86bb7c084e57",
+          "session-e3a32a2d-276f-482c-bf76-6512ce130be5",
+          "session-d9e7ce37-aab9-4359-add9-9206dc00e880",
+          "session-05e9a0b5-cbfa-4076-ae4d-538c9b8e1c1a",
+          "session-bdd9d029-8c4d-49ea-86d9-9a5f942a031b"
+        ],
+        "createdAt": "2026-12-01T01:54:58.661Z",
+        "updatedAt": "2026-12-10T15:00:01.814Z"
+      },
+      "a79c8bb1-8194-4613-b458-28a7fe217e4a": {
+        "path": "/home/celos/anything-suite",
+        "title": "anything-suite",
+        "sessionIds": [
+          "session-94b11214-425f-471e-99da-40ef3dec9134",
+          "session-f2078a22-9cef-48a9-a350-a10e6aedf559"
+        ],
+        "createdAt": "2026-12-01T02:44:00.821Z",
+        "updatedAt": "2026-12-01T02:47:49.054Z"
+      },
+      "ca27feb8-d677-46a9-bc25-b080e842e8b2": {
+        "path": "/home/celos/super-anything/.dsh-standalone/home/state/superagent",
+        "title": "superagent",
+        "sessionIds": [
+          "orchestrator-ac962e9e106d8b5a31316f90fb3810b1"
+        ],
+        "createdAt": "2026-12-08T10:13:29.097Z",
+        "updatedAt": "2026-12-08T10:13:29.280Z"
+      }
+    }
+  }
+}

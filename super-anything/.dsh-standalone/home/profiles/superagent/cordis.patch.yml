@@ -1,0 +1,743 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
+  config:
+    preference: dark
+# Two access modes only: Strict (read-only, every action asks) and Full access
+# (no sandbox, no prompts). The intermediate workspace-write preset and any
+# other configured entry are deliberately absent, so the selector offers these
+# two plus a non-selectable `custom` label when knobs match neither.
+- id: permission
+  name: "@deepseek-ai/dsh-permission-presets"
+  config:
+    presets:
+      strict:
+        sandbox: read-only
+        approval: ask
+        name: Strict
+        description: Reads only, and asks before every action that needs approval.
+      full:
+        sandbox: danger-full-access
+        approval: never
+        name: Full access
+        description: No sandbox and no approval prompts.
+    defaultPreset: full
+# The installer spawns `pnpm` from PATH, and this box has no pnpm there. Point
+# it at the corepack shim that already exists instead of installing one.
+- id: plugin-manager
+  name: "@deepseek-ai/dsh-plugin-manager"
+  config:
+    pnpmCommand: /home/celos/.nvm/versions/node/v22.23.5/bin/pnpm
+# dsh-superagent: this profile's own orchestrator state, separate from the
+# parrot-ai instance so the two never share one SQLite database.
+- id: dsh-superagent
+  name: dsh-superagent
+  config:
+    stateDir: /home/celos/super-anything/.dsh-standalone/home/state/superagent
+    bridgePort: 9401
+    # bridgeToken comes from SUPERAGENT_BRIDGE_TOKEN (environment, or
+    # .mcp-cli-bridge/codemode/.env via scripts/studio-start.sh); never commit it here.
+  disabled: false
+# Mounted so this instance has the GitHub Source settings block the deployment
+# check needs. Its source stays disabled in settings, so the live watcher on
+# the parrot-ai instance (:3082) remains the only one polling GitHub.
+- id: dsh-superagent-github
+  name: dsh-superagent/github-watch
+- id: dsh-superagent-worker-preset
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    id: dsh-superagent-worker
+    name: dsh-superagent executor
+    description: Executor Sessions only, not for manual selection. Foreground
+      commands over 5 s move to the background; only execution tools are
+      mounted.
+    order: 90
+    plugins:
+      - id: persona
+        name: '@deepseek-ai/dsh-persona'
+        config:
+          prefix: You are a coding agent powered by the {{model}} model.
+      - id: agent-instructions
+        name: '@deepseek-ai/dsh-agent-instructions'
+        config:
+          maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
+      # A foreground command waits at most 5 s, then the shell tool moves it to a background job.
+      - id: shell
+        name: cordis:group
+        group: true
+        isolate:
+          shell: true
+        config:
+          - id: bash-sandbox
+            name: '@deepseek-ai/dsh-bash-sandbox'
+            disabled: !!js process.platform === 'win32'
+            config:
+              timeoutMs: 5000
+              maxTimeoutMs: 5000
+          - id: pwsh-sandbox
+            name: '@deepseek-ai/dsh-pwsh-sandbox'
+            disabled: !!js process.platform !== 'win32'
+            config:
+              timeoutMs: 5000
+              maxTimeoutMs: 5000
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+      - id: tool-fs
+        name: '@deepseek-ai/dsh-tool-fs'
+      - id: tool-fs-search
+        name: '@deepseek-ai/dsh-tool-fs-search'
+        config:
+          sampleOverCapGlobResults: false
+      # A wait for a job ends after 5 s too; the job's end wakes the worker with its result.
+      - id: tool-jobs
+        name: '@deepseek-ai/dsh-tool-jobs'
+        config:
+          waitTimeoutMs: 5000
+          maxWaitTimeoutMs: 5000
+      - id: skill-filesystem
+        name: '@deepseek-ai/dsh-skill-filesystem'
+      - id: tool-skill
+        name: '@deepseek-ai/dsh-tool-skill'
+      - id: compaction
+        name: cordis:group
+        group: true
+        isolate:
+          compaction: true
+          toolResultPruner: true
+        config:
+          - id: compaction-basic
+            name: '@deepseek-ai/dsh-compaction-basic'
+          - id: command-compact
+            name: '@deepseek-ai/dsh-command-compact'
+          - id: tool-result-pruner
+            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+            config:
+              thresholdChars: 8192
+              headChars: 4096
+              tailChars: 1024
+      - id: delegation
+        name: cordis:group
+        group: true
+        isolate:
+          workflowEngine: true
+        config:
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              modelSelection: true
+              modelDiscovery: true
+              agentPreset: standard
+      - id: tool-todo
+        name: '@deepseek-ai/dsh-tool-todo'
+        config:
+          allowParallelInProgress: true
+      - id: tool-web
+        name: '@deepseek-ai/dsh-tool-web'
+        config:
+          fetch: false
+          searchTimeoutMs: 60000
+# The agent preset of the main Session (ROUTER_PRESET in src/app/sessions.ts). The worker's 5-second shell and job waits, so a command or a wait does not hold back the next candidates, and
+# only what the main Session uses: no subagents, web, file search or writes, todo list, questions to a person, presenting,
+# plan mode, plugin manager, scheduling, goals or workflows. No persona: the main Session's prompt is complete, so it has
+# no other section.
+- id: dsh-superagent-router-preset
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    id: dsh-superagent-router
+    name: dsh-superagent main Session
+    description: The main Session only, not for manual selection. Foreground
+      commands and task waits over 5 s move to the background; only routing
+      tools are mounted.
+    order: 91
+    plugins:
+      - id: agent-instructions
+        name: '@deepseek-ai/dsh-agent-instructions'
+        config:
+          maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
+      - id: shell
+        name: cordis:group
+        group: true
+        isolate:
+          shell: true
+        config:
+          - id: bash-sandbox
+            name: '@deepseek-ai/dsh-bash-sandbox'
+            disabled: !!js process.platform === 'win32'
+            config:
+              timeoutMs: 5000
+              maxTimeoutMs: 5000
+          - id: pwsh-sandbox
+            name: '@deepseek-ai/dsh-pwsh-sandbox'
+            disabled: !!js process.platform !== 'win32'
+            config:
+              timeoutMs: 5000
+              maxTimeoutMs: 5000
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+      - id: tool-fs
+        name: '@deepseek-ai/dsh-tool-fs'
+        config:
+          write: false
+          edit: false
+      - id: tool-jobs
+        name: '@deepseek-ai/dsh-tool-jobs'
+        config:
+          waitTimeoutMs: 5000
+          maxWaitTimeoutMs: 5000
+      - id: skill-filesystem
+        name: '@deepseek-ai/dsh-skill-filesystem'
+      - id: tool-skill
+        name: '@deepseek-ai/dsh-tool-skill'
+      - id: compaction
+        name: cordis:group
+        group: true
+        isolate:
+          compaction: true
+          toolResultPruner: true
+        config:
+          - id: compaction-basic
+            name: '@deepseek-ai/dsh-compaction-basic'
+          - id: command-compact
+            name: '@deepseek-ai/dsh-command-compact'
+          - id: tool-result-pruner
+            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+            config:
+              thresholdChars: 8192
+              headChars: 4096
+              tailChars: 1024
+- id: mcp-client-codemode
+  disabled: false
+
+# --- subagent delegation repair (2026-11-29) -------------------------------
+# @deepseek-ai/dsh-web-app disables the built-in spawn delegation tool, leaving
+# only the claude-code and codex products as subagent providers. Both are
+# unauthenticated on this box (each CLI answers "Not logged in"), so every
+# delegation attempt died before producing output. Re-enable the in-process
+# spawn provider, which runs on this harness's own model credentials, and raise
+# the shared per-tree capacity from its default of 8 to 24.
+- id: subagent
+  name: '@deepseek-ai/dsh-subagent'
+  config:
+    maxActiveSubagents: 24
+    maxDepth: 1
+- id: tool-subagent-control
+  name: '@deepseek-ai/dsh-tool-subagent-control'
+  disabled: false
+- id: tool-subagent
+  name: '@deepseek-ai/dsh-tool-subagent'
+  config:
+    provider: spawn
+    toolName: subagent
+  disabled: false
+
+# --- product subagent pipelines (2026-11-29) -------------------------------
+# Neither product ships with credentials on this box. Both are routed at
+# DeepSeek's API. The key value is NOT stored here: each env entry below
+# resolves at load time from the DEEPSEEK_API_KEY environment variable
+# (!!js process.env lookup, the same mechanism as the !!js expressions
+# elsewhere in this file). Supply that variable via the harness home .env
+# (home/.env, materialized into the process environment at boot) or the
+# launching shell environment; the credentials store (home/.credentials.yaml)
+# does not feed these subprocess env blocks, whose providers take literal
+# strings only. See SECURITY-ROTATION-RUNBOOK.md. Originally routed using
+# the key already in home/.credentials.yaml:
+#   claude-code -> https://api.deepseek.com/anthropic  (Anthropic Messages wire)
+#   codex       -> https://api.deepseek.com/v1         (OpenAI Responses wire,
+#                  configured in $HOME/.codex/config.toml)
+# The subprocess seam scrubs ambient credentials, so the key must be supplied
+# here explicitly rather than inherited from the parent environment.
+- id: subagent-claude-code
+  name: '@deepseek-ai/dsh-subagent-claude-code'
+  config:
+    model: deepseek-flash
+    env:
+      ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
+      ANTHROPIC_AUTH_TOKEN: !!js "process.env.DEEPSEEK_API_KEY ?? ''"
+      ANTHROPIC_MODEL: deepseek-flash
+      ANTHROPIC_SMALL_FAST_MODEL: deepseek-flash
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '1048576'
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+- id: subagent-codex
+  name: '@deepseek-ai/dsh-subagent-codex'
+  config:
+    env:
+      DEEPSEEK_API_KEY: !!js "process.env.DEEPSEEK_API_KEY ?? ''"
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: opencode
+    model: iceman-free
+    reasoningEffort: medium
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
+  config:
+    transcriptView: compact
+- id: ui-conversation
+  name: "@deepseek-ai/dsh-client-ui-conversation"
+  config:
+    busyEnter: steer
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      anthropic: {}
+      opencode:
+        apiKeyEnv: OPENCODE_API_KEY
+        displayName: OpenCode Free
+        api: openai-completions
+        baseURL: https://opencode.ai/inference/openai/v1
+        models:
+          - id: subq-savant-1.4-free
+            name: SubQ Savant 1.4 Free
+            contextWindow: 4194304
+            maxTokens: 4194304
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: tinsel-alpha-free
+            name: Tinsel Alpha Free
+            contextWindow: 1048576
+            maxTokens: 524288
+            input:
+              - text
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: seaglass-alpha-free
+            name: Seaglass Alpha Free
+            contextWindow: 1048576
+            maxTokens: 131072
+            input:
+              - text
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: tidepool-alpha-free
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: hy4-flash-free
+            name: Hy4 flash Free
+            contextWindow: 1048576
+            maxTokens: 65536
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: iceman-free
+            name: Iceman Free
+            contextWindow: 262144
+            maxTokens: 131072
+            input:
+              - text
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: flint-40b-free
+            name: Flint 40B Free
+            contextWindow: 262144
+            maxTokens: 65536
+            input:
+              - text
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: deepseek-v4.1-flash-free
+            name: DeepSeek V4.1 Flash Free
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: nemotron-3.5-super-vl-free
+            name: Nemotron 3.5 Super VL Free
+            contextWindow: 1048576
+            maxTokens: 131072
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: mimo-v2.6-flash-free
+            name: MiMo-V2.6-Flash Free
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: nemotron-3.5-lightning-free
+            name: Nemotron 3.5 Lightning Free
+            contextWindow: 262144
+            maxTokens: 262144
+            input:
+              - text
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: big-pickle
+            name: Big Pickle
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: jev-1.13
+            name: Jev 1.13
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: claude-fable-5-1
+            name: Claude Fable 5 1
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: claude-haiku-5-5
+            name: Claude Haiku 5 5
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: claude-opus-5-5
+            name: Claude Opus 5 5
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: claude-sonnet-5-5
+            name: Claude Sonnet 5 5
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: deepseek-v4.1-flash
+            name: Deepseek V4.1 Flash
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: deepseek-v4-pro
+            name: Deepseek V4 Pro
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-3.5-flash-lite
+            name: Gemini 3.5 Flash Lite
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-3.8-flash
+            name: Gemini 3.8 Flash
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-4-argon
+            name: Gemini 4 Argon
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: glm-5.3
+            name: Glm 5.3
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: glm-5.3-flash
+            name: Glm 5.3 Flash
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-5.3-codex
+            name: Gpt 5.3 Codex
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-5.3-codex-spark
+            name: Gpt 5.3 Codex Spark
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-5.4-mini
+            name: Gpt 5.4 Mini
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-5.4-nano
+            name: Gpt 5.4 Nano
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-5.5
+            name: Gpt 5.5
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-5.5-pro
+            name: Gpt 5.5 Pro
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-6-astra
+            name: Gpt 6 Astra
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-6.1-sol
+            name: Gpt 6.1 Sol
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-6-luna
+            name: Gpt 6 Luna
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-5.6-terra
+            name: Gpt 5.6 Terra
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: grok-4.7
+            name: Grok 4.7
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: grok-build-0.1
+            name: Grok Build 0.1
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: kimi-k3
+            name: Kimi K3
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: muse-wonder-1.0
+            name: Muse Wonder 1.0
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: qwen3.8-flash
+            name: Qwen3.8 Flash
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-live-1
+            name: Gpt Live 1
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: jev-1.13-free
+            name: Jev 1.13 Free
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: muse-ember-1.0
+            name: Muse Ember 1.0
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: claude-fable-5-2
+            name: Claude Fable 5 2
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-4-carbon
+            name: Gemini 4 Carbon
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-decision-1
+            name: Gemini Decision 1
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-6-luna-decision
+            name: Gpt 6 Luna Decision
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-4-hydrogen
+            name: Gemini 4 Hydrogen
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-nano-banana-2.1
+            name: Gemini Nano Banana 2.1
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-6.2-sol
+            name: Gpt 6.2 Sol
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-6.2-astra
+            name: Gpt 6.2 Astra
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-4-neon
+            name: Gemini 4 Neon
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: bge-m3
+            name: Bge M3
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: voyage-4
+            name: Voyage 4
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: voyage-code-4
+            name: Voyage Code 4
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gemini-omni-1.2-flash
+            name: Gemini Omni 1.2 Flash
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: gpt-live-1.1
+            name: Gpt Live 1.1
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: jev-1.14
+            name: Jev 1.14
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: kimi-k3.1-pro
+            name: Kimi K3.1 Pro
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: deepseek-v4.1-flash-ultra-fast
+            name: Deepseek V4.1 Flash Ultra Fast
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+          - id: amazon-ergo-1.0
+            name: Amazon Ergo 1.0
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
+        modelOverrides: {}
+        compat:
+          chatTemplateKwargs: {}
+          chatTemplateArgs: {}
+        defaultContextWindow: 200000
+        defaultMaxTokens: 32000
+        defaultInput:
+          - text
+        headers: {}
+        thinkingBudgets: {}
+        streamIdleTimeoutMs: 300000
+        maxRequestImageBytes: 20971520
+        maxRequestImages: 50
+        requestImageBudgetCount: 20
+        requestImagePixelBudget: 4194304
+      local-8085:
+        displayName: Local llama.cpp :8085
+        api: openai-completions
+        baseURL: http://127.0.0.1:8085/v1
+        apiKeyEnv: LOCAL_LLAMA_API_KEY
+        models:
+          - id: openset-27b-ternary.gguf
+            name: OpenSet 27B Ternary
+            contextWindow: 8192
+            maxTokens: 4096
+            input:
+              - text
+- id: agent-preset-registry
+  name: "@deepseek-ai/dsh-agent-preset-registry"
+  config:
+    default: standard
+    selectedDefault: standard

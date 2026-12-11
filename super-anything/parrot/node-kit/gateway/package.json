@@ -1,0 +1,13 @@
+{
+  "name": "parrot-ai-gateway",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Code Mode gateway: two model-facing tools over an MCP upstream plus a scoped native host tool catalog.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,19 @@
+# Skarn gateway for this machine — fronts the heavy-output local servers so
+# their scans run inside the Landlock+seccomp sandbox and their results shrink.
+# Self-contained capability: binary is ./bin/skarn; this config is loaded from
+# the cwd (or via --config) and no longer lives in the Skarn source repo.
+
+[gateway]
+passthrough = false
+namespace_separator = "__"
+isolation = "auto"
+
+# The cli-bridge downstream is a sibling capability (its binary and its cwd must
+# stay project-root relative because its wrappers use repos/<name> paths).
+[servers.clibridge]
+enabled = true
+transport = "stdio"
+command = "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3/.mcp-cli-bridge/cli-bridge-rs"
+args = []
+cwd = "/home/celos/.deepai-code/scratch/2026-11-29-ok-i-want-to-clone-b050f7b3"
+env = { PATH = "/home/celos/tools/parse-venv/bin:/home/celos/tools:/usr/local/bin:/usr/bin:/bin" }

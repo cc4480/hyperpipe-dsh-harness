@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rea — Anything</title>
+<style>
+:root{--ink:#0B0F14;--panel:#10161D;--signal:#3DF5A3;--fog:#E8EEF4;--muted:#8A9AA8;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box} body{margin:0;background:var(--ink);color:var(--fog);font:15px/1.65 "Inter","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:rgba(11,15,20,.9);position:sticky;top:0;backdrop-filter:blur(10px)}
+nav{display:flex;gap:20px;align-items:center;height:60px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none} nav a:hover{color:var(--fog)}
+.brand{display:flex;gap:9px;align-items:center;color:var(--fog);font-weight:600;margin-right:auto}
+.brand svg{width:24px;height:24px}
+main{padding:44px 0 80px}
+h1{letter-spacing:-.02em} h2{letter-spacing:-.01em;margin-top:2em}
+a{color:var(--signal)} code{background:#161E27;padding:.12em .35em;border-radius:4px;font-size:.92em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14px} th,td{border:1px solid var(--line);padding:8px 10px;text-align:left} th{background:var(--panel)}
+blockquote{margin:1em 0;padding:.4em 1em;border-left:3px solid var(--signal);color:var(--muted)}
+img{max-width:100%}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:13px}
+</style></head><body>
+<header><div class="wrap"><nav>
+<a class="brand" href="/site/index.html"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g></svg>anything</a>
+<a href="/site/docs/index.html">Overview</a><a href="/site/docs/quickstart.html">Quickstart</a><a href="/site/docs/apps/README.html">Apps</a><a href="/site/docs/use-cases.html">Use cases</a><a href="/site/docs/autonomy.html">Autonomy</a><a href="/site/index.html">Landing</a>
+</nav></div></header>
+<main class="wrap"><p align="center"><img src="/brand/png/anything-mark-512.png" width="56" alt="Anything"></p>
+<h1>rea</h1>
+<p><strong>reverse-engineering</strong> · 274 tools (157 unique) · skill <code>cap-rea</code></p>
+<p><strong>Trigger:</strong> "rea", "reverse this binary", "reverse engineer this", "disassemble this", "understand this binary"</p>
+<p>Understand how a binary, app, firmware image, or runtime behaviour works: disassembly, prototypes, call graphs, comparisons, tracing.</p>
+<blockquote><p>Not for: Android-only APK work (use rea-android), document extraction (parse-anything), porting code (rust-anything), rebuilding an app (craft-anything).</p></blockquote>
+<h2>Start here</h2>
+<table><thead><tr><th>tool</th><th>what it does</th></tr></thead><tbody><tr><td><code>binary_session</code></td><td>Inspect current target, provider capabilities, analysis and server identity without starting analysis</td></tr><tr><td><code>open_binary</code></td><td>Open a validated local artifact or analysis database and bind its analysis provider</td></tr><tr><td><code>binary_overview</code></td><td>Summarize the bound document, complete provider-inventory procedure/string row counts, and segments when supported</td></tr><tr><td><code>inspect_analysis_settings</code></td><td>Inspect REA's editable runtime admission sizes, deadlines and worker heaps, their bounds, launch values and application points</td></tr></tbody></table>
+<h2>Recipes</h2>
+<h3>Locate a function in a binary</h3>
+<ol><li><code>binary_session</code> to confirm the target and provider</li><li><code>open_binary</code> with the path</li><li><code>binary_overview</code> for counts, segments, entry points</li><li><code>inspect_analysis_settings</code> and raise the deadline for large binaries</li><li><code>search_*</code> / <code>list_*</code> to find the function, then <code>inspect_function</code>-family tools</li><li><code>annotate_native_function</code> once you understand it</li></ol>
+<h3>Compare two builds</h3>
+<ol><li>Bind each build with <code>open_binary</code> into its own session</li><li><code>binary_overview</code> on both to confirm the same layout</li><li><code>compare_*</code> tools to diff procedures and strings</li></ol>
+<h2>Rules</h2>
+<ul><li>274 tools, the largest surface; search by family: inspect_*, list_*, compare_*, trace_*.</li><li>Five submodules are uninitialised in the checkout, so the tools that need Ghidra/IDA/Frida may report their engine as unavailable.</li><li>Edits change analysis metadata, never executable bytes.</li></ul>
+<h2>Gates</h2>
+<ul><li>Check the provider is available; uninitialised submodules disable Ghidra/IDA tools.</li></ul>
+<h2>Wiring</h2>
+<ul><li>server prefix: <code>rea.</code></li><li>docs: <code>/home/celos/anything-suite/rea/README.md</code></li><li>discover: <code>codemode.search("rea")</code> then <code>describe</code> then <code>execute</code></li><li>overlaps: <code>rea-android</code></li></ul>
+<hr>
+<p><a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a></p></main>
+<footer class="wrap">Anything · the open-source capability layer for agents · powered by DSH</footer>
+</body></html>

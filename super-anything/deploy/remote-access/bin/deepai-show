@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Show/raise the DeepAI Code window; start the app if it is not running.
+set -uo pipefail
+
+APP="/opt/DeepAI Code/deepai-code"
+JS="$HOME/.local/share/deepai-code/show-window.js"
+LOG="$HOME/.deepai-code/launch.log"
+
+mkdir -p "$(dirname "$LOG")"
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LOG"; }
+
+# The Anything UI is useless without this app and this app is useless to the UI
+# without its model transport, so both are always started together - whichever
+# icon was clicked.
+start_anything() {
+  local launcher=/home/celos/super-anything/start-anything-ui.sh no_open=0
+  [ -x "$launcher" ] || return 0
+  # Do not spam a fresh browser tab when the UI is already up and answering.
+  if systemctl --user is-active --quiet dsh-web && ss -ltn 2>/dev/null | grep -q ':7777 '; then
+    no_open=1
+    log "Anything UI already up"
+  else
+    log "starting the Anything UI"
+  fi
+  ANYTHING_NO_OPEN=$no_open setsid "$launcher" >>"$LOG" 2>&1 9>&- &
+}
+
+# Real (non-zombie) running instance? A zombie from a crashed launch used to
+# make this script think the app was already up, so it only tried to raise a
+# window that did not exist and exited silently.
+running_pid() {
+  local p st
+  for p in $(pgrep -f "^/opt/DeepAI Code/deepai-code$" 2>/dev/null); do
+    st=$(ps -o stat= -p "$p" 2>/dev/null) || continue
+    case "$st" in
+      Z*|"") continue ;;
+    esac
+    echo "$p"
+    return 0
+  done
+  return 1
+}
+
+if pid=$(running_pid); then
+  log "already running (pid $pid); raising window"
+  qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$JS" >/dev/null 2>&1 || true
+  qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1 || true
+  start_anything
+  exit 0
+fi
+
+log "not running; launching"
+
+XA=$(ls /run/user/1000/xauth_* 2>/dev/null | head -1)
+systemd-run --user --collect --unit="deepai-code-launch-$(date +%s)" \
+  --setenv=DISPLAY=:0 \
+  --setenv=WAYLAND_DISPLAY=wayland-0 \
+  --setenv=XDG_RUNTIME_DIR=/run/user/1000 \
+  --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+  ${XA:+--setenv=XAUTHORITY=$XA} \
+  --setenv=HOME="$HOME" --setenv=PATH="$PATH" \
+  --setenv=T3CODE_DISABLE_AUTO_UPDATE=true \
+  /usr/bin/env -u ELECTRON_RUN_AS_NODE "$APP"
+log "launch requested"
+
+start_anything
+exit 0

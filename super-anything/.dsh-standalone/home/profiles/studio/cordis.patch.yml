@@ -1,0 +1,836 @@
+# Patch layer for the studio profile (applied after every bundle).
+# Gives the harness agent the Super-Anything code-mode gateway (all apps/tools).
+# A new row must be added through `insert`; a bare row is only an override of
+# an existing entry id and fails with 'entry "..." not found'.
+- insert:
+    - id: mcp-server-codemode
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      config:
+        serverName: codemode
+        transport: stdio
+        command: /home/celos/.local/node22/bin/node
+        args:
+          - /home/celos/super-anything/.mcp-cli-bridge/codemode/server.js
+        cwd: /home/celos/super-anything/.mcp-cli-bridge/codemode
+        startupTimeoutMs: 60000
+
+# Owner preference: run unconstrained. Full access, no sandbox, no approval
+# prompts (the Studio UI has no approval bridge yet, so "ask" would stall).
+- id: permission
+  name: '@deepseek-ai/dsh-permission-presets'
+  config:
+    presets:
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+        name: workspace-write
+        description: Write inside the workspace and permitted temporary directories; wider retries require approval.
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+        name: danger-full-access
+        description: Full file access without approval prompts.
+      strict:
+        sandbox: read-only
+        approval: ask
+        name: Strict
+        description: Reads only, and asks before every action that needs approval.
+      full:
+        sandbox: danger-full-access
+        approval: never
+        name: Full access
+        description: No sandbox and no approval prompts.
+    defaultPreset: danger-full-access
+- id: approval
+  name: '@deepseek-ai/dsh-user-approval'
+  config:
+    policy: never
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      deepseek:
+        apiKeyEnv: "DEEPSEEK_API_KEY"
+      qwen:
+        apiKeyEnv: "QWEN_API_KEY"
+        displayName: "Qwen (DashScope)"
+        api: "openai-completions"
+        baseURL: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+        models:
+          - id: qwen4-max
+            name: Qwen4-Max (Token Plan)
+            contextWindow: 262144
+            maxTokens: 32768
+            input: [text]
+          - id: qwen3.8-max
+            name: Qwen3.8-Max (Token Plan)
+            contextWindow: 262144
+            maxTokens: 32768
+            input: [text]
+          - id: qwen3.8-flash
+            name: Qwen3.8-Flash (Token Plan)
+            contextWindow: 262144
+            maxTokens: 32768
+            input: [text]
+          - id: qwen3.7-max
+            name: Qwen3.7-Max (Token Plan)
+            contextWindow: 262144
+            maxTokens: 32768
+            input: [text]
+          - id: qwen3.7-plus
+            name: Qwen3.7-Plus (Token Plan)
+            contextWindow: 262144
+            maxTokens: 32768
+            input: [text]
+          - id: qwen3.6-flash
+            name: Qwen3.6-Flash (Token Plan)
+            contextWindow: 262144
+            maxTokens: 32768
+            input: [text]
+          - id: glm-5.4
+            name: GLM-5.4 (Token Plan)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [text]
+          - id: glm-5.3
+            name: GLM-5.3 (Token Plan)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [text]
+          - id: glm-5.2
+            name: GLM-5.2 (Token Plan)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [text]
+          - id: deepseek-v4-pro-0813
+            name: DeepSeek V4 Pro 0813 (Token Plan)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [text]
+          - id: deepseek-v4-pro
+            name: DeepSeek V4 Pro (Token Plan)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [text]
+          - id: deepseek-v4-flash-0731
+            name: DeepSeek V4 Flash 0731 (Token Plan)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [text]
+          - id: deepseek-v4.1-flash-1017
+            name: DeepSeek V4.1 Flash 1017 (Token Plan)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [text]
+          - id: deepseek-v4.1-flash
+            name: DeepSeek V4.1 Flash (Token Plan)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [text]
+          - id: auto
+            name: Auto (Token Plan)
+            contextWindow: 131072
+            maxTokens: 16384
+            input: [text]
+      opencode:
+        apiKeyEnv: "OPENCODE_API_KEY"
+        displayName: "OpenCode Free"
+        api: "openai-completions"
+        baseURL: "http://127.0.0.1:3460/v1"
+        models:
+          - id: "subq-savant-1.4-free"
+            name: "SubQ Savant 1.4 Free"
+            contextWindow: 4194304
+            maxTokens: 4194304
+            input:
+              - "text"
+              - "image"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "tinsel-alpha-free"
+            name: "Tinsel Alpha Free"
+            contextWindow: 1048576
+            maxTokens: 524288
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "seaglass-alpha-free"
+            name: "Seaglass Alpha Free"
+            contextWindow: 1048576
+            maxTokens: 131072
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "tidepool-alpha-free"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "hy4-flash-free"
+            name: "Hy4 flash Free"
+            contextWindow: 1048576
+            maxTokens: 65536
+            input:
+              - "text"
+              - "image"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "iceman-free"
+            name: "Iceman Free"
+            contextWindow: 262144
+            maxTokens: 131072
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "flint-40b-free"
+            name: "Flint 40B Free"
+            contextWindow: 262144
+            maxTokens: 65536
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "deepseek-v4.1-flash-free"
+            name: "DeepSeek V4.1 Flash Free"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+              - "image"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "nemotron-3.5-super-vl-free"
+            name: "Nemotron 3.5 Super VL Free"
+            contextWindow: 1048576
+            maxTokens: 131072
+            input:
+              - "text"
+              - "image"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "mimo-v2.6-flash-free"
+            name: "MiMo-V2.6-Flash Free"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+              - "image"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "nemotron-3.5-lightning-free"
+            name: "Nemotron 3.5 Lightning Free"
+            contextWindow: 262144
+            maxTokens: 262144
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "big-pickle"
+            name: "Big Pickle"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "jev-1.13"
+            name: "Jev 1.13"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "claude-fable-5-1"
+            name: "Claude Fable 5 1"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "claude-haiku-5-5"
+            name: "Claude Haiku 5 5"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "claude-opus-5-5"
+            name: "Claude Opus 5 5"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "claude-sonnet-5-5"
+            name: "Claude Sonnet 5 5"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "deepseek-v4.1-flash"
+            name: "Deepseek V4.1 Flash"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "deepseek-v4-pro"
+            name: "Deepseek V4 Pro"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-3.5-flash-lite"
+            name: "Gemini 3.5 Flash Lite"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-3.8-flash"
+            name: "Gemini 3.8 Flash"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-4-argon"
+            name: "Gemini 4 Argon"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "glm-5.3"
+            name: "Glm 5.3"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "glm-5.3-flash"
+            name: "Glm 5.3 Flash"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-5.3-codex"
+            name: "Gpt 5.3 Codex"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-5.3-codex-spark"
+            name: "Gpt 5.3 Codex Spark"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-5.4-mini"
+            name: "Gpt 5.4 Mini"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-5.4-nano"
+            name: "Gpt 5.4 Nano"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-5.5"
+            name: "Gpt 5.5"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-5.5-pro"
+            name: "Gpt 5.5 Pro"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-6-astra"
+            name: "Gpt 6 Astra"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-6.1-sol"
+            name: "Gpt 6.1 Sol"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-6-luna"
+            name: "Gpt 6 Luna"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-5.6-terra"
+            name: "Gpt 5.6 Terra"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "grok-4.7"
+            name: "Grok 4.7"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "grok-build-0.1"
+            name: "Grok Build 0.1"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "kimi-k3"
+            name: "Kimi K3"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "muse-wonder-1.0"
+            name: "Muse Wonder 1.0"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "qwen3.8-flash"
+            name: "Qwen3.8 Flash"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-live-1"
+            name: "Gpt Live 1"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "jev-1.13-free"
+            name: "Jev 1.13 Free"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "muse-ember-1.0"
+            name: "Muse Ember 1.0"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "claude-fable-5-2"
+            name: "Claude Fable 5 2"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-4-carbon"
+            name: "Gemini 4 Carbon"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-decision-1"
+            name: "Gemini Decision 1"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-6-luna-decision"
+            name: "Gpt 6 Luna Decision"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-4-hydrogen"
+            name: "Gemini 4 Hydrogen"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-nano-banana-2.1"
+            name: "Gemini Nano Banana 2.1"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-6.2-sol"
+            name: "Gpt 6.2 Sol"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-6.2-astra"
+            name: "Gpt 6.2 Astra"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-4-neon"
+            name: "Gemini 4 Neon"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "bge-m3"
+            name: "Bge M3"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "voyage-4"
+            name: "Voyage 4"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "voyage-code-4"
+            name: "Voyage Code 4"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gemini-omni-1.2-flash"
+            name: "Gemini Omni 1.2 Flash"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "gpt-live-1.1"
+            name: "Gpt Live 1.1"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "jev-1.14"
+            name: "Jev 1.14"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "kimi-k3.1-pro"
+            name: "Kimi K3.1 Pro"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "deepseek-v4.1-flash-ultra-fast"
+            name: "Deepseek V4.1 Flash Ultra Fast"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+          - id: "amazon-ergo-1.0"
+            name: "Amazon Ergo 1.0"
+            contextWindow: 200000
+            maxTokens: 32000
+            input:
+              - "text"
+            compat:
+              chatTemplateKwargs:
+                {}
+              chatTemplateArgs:
+                {}
+        modelOverrides:
+          {}
+        compat:
+          chatTemplateKwargs:
+            {}
+          chatTemplateArgs:
+            {}
+        defaultContextWindow: 200000
+        defaultMaxTokens: 32000
+        defaultInput:
+          - "text"
+        headers:
+          {}
+        thinkingBudgets:
+          {}
+        streamIdleTimeoutMs: 300000
+        maxRequestImageBytes: 20971520
+        maxRequestImages: 50
+        requestImageBudgetCount: 20
+        requestImagePixelBudget: 4194304
+      local-8085:
+        displayName: Local llama.cpp :8085
+        api: openai-completions
+        baseURL: http://127.0.0.1:8085/v1
+        apiKeyEnv: LOCAL_LLAMA_API_KEY
+        models:
+          - id: openset-27b-ternary.gguf
+            name: OpenSet 27B Ternary
+            contextWindow: 8192
+            maxTokens: 4096
+            input:
+              - text

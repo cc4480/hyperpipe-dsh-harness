@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomy — Anything</title>
+<style>
+:root{--ink:#0B0F14;--panel:#10161D;--signal:#3DF5A3;--fog:#E8EEF4;--muted:#8A9AA8;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box} body{margin:0;background:var(--ink);color:var(--fog);font:15px/1.65 "Inter","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:rgba(11,15,20,.9);position:sticky;top:0;backdrop-filter:blur(10px)}
+nav{display:flex;gap:20px;align-items:center;height:60px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none} nav a:hover{color:var(--fog)}
+.brand{display:flex;gap:9px;align-items:center;color:var(--fog);font-weight:600;margin-right:auto}
+.brand svg{width:24px;height:24px}
+main{padding:44px 0 80px}
+h1{letter-spacing:-.02em} h2{letter-spacing:-.01em;margin-top:2em}
+a{color:var(--signal)} code{background:#161E27;padding:.12em .35em;border-radius:4px;font-size:.92em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14px} th,td{border:1px solid var(--line);padding:8px 10px;text-align:left} th{background:var(--panel)}
+blockquote{margin:1em 0;padding:.4em 1em;border-left:3px solid var(--signal);color:var(--muted)}
+img{max-width:100%}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:13px}
+</style></head><body>
+<header><div class="wrap"><nav>
+<a class="brand" href="/site/index.html"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g></svg>anything</a>
+<a href="/site/docs/index.html">Overview</a><a href="/site/docs/quickstart.html">Quickstart</a><a href="/site/docs/apps/README.html">Apps</a><a href="/site/docs/use-cases.html">Use cases</a><a href="/site/docs/autonomy.html">Autonomy</a><a href="/site/index.html">Landing</a>
+</nav></div></header>
+<main class="wrap"><p align="center"><img src="/brand/png/anything-mark-512.png" width="56" alt="Anything"></p>
+<h1>Autonomy</h1>
+<p>Two pieces: <strong>superagent</strong> runs the tickets, <strong>autonomy-anything</strong> feeds them.</p>
+<h2>What superagent does</h2>
+<p>A DeepSeek Harness bundle that turns authorized requests into Tickets, runs each in its own DSH session and directory, and reports back — with a panel showing what needs a person. In this install: 14 <code>orchestrator_*</code> tools over a loopback bridge, GitHub source disabled, eval mode <code>observe</code>, zero tickets.</p>
+<h2>What autonomy-anything adds</h2>
+<p>Superagent's tools can route work but nothing can create a trigger. Autonomy-anything is the intake: a goal queue, an observe/armed gate, and an interval loop.</p>
+<table><thead><tr><th>tool</th><th>role</th></tr></thead><tbody><tr><td><code>autonomy_status</code></td><td>mode, queue, loop, bridge health</td></tr><tr><td><code>autonomy_queue</code></td><td>stage goals (never submits)</td></tr><tr><td><code>autonomy_config</code></td><td><code>observe</code> or <code>armed</code>, max in flight, interval</td></tr><tr><td><code>autonomy_submit</code></td><td>one goal, armed + <code>confirm:true</code></td></tr><tr><td><code>autonomy_loop</code></td><td>start / stop / tick</td></tr></tbody></table>
+<h2>The loop</h2>
+<pre><code class="language-">goal → queue → arm → tick → POST /work → ticket → worker session → report</code></pre>
+<p>A tick submits only when armed and below <code>max_in_flight</code> (default 1). Every submitted goal is recorded in the queue as <code>submitted</code> with its ticket id.</p>
+<h2>Activation</h2>
+<p>Two files, one restart:</p>
+<ol><li><code>repos/autonomy-anything/patch/0001-bridge-work-route.patch</code> — adds <code>POST /work</code></li></ol>
+<p>to superagent's bridge (bearer token, loopback only).</p>
+<ol><li><code>patch/worker-codemode.yml</code> — mounts the codemode gateway in the worker preset so</li></ol>
+<p>workers see all 642 tools.</p>
+<p><code>patch/apply.sh</code> applies both with backups and rebuilds. The running process keeps its old code until restarted.</p>
+<h2>Safety</h2>
+<ul><li>Observe by default; direct submit needs <code>armed + confirm:true</code>.</li><li>Workers run <code>danger-full-access</code> as you — arm deliberately, keep one in flight.</li><li>No internet triggers: the GitHub source is disabled, so autonomy here is goal-driven.</li><li>The bridge token is a privilege: it can drive the orchestrator.</li></ul>
+<hr>
+<p><a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a></p></main>
+<footer class="wrap">Anything · the open-source capability layer for agents · powered by DSH</footer>
+</body></html>

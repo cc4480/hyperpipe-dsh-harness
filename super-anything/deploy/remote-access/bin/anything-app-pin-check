@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Verify and enforce the pinned dsh ("Anything") installation.
+
+The Anything UI is a local dsh install under super-anything/.dsh-standalone.
+It has no self-update, but a pnpm update or plugin install would silently
+replace the exact build the model bridge and profiles are tuned for. This
+records a baseline of the installed package versions and key files, keeps the
+install tree read-only, and reports any drift.
+"""
+import glob, hashlib, json, os, re, subprocess, sys, time
+
+ROOT = '/home/celos/super-anything/.dsh-standalone'
+NODE = ROOT + '/node_modules'
+PIN = os.path.expanduser('~') + '/.dsh-anything-pin.json'
+WATCHED = [
+    ROOT + '/package.json',
+    ROOT + '/pnpm-lock.yaml',
+    NODE + '/.modules.yaml',
+    NODE + '/@deepseek-ai/dsh/package.json',
+    NODE + '/@deepseek-ai/dsh/lib/bin.js',
+]
+
+
+def notify(title, body):
+    try:
+        subprocess.run(['notify-send', '-i', 'dialog-warning', title, body], timeout=10)
+    except Exception:
+        pass
+
+
+def digest(path):
+    hasher = hashlib.sha256()
+    with open(path, 'rb') as handle:
+        while True:
+            chunk = handle.read(1 << 20)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def versions():
+    found = {}
+    for path in sorted(glob.glob(NODE + '/@deepseek-ai/*/package.json')):
+        try:
+            with open(path) as handle:
+                data = json.load(handle)
+            found[data.get('name') or path] = data.get('version')
+        except Exception:
+            continue
+    return found
+
+
+def snapshot():
+    files = {}
+    for path in WATCHED:
+        try:
+            info = os.stat(path)
+        except OSError:
+            continue
+        files[path] = {'size': info.st_size, 'sha256': digest(path)}
+    return {'recorded': time.strftime('%Y-%m-%dT%H:%M:%S%z'), 'versions': versions(), 'files': files}
+
+
+def load_pin():
+    try:
+        with open(PIN) as handle:
+            return json.load(handle)
+    except Exception:
+        return None
+
+
+def save_pin(pin):
+    temporary = PIN + '.tmp'
+    with open(temporary, 'w') as handle:
+        json.dump(pin, handle, indent=2)
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, PIN)
+
+
+def writable(path):
+    try:
+        return bool(os.stat(path).st_mode & 0o222)
+    except OSError:
+        return False
+
+
+def freeze(paths, report):
+    for path in paths:
+        if writable(path):
+            try:
+                os.chmod(path, os.stat(path).st_mode & 0o555)
+                report.append('mode repaired: ' + path)
+            except OSError:
+                pass
+
+
+def harden(report):
+    """The install tree must stay read-only so nothing can replace or patch it."""
+    if writable(NODE):
+        try:
+            subprocess.run(['chmod', '-R', 'a-w', NODE], timeout=300, check=False)
+            report.append('install tree re-locked')
+        except Exception as error:
+            report.append('could not re-lock install tree: %s' % error)
+    harden_files = [ROOT + '/package.json', ROOT + '/pnpm-lock.yaml']
+    freeze(harden_files, report)
+
+
+def main():
+    if '--init' in sys.argv or load_pin() is None:
+        pin = snapshot()
+        save_pin(pin)
+        harden([])
+        print('anything-app-pin: baseline recorded for %d packages' % len(pin['versions']))
+        return 0
+
+    pin = load_pin()
+    report = []
+    current = versions()
+    recorded = pin.get('versions', {})
+    for name in sorted(set(recorded) | set(current)):
+        if recorded.get(name) != current.get(name):
+            report.append('package changed: %s %s -> %s' % (name, recorded.get(name), current.get(name)))
+    for path, info in pin.get('files', {}).items():
+        try:
+            now = os.stat(path)
+        except OSError:
+            report.append('missing: ' + path)
+            continue
+        if now.st_size != info.get('size') or digest(path) != info.get('sha256'):
+            report.append('content changed: ' + path)
+    harden(report)
+
+    changed = [line for line in report if not line.startswith('mode repaired') and line != 'install tree re-locked']
+    for line in report:
+        print('anything-app-pin: ' + line)
+    if changed:
+        print('anything-app-pin: CHANGED')
+        notify('Anything changed', 'The pinned dsh install differs from the recorded baseline; settings and profiles may need a check.')
+        return 1
+    if report:
+        print('anything-app-pin: repaired')
+        return 0
+    print('anything-app-pin: pinned and unchanged')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

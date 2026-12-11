@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>autonomy-anything — Anything</title>
+<style>
+:root{--ink:#0B0F14;--panel:#10161D;--signal:#3DF5A3;--fog:#E8EEF4;--muted:#8A9AA8;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box} body{margin:0;background:var(--ink);color:var(--fog);font:15px/1.65 "Inter","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:rgba(11,15,20,.9);position:sticky;top:0;backdrop-filter:blur(10px)}
+nav{display:flex;gap:20px;align-items:center;height:60px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none} nav a:hover{color:var(--fog)}
+.brand{display:flex;gap:9px;align-items:center;color:var(--fog);font-weight:600;margin-right:auto}
+.brand svg{width:24px;height:24px}
+main{padding:44px 0 80px}
+h1{letter-spacing:-.02em} h2{letter-spacing:-.01em;margin-top:2em}
+a{color:var(--signal)} code{background:#161E27;padding:.12em .35em;border-radius:4px;font-size:.92em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14px} th,td{border:1px solid var(--line);padding:8px 10px;text-align:left} th{background:var(--panel)}
+blockquote{margin:1em 0;padding:.4em 1em;border-left:3px solid var(--signal);color:var(--muted)}
+img{max-width:100%}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:13px}
+</style></head><body>
+<header><div class="wrap"><nav>
+<a class="brand" href="/site/index.html"><svg viewBox="0 0 512 512"><g stroke="#3DF5A3" stroke-width="44" stroke-linecap="round"><line x1="256" y1="256" x2="256" y2="106"/><line x1="256" y1="256" x2="386" y2="181"/><line x1="256" y1="256" x2="386" y2="331"/><line x1="256" y1="256" x2="256" y2="406"/><line x1="256" y1="256" x2="126" y2="331"/><line x1="256" y1="256" x2="126" y2="181"/></g></svg>anything</a>
+<a href="/site/docs/index.html">Overview</a><a href="/site/docs/quickstart.html">Quickstart</a><a href="/site/docs/apps/README.html">Apps</a><a href="/site/docs/use-cases.html">Use cases</a><a href="/site/docs/autonomy.html">Autonomy</a><a href="/site/index.html">Landing</a>
+</nav></div></header>
+<main class="wrap"><p align="center"><img src="/brand/png/anything-mark-512.png" width="56" alt="Anything"></p>
+<h1>autonomy-anything</h1>
+<p><strong>autonomy-loop</strong> · 6 tools (6 unique) · skill <code>cap-autonomy-anything</code></p>
+<p><strong>Trigger:</strong> "autonomy", "run the loop", "queue this and let it run", "work autonomously"</p>
+<p>Queue goals and drive the superagent loop: stage work, arm submission deliberately, then tick or run the interval loop that turns goals into tickets.</p>
+<blockquote><p>Not for: Normal task work (just do it); when superagent is paused; or when the bridge has no POST /work route.</p></blockquote>
+<h2>Start here</h2>
+<table><thead><tr><th>tool</th><th>what it does</th></tr></thead><tbody><tr><td><code>autonomy_status</code></td><td>One call: mode (observe/armed), queue counts, loop state, and the connected superagent bridge (paused, eval mode, ticket count)</td></tr><tr><td><code>autonomy_config</code></td><td>Read or change the loop gate</td></tr><tr><td><code>autonomy_queue</code></td><td>Manage the goal queue: add a goal, list goals, or clear finished ones</td></tr><tr><td><code>autonomy_submit</code></td><td>Submit one goal immediately as a superagent ticket</td></tr><tr><td><code>autonomy_verify</code></td><td>Record a verification result for a goal</td></tr><tr><td><code>autonomy_loop</code></td><td>Drive the queue: start/stop the interval loop, read its state, or tick it once</td></tr></tbody></table>
+<h2>Recipes</h2>
+<h3>Run one goal through superagent</h3>
+<ol><li><code>autonomy_status</code> — bridge ok, paused, eval mode</li><li><code>autonomy_queue</code> action=add to stage the goal</li><li><code>autonomy_config</code> mode=armed only when you mean it</li><li><code>autonomy_loop</code> action=tick — the loop submits up to max_in_flight</li><li><code>autonomy_status</code> again; the ticket appears in superagent's panel</li></ol>
+<h2>Rules</h2>
+<ul><li>Observe by default. A direct submit needs mode=armed AND confirm=true; the loop only submits when armed.</li><li>Arming is logged to state/arm-log.jsonl with actor, source and timestamp; only autonomy_config can arm.</li><li>Hard caps: max_ticks (default 20) stops the loop; repeat_limit (default 5) halts on the same goal text repeating.</li><li>A goal with requires_verification stays flagged in queue.unverified until autonomy_verify records passed=true.</li><li>Each submitted goal becomes a superagent ticket whose worker runs danger-full-access as this user - arm deliberately.</li></ul>
+<h2>Gates</h2>
+<ul><li>Never arm without an explicit instruction from the person.</li><li>A patch goal is not done until autonomy_verify passed=true.</li><li>The loop halts at max_ticks or when one goal text repeats repeat_limit times.</li></ul>
+<h2>Wiring</h2>
+<ul><li>server prefix: <code>autonomy-anything.</code></li><li>docs: <code>/home/celos/super-anything/repos/autonomy-anything/README.md</code></li><li>discover: <code>codemode.search("autonomy-anything")</code> then <code>describe</code> then <code>execute</code></li><li>overlaps: <code>superagent</code></li></ul>
+<hr>
+<p><a href="https://github.com/deepseek-ai/deepseek-harness"><img alt="" src="https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white"></a></p></main>
+<footer class="wrap">Anything · the open-source capability layer for agents · powered by DSH</footer>
+</body></html>

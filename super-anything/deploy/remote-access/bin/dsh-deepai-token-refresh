@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Refresh the DeepAI model transport state used by the dsh web 'deepai' route.
+
+DeepAI Code serves its model transport on a random loopback port and authenticates
+it with an in-process capability token, both regenerated on every app start. This
+script finds that port, recovers the capability from the app's own memory, proves
+it against the transport, and records it for the local relay (127.0.0.1:39949) plus
+the dsh credential store.
+
+Nothing is printed except status words.
+"""
+import http.client, json, multiprocessing, os, queue, re, shutil, subprocess
+import sys, threading, time
+
+HOME = '/home/celos/super-anything/.dsh-standalone/home'
+STORE = HOME + '/.credentials.yaml'
+STATE = HOME + '/.deepai-transport.json'
+REF = 'DEEPAI_TRANSPORT_TOKEN'
+LEGACY = 'T3_DEEPAI_MODEL_TOKEN'
+PROBE = json.dumps({
+    "model": "zzz-not-a-real-model",
+    "messages": [{"role": "user", "content": "x"}],
+    "max_tokens": 1,
+}).encode()
+NOT_A_MODEL = 'is not available on this endpoint'
+UNAUTHORIZED = 'authentication required'
+ASCII_ONLY = re.compile(b'[0-9a-f]{64}')
+WITH_WIDE = re.compile(b'(?:[0-9a-f]\x00){64}')
+_local = threading.local()
+
+
+def log(message):
+    print('deepai-transport-refresh: ' + message)
+
+
+def server_pid():
+    """The app's server child: it hosts the transport and the agent harnesses."""
+    found = []
+    for entry in os.listdir('/proc'):
+        if not entry.isdigit():
+            continue
+        try:
+            with open('/proc/' + entry + '/cmdline', 'rb') as handle:
+                cmdline = handle.read().split(b'\0')
+        except OSError:
+            continue
+        joined = b' '.join(cmdline).decode('utf-8', 'replace')
+        if 'compileCache' in joined and 'deepai-code' in joined:
+            found.append(int(entry))
+    return found[0] if len(found) == 1 else (found[0] if found else None)
+
+
+def start_time(pid):
+    try:
+        fields = open('/proc/%d/stat' % pid).read().rsplit(')', 1)[1].split()
+        return fields[19]
+    except Exception:
+        return None
+
+
+def read_json(path):
+    try:
+        with open(path) as handle:
+            return json.load(handle)
+    except Exception:
+        return {}
+
+
+def request(port, path, token, body=None):
+    headers = {'authorization': 'Bearer ' + token}
+    if body:
+        headers['content-type'] = 'application/json'
+    for attempt in (0, 1):
+        connections = getattr(_local, 'connections', None)
+        if connections is None:
+            connections = {}
+            _local.connections = connections
+        connection = connections.get(port)
+        if connection is None:
+            connection = http.client.HTTPConnection('127.0.0.1', port, timeout=8)
+            connections[port] = connection
+        try:
+            connection.request('POST' if body else 'GET', path, body=body, headers=headers)
+            response = connection.getresponse()
+            return response.status, response.read(400).decode('utf-8', 'replace')
+        except Exception:
+            try:
+                connection.close()
+            except Exception:
+                pass
+            connections.pop(port, None)
+    return 0, ''
+
+
+def offers_transport(port):
+    status, text = request(port, '/model-status', 'x' * 48)
+    return status == 403 and UNAUTHORIZED in text
+
+
+def transport_port(pid):
+    try:
+        out = subprocess.run(['ss', '-ltnp'], capture_output=True, text=True, timeout=15).stdout
+    except Exception:
+        return None
+    ports = []
+    for line in out.splitlines():
+        if 'pid=%d,' % pid not in line and 'pid=%d)' % pid not in line:
+            continue
+        match = re.search(r'127\.0\.0\.1:(\d+)', line)
+        if match:
+            ports.append(int(match.group(1)))
+    for port in ports:
+        if offers_transport(port):
+            return port
+    return None
+
+
+def authenticated(port, token):
+    status, text = request(port, '/model-status', token)
+    return bool(status) and UNAUTHORIZED not in text
+
+
+def is_capability(port, token):
+    status, text = request(port, '/chat/completions', token, PROBE)
+    return bool(status) and NOT_A_MODEL in text
+
+
+def scan(job):
+    pid, ranges, wide = job
+    found = []
+    handle = os.open('/proc/%d/mem' % pid, os.O_RDONLY)
+    try:
+        for low, high in ranges:
+            offset = low
+            while offset < high:
+                want = min(1 << 20, high - offset)
+                try:
+                    chunk = os.pread(handle, want, offset)
+                except OSError:
+                    offset += 4096
+                    continue
+                if not chunk:
+                    break
+                for match in ASCII_ONLY.finditer(chunk):
+                    found.append(match.group().decode())
+                if wide:
+                    for match in WITH_WIDE.finditer(chunk):
+                        found.append(match.group().decode('utf-16-le'))
+                offset += len(chunk)
+    finally:
+        os.close(handle)
+    return found
+
+
+def scan_memory(pid, wide):
+    ranges = []
+    for line in open('/proc/%d/maps' % pid):
+        parts = line.split()
+        if len(parts) < 2 or 'r' not in parts[1] or len(parts) > 5:
+            continue
+        low, high = [int(value, 16) for value in parts[0].split('-')]
+        ranges.append((low, high))
+    jobs = []
+    step = 40
+    for start in range(0, len(ranges), step):
+        jobs.append((pid, ranges[start:start + step], wide))
+    workers = min(8, multiprocessing.cpu_count() or 2)
+    if workers <= 1:
+        chunks = [scan(job) for job in jobs]
+    else:
+        with multiprocessing.get_context('fork').Pool(workers) as pool:
+            chunks = pool.map(scan, jobs)
+    seen = set()
+    out = []
+    for chunk in chunks:
+        for token in chunk:
+            if token not in seen:
+                seen.add(token)
+                out.append(token)
+    return out
+
+
+def filter_tokens(tokens, predicate):
+    accepted = []
+    lock = threading.Lock()
+    work = queue.Queue()
+    for token in tokens:
+        work.put(token)
+
+    def worker():
+        while True:
+            try:
+                token = work.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                if predicate(token):
+                    with lock:
+                        accepted.append(token)
+            except Exception:
+                pass
+
+    threads = [threading.Thread(target=worker, daemon=True) for _ in range(12)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return accepted
+
+
+def extract(pid, port):
+    for wide in (False, True):
+        tokens = scan_memory(pid, wide)
+        if not tokens:
+            continue
+        allowed = filter_tokens(tokens, lambda token: authenticated(port, token))
+        log('%d candidates, %d pass authentication' % (len(tokens), len(allowed)))
+        for token in allowed:
+            if is_capability(port, token):
+                return token
+    return None
+
+
+def write_ref(token):
+    try:
+        text = open(STORE).read()
+    except OSError as error:
+        log('cannot read credential store: %s' % error)
+        return False
+    text = re.sub(r'^\s{2}' + LEGACY + r':.*\n', '', text, flags=re.M)
+    pattern = re.compile(r'^(\s{2})(' + REF + r'): .*$', re.M)
+    if pattern.search(text):
+        updated = pattern.sub(lambda match: match.group(1) + REF + ': ' + token, text, count=1)
+    else:
+        if not re.search(r'^refs:\s*$', text, re.M):
+            text = text.rstrip('\n') + '\nrefs:\n'
+        updated = text.rstrip('\n') + '\n  ' + REF + ': ' + token + '\n'
+    if updated == text:
+        return True
+    try:
+        shutil.copy2(STORE, STORE + '.bak-token-' + time.strftime('%Y%m%d'))
+    except OSError:
+        pass
+    temporary = STORE + '.tmp'
+    with open(temporary, 'w') as handle:
+        handle.write(updated)
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, STORE)
+    return True
+
+
+def write_state(state):
+    temporary = STATE + '.tmp'
+    with open(temporary, 'w') as handle:
+        json.dump(state, handle)
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, STATE)
+
+
+def ensure_relay():
+    try:
+        active = subprocess.run(['systemctl', '--user', 'is-active', '--quiet', 'dsh-deepai-relay'], timeout=15).returncode == 0
+    except Exception:
+        return
+    if not active:
+        subprocess.run(['systemctl', '--user', 'start', 'dsh-deepai-relay'], timeout=30, capture_output=True)
+
+
+def main():
+    pid = server_pid()
+    if not pid:
+        log('DeepAI Code is not running')
+        return 1
+    started = start_time(pid)
+    cached = read_json(STATE)
+    if cached.get('pid') == pid and cached.get('started') == started and cached.get('port') and cached.get('token'):
+        try:
+            if re.search(r'^\s{2}' + REF + r': \S', open(STORE).read(), re.M):
+                ensure_relay()
+                return 0
+        except OSError:
+            pass
+
+    port = transport_port(pid)
+    if not port:
+        log('model transport is not listening yet')
+        return 1
+    token = extract(pid, port)
+    if not token:
+        log('could not recover the transport token')
+        return 1
+    if not write_ref(token):
+        return 1
+    write_state({'pid': pid, 'started': started, 'port': port, 'token': token})
+    ensure_relay()
+    if cached.get('port') == port and cached.get('token') == token:
+        log('current')
+        return 0
+    log('updated')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

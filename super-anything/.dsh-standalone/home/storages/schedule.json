@@ -1,0 +1,192 @@
+{
+  "unit": {
+    "name": "schedule",
+    "version": 2
+  },
+  "global": null,
+  "tables": {
+    "tasks": {
+      "schedule-d3078dca-bdd3-439f-882d-056efc384c1f": {
+        "record": {
+          "id": "schedule-d3078dca-bdd3-439f-882d-056efc384c1f",
+          "kind": "rrule",
+          "title": "Daily DeepSeek-search watch: DeepSeek Harness releases",
+          "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file.",
+          "rrule": "DTSTART;TZID=America/Monterrey:20261130T090000\nRRULE:FREQ=DAILY;COUNT=365",
+          "scheduledAt": "2026-12-11T15:00:00.000Z"
+        },
+        "involvedSessionIds": [
+          "session-5a12e8b4-8fb9-4d94-8dc0-a8f814504bc4",
+          "session-2b6f067c-bcc1-4ca4-9116-76fd88a4fa9e"
+        ],
+        "status": "active",
+        "createdAt": "2026-11-29T16:29:36.152Z",
+        "updatedAt": "2026-12-10T15:00:02.288Z",
+        "target": {
+          "kind": "new",
+          "create": {
+            "cwd": "/home/celos/Desktop",
+            "agentPreset": "standard"
+          }
+        },
+        "lastDelivery": {
+          "scheduledAt": "2026-12-10T15:00:00.000Z",
+          "deliveredAt": "2026-12-10T15:00:02.288Z",
+          "messageId": "e48bec5a-acd3-4d01-8b10-2b377e0b13ef",
+          "targetSessionId": "session-58dbb56b-3734-4d54-8226-86bb7c084e57"
+        },
+        "deliveryHistory": {
+          "records": [
+            {
+              "scheduledAt": "2026-11-30T15:00:00.000Z",
+              "deliveredAt": "2026-11-30T15:00:00.549Z",
+              "messageId": "5bc15f8b-e8cc-492b-b6dd-3ac37058e5ee",
+              "targetSessionId": "session-b01b3046-9935-44e3-87f2-027222eb8d8a",
+              "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file."
+            },
+            {
+              "scheduledAt": "2026-12-07T15:00:00.000Z",
+              "deliveredAt": "2026-12-08T01:35:21.578Z",
+              "messageId": "27f06ed7-b0f4-4adb-a4d8-ad3d82b5ded3",
+              "targetSessionId": "session-1b824114-1615-47bd-85de-93a3af7c0fcd",
+              "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file."
+            },
+            {
+              "scheduledAt": "2026-12-08T15:00:00.000Z",
+              "deliveredAt": "2026-12-08T15:00:00.545Z",
+              "messageId": "3d7e81a2-7171-438e-a1e5-429e85fb09db",
+              "targetSessionId": "session-0c872f7d-3bfa-45eb-acb1-c8c788a2eb54",
+              "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file."
+            },
+            {
+              "scheduledAt": "2026-12-09T15:00:00.000Z",
+              "deliveredAt": "2026-12-09T15:04:31.886Z",
+              "messageId": "e234a2f5-727c-4dd0-b87d-f15e88095de7",
+              "targetSessionId": "session-05e9a0b5-cbfa-4076-ae4d-538c9b8e1c1a",
+              "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file."
+            },
+            {
+              "scheduledAt": "2026-12-10T15:00:00.000Z",
+              "deliveredAt": "2026-12-10T15:00:02.288Z",
+              "messageId": "e48bec5a-acd3-4d01-8b10-2b377e0b13ef",
+              "targetSessionId": "session-58dbb56b-3734-4d54-8226-86bb7c084e57",
+              "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file."
+            }
+          ],
+          "earlierRecordsUnavailable": false,
+          "earlierRecordsPruned": false
+        }
+      },
+      "schedule-68bc7935-284c-4535-aee6-9571048a1024": {
+        "record": {
+          "id": "schedule-68bc7935-284c-4535-aee6-9571048a1024",
+          "kind": "rrule",
+          "title": "Daily independent audit of the DSH install",
+          "prompt": "You are an independent auditor of a DSH install. You did not make these changes and you owe them no benefit of the doubt.\n\n1. Run: sh /home/celos/Desktop/anything/dsh-audit-facts.sh\n2. Run: sh /home/celos/Desktop/anything/dsh-evals.sh   (13 assertions; exit 0 = pass)\n3. Read both critically. Look for:\n   - checks that pass but cannot fail (a check that always says ok is not a check)\n   - a heartbeat older than 10 minutes, or a self-check whose failing line still reports rc=0\n   - files changed on disk with no matching journal entry\n   - journal entries whose \"undo\" no longer works (deleted path, renamed function)\n   - public (0.0.0.0 / tailnet) listeners that are unexplained\n   - permission presets other than strict/full, or any widening of sandbox/approval\n   - a stale catalog, upstream lastError values, or an eval that was skipped rather than run\n   - claims in ~/Desktop/AGENTS.md that the facts contradict\n4. Write ~/Desktop/anything/audits/audit-<YYYY-MM-DD>.md with: verdict (pass / pass-with-findings / fail), findings ordered by severity, and for each one the exact command you ran to establish it.\n5. Append one journal entry: sh /home/celos/Desktop/anything/dsh-op.sh add \"audit: <N> finding(s)\" \"<one-line summary>\" \"review ~/Desktop/anything/audits/audit-<date>.md\"\n6. Reply with only: the verdict, and the top three findings (or \"none\").\n\nConstraints: read-only otherwise. Do not repair, restart, install, edit configs, or delete anything. The audit file and the journal entry are the only writes you may make.",
+          "rrule": "DTSTART;TZID=America/Monterrey:20261130T180000\nRRULE:FREQ=DAILY;COUNT=365",
+          "scheduledAt": "2026-12-11T00:00:00.000Z"
+        },
+        "involvedSessionIds": [
+          "session-5a12e8b4-8fb9-4d94-8dc0-a8f814504bc4",
+          "session-2b6f067c-bcc1-4ca4-9116-76fd88a4fa9e"
+        ],
+        "status": "active",
+        "createdAt": "2026-11-29T17:03:08.587Z",
+        "updatedAt": "2026-12-10T06:47:24.778Z",
+        "pendingDelivery": {
+          "targetSessionId": "session-65495346-220c-4199-b83b-b5c3624311ee"
+        },
+        "target": {
+          "kind": "new",
+          "create": {
+            "cwd": "/home/celos/Desktop",
+            "agentPreset": "standard"
+          }
+        },
+        "lastDelivery": {
+          "scheduledAt": "2026-12-10T00:00:00.000Z",
+          "deliveredAt": "2026-12-10T06:47:24.778Z",
+          "messageId": "4098e770-edf6-4962-8eed-d309f003f005",
+          "targetSessionId": "session-e3a32a2d-276f-482c-bf76-6512ce130be5"
+        },
+        "deliveryHistory": {
+          "records": [
+            {
+              "scheduledAt": "2026-12-01T00:00:00.000Z",
+              "deliveredAt": "2026-12-01T00:00:00.437Z",
+              "messageId": "95b9964c-8eec-4e90-88e3-4bbe731f48fa",
+              "targetSessionId": "session-138ff380-351c-45ad-920a-b26ba3cbf725",
+              "prompt": "You are an independent auditor of a DSH install. You did not make these changes and you owe them no benefit of the doubt.\n\n1. Run: sh /home/celos/Desktop/anything/dsh-audit-facts.sh\n2. Run: sh /home/celos/Desktop/anything/dsh-evals.sh   (13 assertions; exit 0 = pass)\n3. Read both critically. Look for:\n   - checks that pass but cannot fail (a check that always says ok is not a check)\n   - a heartbeat older than 10 minutes, or a self-check whose failing line still reports rc=0\n   - files changed on disk with no matching journal entry\n   - journal entries whose \"undo\" no longer works (deleted path, renamed function)\n   - public (0.0.0.0 / tailnet) listeners that are unexplained\n   - permission presets other than strict/full, or any widening of sandbox/approval\n   - a stale catalog, upstream lastError values, or an eval that was skipped rather than run\n   - claims in ~/Desktop/AGENTS.md that the facts contradict\n4. Write ~/Desktop/anything/audits/audit-<YYYY-MM-DD>.md with: verdict (pass / pass-with-findings / fail), findings ordered by severity, and for each one the exact command you ran to establish it.\n5. Append one journal entry: sh /home/celos/Desktop/anything/dsh-op.sh add \"audit: <N> finding(s)\" \"<one-line summary>\" \"review ~/Desktop/anything/audits/audit-<date>.md\"\n6. Reply with only: the verdict, and the top three findings (or \"none\").\n\nConstraints: read-only otherwise. Do not repair, restart, install, edit configs, or delete anything. The audit file and the journal entry are the only writes you may make."
+            },
+            {
+              "scheduledAt": "2026-12-08T00:00:00.000Z",
+              "deliveredAt": "2026-12-08T01:35:22.513Z",
+              "messageId": "4de57ae2-fd36-4991-8cf1-f5490f81b2fd",
+              "targetSessionId": "session-008ffb8f-b425-4475-889a-fa54f4328582",
+              "prompt": "You are an independent auditor of a DSH install. You did not make these changes and you owe them no benefit of the doubt.\n\n1. Run: sh /home/celos/Desktop/anything/dsh-audit-facts.sh\n2. Run: sh /home/celos/Desktop/anything/dsh-evals.sh   (13 assertions; exit 0 = pass)\n3. Read both critically. Look for:\n   - checks that pass but cannot fail (a check that always says ok is not a check)\n   - a heartbeat older than 10 minutes, or a self-check whose failing line still reports rc=0\n   - files changed on disk with no matching journal entry\n   - journal entries whose \"undo\" no longer works (deleted path, renamed function)\n   - public (0.0.0.0 / tailnet) listeners that are unexplained\n   - permission presets other than strict/full, or any widening of sandbox/approval\n   - a stale catalog, upstream lastError values, or an eval that was skipped rather than run\n   - claims in ~/Desktop/AGENTS.md that the facts contradict\n4. Write ~/Desktop/anything/audits/audit-<YYYY-MM-DD>.md with: verdict (pass / pass-with-findings / fail), findings ordered by severity, and for each one the exact command you ran to establish it.\n5. Append one journal entry: sh /home/celos/Desktop/anything/dsh-op.sh add \"audit: <N> finding(s)\" \"<one-line summary>\" \"review ~/Desktop/anything/audits/audit-<date>.md\"\n6. Reply with only: the verdict, and the top three findings (or \"none\").\n\nConstraints: read-only otherwise. Do not repair, restart, install, edit configs, or delete anything. The audit file and the journal entry are the only writes you may make."
+            },
+            {
+              "scheduledAt": "2026-12-09T00:00:00.000Z",
+              "deliveredAt": "2026-12-09T14:43:13.010Z",
+              "messageId": "47e9ea1c-af33-45ff-a791-34db0e4d3c94",
+              "targetSessionId": "session-bdd9d029-8c4d-49ea-86d9-9a5f942a031b",
+              "prompt": "You are an independent auditor of a DSH install. You did not make these changes and you owe them no benefit of the doubt.\n\n1. Run: sh /home/celos/Desktop/anything/dsh-audit-facts.sh\n2. Run: sh /home/celos/Desktop/anything/dsh-evals.sh   (13 assertions; exit 0 = pass)\n3. Read both critically. Look for:\n   - checks that pass but cannot fail (a check that always says ok is not a check)\n   - a heartbeat older than 10 minutes, or a self-check whose failing line still reports rc=0\n   - files changed on disk with no matching journal entry\n   - journal entries whose \"undo\" no longer works (deleted path, renamed function)\n   - public (0.0.0.0 / tailnet) listeners that are unexplained\n   - permission presets other than strict/full, or any widening of sandbox/approval\n   - a stale catalog, upstream lastError values, or an eval that was skipped rather than run\n   - claims in ~/Desktop/AGENTS.md that the facts contradict\n4. Write ~/Desktop/anything/audits/audit-<YYYY-MM-DD>.md with: verdict (pass / pass-with-findings / fail), findings ordered by severity, and for each one the exact command you ran to establish it.\n5. Append one journal entry: sh /home/celos/Desktop/anything/dsh-op.sh add \"audit: <N> finding(s)\" \"<one-line summary>\" \"review ~/Desktop/anything/audits/audit-<date>.md\"\n6. Reply with only: the verdict, and the top three findings (or \"none\").\n\nConstraints: read-only otherwise. Do not repair, restart, install, edit configs, or delete anything. The audit file and the journal entry are the only writes you may make."
+            },
+            {
+              "scheduledAt": "2026-12-10T00:00:00.000Z",
+              "deliveredAt": "2026-12-10T06:47:24.778Z",
+              "messageId": "4098e770-edf6-4962-8eed-d309f003f005",
+              "targetSessionId": "session-e3a32a2d-276f-482c-bf76-6512ce130be5",
+              "prompt": "You are an independent auditor of a DSH install. You did not make these changes and you owe them no benefit of the doubt.\n\n1. Run: sh /home/celos/Desktop/anything/dsh-audit-facts.sh\n2. Run: sh /home/celos/Desktop/anything/dsh-evals.sh   (13 assertions; exit 0 = pass)\n3. Read both critically. Look for:\n   - checks that pass but cannot fail (a check that always says ok is not a check)\n   - a heartbeat older than 10 minutes, or a self-check whose failing line still reports rc=0\n   - files changed on disk with no matching journal entry\n   - journal entries whose \"undo\" no longer works (deleted path, renamed function)\n   - public (0.0.0.0 / tailnet) listeners that are unexplained\n   - permission presets other than strict/full, or any widening of sandbox/approval\n   - a stale catalog, upstream lastError values, or an eval that was skipped rather than run\n   - claims in ~/Desktop/AGENTS.md that the facts contradict\n4. Write ~/Desktop/anything/audits/audit-<YYYY-MM-DD>.md with: verdict (pass / pass-with-findings / fail), findings ordered by severity, and for each one the exact command you ran to establish it.\n5. Append one journal entry: sh /home/celos/Desktop/anything/dsh-op.sh add \"audit: <N> finding(s)\" \"<one-line summary>\" \"review ~/Desktop/anything/audits/audit-<date>.md\"\n6. Reply with only: the verdict, and the top three findings (or \"none\").\n\nConstraints: read-only otherwise. Do not repair, restart, install, edit configs, or delete anything. The audit file and the journal entry are the only writes you may make."
+            }
+          ],
+          "earlierRecordsUnavailable": false,
+          "earlierRecordsPruned": false
+        }
+      },
+      "schedule-f0e067fa-75d7-4a11-980d-ae9d653f97cd": {
+        "record": {
+          "id": "schedule-f0e067fa-75d7-4a11-980d-ae9d653f97cd",
+          "kind": "rrule",
+          "title": "Weekly self-improvement: verify facts, update skills, add guards",
+          "prompt": "You are the maintainer of this DSH install's own knowledge. Its root is /home/celos/super-anything (the old ~/.deepai-code/scratch path is gone). Use absolute paths only.\n\n1. Gather truth: run `sh /home/celos/Desktop/anything/dsh-audit-facts.sh`, `sh /home/celos/Desktop/anything/dsh-evals.sh`, and `tail -30 /home/celos/Desktop/anything/dsh-health.log`. Note every FAIL.\n2. Re-verify the skill: open `/home/celos/super-anything/.dsh-standalone/home/skills/dsh-ops/SKILL.md`. For each `Verify:` line and each factual claim (paths, commands, expected output), actually run the command. Produce a list: claim -> holds / broken (with the observed output).\n3. Update the skill where reality differs. Add facts learned, delete facts that are no longer true, correct wrong commands. Keep it dense; it is loaded into agent context.\n4. Look for repetition: read the last 40 entries of `/home/celos/Desktop/anything/dsh-operations.jsonl`. If the SAME class of failure appears twice or more, add a guard for it: a check in `/home/celos/Desktop/anything/dsh-selfcheck.sh`, or an assertion in `/home/celos/super-anything/.mcp-cli-bridge/codemode/evals.mjs`. A guard must be able to fail and must state the expected value in its detail.\n5. Verify your own changes: run `sh /home/celos/Desktop/anything/dsh-selfcheck.sh --quiet` and `sh /home/celos/Desktop/anything/dsh-evals.sh`; both must end clean. If you broke something, revert rather than leaving the system worse.\n6. Journal every change with `sh /home/celos/Desktop/anything/dsh-op.sh add \"<what>\" \"<why>\" \"<undo>\"`, and write a short report to `/home/celos/Desktop/anything/improvements/improve-<YYYY-MM-DD>.md`: claims checked, claims broken, guards added, open questions.\n7. Reply with: how many claims you checked, how many were wrong, and which guards you added (or \"none\").\n\nConstraints: never widen sandbox, approval, or the permission menu. Never handle credentials. Do not restart the service or an orchestrator. Only markdown, shell checks, and the eval file are editable; configs stay generated from manifest.json.",
+          "rrule": "DTSTART;TZID=America/Monterrey:20261130T080000\nRRULE:FREQ=WEEKLY;BYDAY=SU;COUNT=104",
+          "scheduledAt": "2026-12-13T14:00:00.000Z"
+        },
+        "involvedSessionIds": [
+          "session-5a12e8b4-8fb9-4d94-8dc0-a8f814504bc4",
+          "session-2b6f067c-bcc1-4ca4-9116-76fd88a4fa9e"
+        ],
+        "status": "active",
+        "createdAt": "2026-11-29T18:10:25.327Z",
+        "updatedAt": "2026-12-08T01:35:22.770Z",
+        "target": {
+          "kind": "new",
+          "create": {
+            "cwd": "/home/celos/Desktop",
+            "agentPreset": "standard"
+          }
+        },
+        "lastDelivery": {
+          "scheduledAt": "2026-12-06T14:00:00.000Z",
+          "deliveredAt": "2026-12-08T01:35:22.770Z",
+          "messageId": "cfdcb255-5561-4942-829b-3994d4acbfbb",
+          "targetSessionId": "session-dc9deabc-865e-4e88-8234-32057a4209f0"
+        },
+        "deliveryHistory": {
+          "records": [
+            {
+              "scheduledAt": "2026-12-06T14:00:00.000Z",
+              "deliveredAt": "2026-12-08T01:35:22.770Z",
+              "messageId": "cfdcb255-5561-4942-829b-3994d4acbfbb",
+              "targetSessionId": "session-dc9deabc-865e-4e88-8234-32057a4209f0",
+              "prompt": "You are the maintainer of this DSH install's own knowledge. Its root is /home/celos/super-anything (the old ~/.deepai-code/scratch path is gone). Use absolute paths only.\n\n1. Gather truth: run `sh /home/celos/Desktop/anything/dsh-audit-facts.sh`, `sh /home/celos/Desktop/anything/dsh-evals.sh`, and `tail -30 /home/celos/Desktop/anything/dsh-health.log`. Note every FAIL.\n2. Re-verify the skill: open `/home/celos/super-anything/.dsh-standalone/home/skills/dsh-ops/SKILL.md`. For each `Verify:` line and each factual claim (paths, commands, expected output), actually run the command. Produce a list: claim -> holds / broken (with the observed output).\n3. Update the skill where reality differs. Add facts learned, delete facts that are no longer true, correct wrong commands. Keep it dense; it is loaded into agent context.\n4. Look for repetition: read the last 40 entries of `/home/celos/Desktop/anything/dsh-operations.jsonl`. If the SAME class of failure appears twice or more, add a guard for it: a check in `/home/celos/Desktop/anything/dsh-selfcheck.sh`, or an assertion in `/home/celos/super-anything/.mcp-cli-bridge/codemode/evals.mjs`. A guard must be able to fail and must state the expected value in its detail.\n5. Verify your own changes: run `sh /home/celos/Desktop/anything/dsh-selfcheck.sh --quiet` and `sh /home/celos/Desktop/anything/dsh-evals.sh`; both must end clean. If you broke something, revert rather than leaving the system worse.\n6. Journal every change with `sh /home/celos/Desktop/anything/dsh-op.sh add \"<what>\" \"<why>\" \"<undo>\"`, and write a short report to `/home/celos/Desktop/anything/improvements/improve-<YYYY-MM-DD>.md`: claims checked, claims broken, guards added, open questions.\n7. Reply with: how many claims you checked, how many were wrong, and which guards you added (or \"none\").\n\nConstraints: never widen sandbox, approval, or the permission menu. Never handle credentials. Do not restart the service or an orchestrator. Only markdown, shell checks, and the eval file are editable; configs stay generated from manifest.json."
+            }
+          ],
+          "earlierRecordsUnavailable": false,
+          "earlierRecordsPruned": false
+        }
+      }
+    }
+  }
+}

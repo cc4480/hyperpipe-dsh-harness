@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Expose the loopback Anything UI on every address other devices can use.
+
+dsh binds 127.0.0.1 only (binding every interface is refused by design, and the
+desktop needs the loopback address). This forwards the LAN address, and the
+Tailscale address when the tailnet is up, to 127.0.0.1 on the same port, leaving
+Host and Origin untouched so the app's trusted-host fence judges the real
+authority.
+
+By default the bridge binds the Tailscale interface only
+(tailscale0 addresses, i.e. 100.64.0.0/10). Plain-LAN IPv4 addresses are
+skipped, so the plaintext bridge is never exposed to the wider LAN. Set
+LAN_BRIDGE_ALL_INTERFACES=1 to also bind the LAN address (plaintext HTTP on
+the LAN; use only on a trusted network) or TAILSCALE_ONLY=0 to opt out of
+the restriction. Raw byte piping and Host/Origin preservation are unchanged.
+"""
+import asyncio
+import os
+import socket
+import re
+import subprocess
+import sys
+
+PORT = 7777
+TARGET = ('127.0.0.1', PORT)
+
+
+def _env_flag(name, default):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() not in ('', '0', 'false', 'no', 'off')
+
+
+# TAILSCALE_ONLY defaults ON. It is turned off only by an explicit opt-out:
+# TAILSCALE_ONLY=0/false/no/off, or LAN_BRIDGE_ALL_INTERFACES=1 (legacy).
+TAILSCALE_ONLY = _env_flag('TAILSCALE_ONLY', True) and not _env_flag(
+    'LAN_BRIDGE_ALL_INTERFACES', False)
+ALL_INTERFACES = not TAILSCALE_ONLY
+
+
+def run(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        return ''
+
+
+def addresses():
+    """Return bind addresses for the bridge.
+
+    When TAILSCALE_ONLY is on (the default), only Tailscale interface
+    addresses (tailscale0, 100.64.0.0/10) are returned; other LAN IPv4
+    addresses are skipped. Loopback is never returned: the upstream UI
+    already owns 127.0.0.1:7777, so binding it here would collide. With
+    LAN_BRIDGE_ALL_INTERFACES=1 (or TAILSCALE_ONLY=0) the legacy behaviour
+    returns: the default-route address and the first non-Tailscale global
+    address are bound too. An empty list means main() exits and systemd
+    retries until a Tailscale address appears.
+    """
+    found = []
+    route_addr = ''
+    route = re.search(r'\bsrc (\d+\.\d+\.\d+\.\d+)', run('ip', '-4', 'route', 'get', '1.1.1.1'))
+    if route:
+        route_addr = route.group(1)
+    tailscale = []
+    for line in run('ip', '-4', '-o', 'addr', 'show', 'tailscale0').splitlines():
+        match = re.search(r'inet (\d+\.\d+\.\d+\.\d+)/', line)
+        if match and match.group(1) not in tailscale:
+            tailscale.append(match.group(1))
+    if not tailscale:
+        # Fallback: CGNAT range used by Tailscale (100.64.0.0/10), in case the
+        # interface name differs. Never matches ordinary LAN addresses.
+        for line in run('ip', '-4', '-o', 'addr', 'show', 'scope', 'global').splitlines():
+            match = re.search(r'inet (\d+\.\d+\.\d+\.\d+)/', line)
+            if match and match.group(1).startswith('100.') and match.group(1) not in tailscale:
+                tailscale.append(match.group(1))
+    found.extend(tailscale)
+    if not ALL_INTERFACES:
+        if not tailscale:
+            print('dsh-lan-bridge: TAILSCALE_ONLY is on but no Tailscale address was detected; '
+                  'exiting so systemd retries. Start Tailscale or set LAN_BRIDGE_ALL_INTERFACES=1 '
+                  'to also bind the LAN address.', flush=True)
+            return []
+        return found
+    print('dsh-lan-bridge: LAN_BRIDGE_ALL_INTERFACES is set; binding LAN addresses too '
+          '(plaintext HTTP on the LAN). Prefer Tailscale-only (the default).', flush=True)
+    if route_addr and route_addr not in found:
+        found.append(route_addr)
+    for line in run('ip', '-4', '-o', 'addr', 'show', 'scope', 'global').splitlines():
+        match = re.search(r'inet (\d+\.\d+\.\d+\.\d+)/', line)
+        if match and match.group(1) not in found and 'tailscale' not in line:
+            found.append(match.group(1))
+            break
+    return [a for a in found if a != '127.0.0.1']
+
+
+async def pipe(reader, writer):
+    try:
+        while True:
+            chunk = await reader.read(65536)
+            if not chunk:
+                break
+            writer.write(chunk)
+            await writer.drain()
+    except Exception:
+        pass
+
+
+def tune(writer):
+    """Let the kernel drop sockets whose peer vanished while the phone slept."""
+    sock = writer.get_extra_info('socket')
+    if sock is None:
+        return
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 60)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 20)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
+    except OSError:
+        pass
+
+
+async def handle(client_reader, client_writer):
+    try:
+        upstream_reader, upstream_writer = await asyncio.open_connection(*TARGET)
+    except Exception:
+        client_writer.close()
+        return
+    tune(client_writer)
+    tune(upstream_writer)
+    tasks = [asyncio.ensure_future(pipe(client_reader, upstream_writer)),
+             asyncio.ensure_future(pipe(upstream_reader, client_writer))]
+    await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    for task in tasks:
+        task.cancel()
+    for writer in (client_writer, upstream_writer):
+        try:
+            writer.close()
+        except Exception:
+            pass
+
+
+async def watch(bound):
+    """Rebind when this machine's addresses change (DHCP lease, Tailscale up/down).
+
+    The UI's advertised address is fixed at its start, so a change also means
+    restarting it; systemd then restarts this bridge on the new set.
+    """
+    while True:
+        await asyncio.sleep(30)
+        current = sorted(addresses())
+        if current and current != sorted(bound):
+            await asyncio.sleep(3)
+            if sorted(addresses()) != current:
+                continue
+            print('dsh-lan-bridge: addresses moved %s -> %s' % (sorted(bound), current), flush=True)
+            try:
+                subprocess.run(['systemctl', '--user', 'restart', '--no-block', 'dsh-web'], timeout=15)
+            except Exception:
+                pass
+            os._exit(0)
+
+
+async def main():
+    bound = addresses()
+    if not bound:
+        print('dsh-lan-bridge: no reachable address yet; retrying shortly', flush=True)
+        return 1
+    if TAILSCALE_ONLY:
+        print('dsh-lan-bridge: TAILSCALE_ONLY=on; binding Tailscale addresses only '
+              '(set LAN_BRIDGE_ALL_INTERFACES=1 to also bind the LAN)', flush=True)
+    servers = []
+    for address in bound:
+        servers.append(await asyncio.start_server(handle, address, PORT))
+        print('dsh-lan-bridge: %s:%d -> %s:%d' % (address, PORT, TARGET[0], TARGET[1]), flush=True)
+    asyncio.ensure_future(watch(bound))
+    await asyncio.gather(*[server.serve_forever() for server in servers])
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(asyncio.run(main()))
+    except KeyboardInterrupt:
+        sys.exit(0)

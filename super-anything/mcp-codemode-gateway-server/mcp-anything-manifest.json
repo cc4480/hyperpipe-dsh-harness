@@ -1,0 +1,143 @@
+{
+  "version": "0.2.0",
+  "pipeline_mode": "legacy",
+  "codebase_path": "/home/celos/codemode-gateway",
+  "output_dir": "/home/celos/super-anything/mcp-codemode-gateway-server",
+  "server_name": "codemode-gateway",
+  "completed_phases": [
+    "analyze"
+  ],
+  "analysis": {
+    "app_name": "codemode-gateway",
+    "app_description": "MCP server for codemode-gateway",
+    "languages": [
+      "javascript"
+    ],
+    "files": [
+      {
+        "path": "audit.mjs",
+        "language": "javascript",
+        "size_bytes": 2011,
+        "line_count": 55,
+        "is_entry_point": false,
+        "is_api_surface": false
+      },
+      {
+        "path": "catalog.mjs",
+        "language": "javascript",
+        "size_bytes": 3005,
+        "line_count": 71,
+        "is_entry_point": false,
+        "is_api_surface": false
+      },
+      {
+        "path": "gateway.mjs",
+        "language": "javascript",
+        "size_bytes": 8612,
+        "line_count": 199,
+        "is_entry_point": false,
+        "is_api_surface": false
+      },
+      {
+        "path": "native.mjs",
+        "language": "javascript",
+        "size_bytes": 10153,
+        "line_count": 235,
+        "is_entry_point": false,
+        "is_api_surface": false
+      },
+      {
+        "path": "sandbox.mjs",
+        "language": "javascript",
+        "size_bytes": 3983,
+        "line_count": 101,
+        "is_entry_point": false,
+        "is_api_surface": false
+      },
+      {
+        "path": "upstream.mjs",
+        "language": "javascript",
+        "size_bytes": 4294,
+        "line_count": 125,
+        "is_entry_point": false,
+        "is_api_surface": false
+      }
+    ],
+    "ipc_mechanisms": [
+      {
+        "ipc_type": "socket",
+        "confidence": 0.8,
+        "evidence": [
+          "gateway.mjs: socket listen"
+        ],
+        "details": {}
+      },
+      {
+        "ipc_type": "protocol",
+        "confidence": 0.9,
+        "evidence": [
+          "gateway.mjs: Express listen",
+          "upstream.mjs: Express route"
+        ],
+        "details": {
+          "protocol": "http",
+          "port": "3000",
+          "framework": "express"
+        }
+      }
+    ],
+    "capabilities": [
+      {
+        "name": "execute_codemode_gateway",
+        "description": "Execute codemode-gateway command",
+        "category": "execution",
+        "parameters": [
+          {
+            "name": "command",
+            "type": "string",
+            "description": "Command to execute",
+            "required": true,
+            "default": null,
+            "enum_values": null,
+            "properties": null,
+            "original_type": null,
+            "location": "",
+            "api_name": ""
+          },
+          {
+            "name": "args",
+            "type": "string",
+            "description": "Command arguments",
+            "required": false,
+            "default": null,
+            "enum_values": null,
+            "properties": null,
+            "original_type": null,
+            "location": "",
+            "api_name": ""
+          }
+        ],
+        "return_type": "string",
+        "source_file": "",
+        "source_function": "",
+        "source_class": "",
+        "init_params": [],
+        "ipc_type": "protocol",
+        "http_method": null,
+        "http_path": null
+      }
+    ],
+    "primary_ipc": "protocol",
+    "entry_points": [],
+    "raw_evidence": {}
+  },
+  "design": null,
+  "domain_model": null,
+  "tool_spec": null,
+  "skill_bundle": null,
+  "eval_cases": null,
+  "contract_check_results": null,
+  "generated_files": [],
+  "errors": [],
+  "extra_data": null
+}

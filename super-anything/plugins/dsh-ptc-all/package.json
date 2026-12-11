@@ -1,0 +1,22 @@
+{
+  "name": "@local/dsh-ptc-all",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent preset that keeps every standard plugin and adds the PTC root, so all tools are called from one run_code entry.",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ]
+}

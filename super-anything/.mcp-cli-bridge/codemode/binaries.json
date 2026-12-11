@@ -1,0 +1,89 @@
+{
+  "binaries": [
+    {
+      "name": "jadx",
+      "path": "/usr/bin/jadx",
+      "description": "Decompile Android APK/DEX/JAR to Java sources."
+    },
+    {
+      "name": "nuclei",
+      "path": "/home/celos/tools/nuclei",
+      "description": "Template-based vulnerability scanner."
+    },
+    {
+      "name": "ffprobe",
+      "path": "/usr/bin/ffprobe",
+      "description": "Inspect media streams, codecs, duration as JSON."
+    },
+    {
+      "name": "ffmpeg",
+      "path": "/usr/bin/ffmpeg",
+      "description": "Convert/transcode audio and video."
+    },
+    {
+      "name": "yt-dlp",
+      "path": "/usr/bin/yt-dlp",
+      "description": "Download video/audio from supported sites."
+    },
+    {
+      "name": "soffice",
+      "path": "/usr/bin/soffice",
+      "description": "LibreOffice headless document conversion."
+    },
+    {
+      "name": "convert",
+      "path": "/usr/bin/convert",
+      "description": "ImageMagick image convert/resize."
+    },
+    {
+      "name": "jq",
+      "path": "/usr/bin/jq",
+      "description": "JSON query and transform."
+    },
+    {
+      "name": "zstd",
+      "path": "/usr/bin/zstd",
+      "description": "Zstandard compression and decompression."
+    },
+    {
+      "name": "nmap",
+      "path": "/usr/bin/nmap",
+      "description": "Network port and service scanner (lab targets only)."
+    },
+    {
+      "name": "sqlmap",
+      "path": "/usr/bin/sqlmap",
+      "description": "SQL injection probe (lab targets only)."
+    },
+    {
+      "name": "nikto",
+      "path": "/usr/bin/nikto",
+      "description": "Web server misconfiguration scanner (lab targets only)."
+    },
+    {
+      "name": "gobuster",
+      "path": "/usr/bin/gobuster",
+      "description": "Directory/DNS enumeration."
+    },
+    {
+      "name": "ffuf",
+      "path": "/usr/bin/ffuf",
+      "description": "Fast web fuzzer."
+    },
+    {
+      "name": "whatweb",
+      "path": "/usr/bin/whatweb",
+      "description": "Web technology fingerprinting."
+    },
+    {
+      "name": "gh",
+      "path": "/home/celos/parrot-ai/tools/gh-2.104.0/bin/gh",
+      "description": "GitHub CLI."
+    },
+    {
+      "name": "skarn",
+      "path": "/home/celos/super-anything/.dsh-standalone/home/capabilities/skarn/skarn",
+      "description": "Sandboxed shell + token compression: run 'skarn run -- <cmd>' executes a command under Landlock+seccomp with compressed output; 'skarn doctor' reports sandbox state."
+    }
+  ]
+}

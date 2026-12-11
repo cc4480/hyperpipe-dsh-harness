@@ -1,0 +1,427 @@
+{
+  "method": "codemode search(query, limit=3); hit = target tool in top 3; tool = server.name",
+  "total": 30,
+  "hits": 23,
+  "hit_rate": 76.7,
+  "per_app": {
+    "rea": "2/2",
+    "rea-android": "2/2",
+    "craft-anything": "0/2",
+    "rust-anything": "0/2",
+    "webcrawl-anything": "2/2",
+    "api-anything": "2/2",
+    "parse-anything": "2/2",
+    "mcp-anything": "2/2",
+    "CLI-Anything": "2/2",
+    "alterego": "1/2",
+    "superagent": "1/2",
+    "binbridge": "2/2",
+    "skarn": "1/2",
+    "binary-anything": "2/2",
+    "autonomy-anything": "2/2"
+  },
+  "misses": [
+    {
+      "app": "craft-anything",
+      "query": "start a clean-room investigation of a file",
+      "target": "craft-anything.core_target_open",
+      "top3": [
+        "craft-anything.core_investigation_show",
+        "alterego.read_file_range",
+        "rea.inspect_macho_function_starts"
+      ]
+    },
+    {
+      "app": "craft-anything",
+      "query": "see which tool groups are available for app analysis",
+      "target": "craft-anything.list_toolsets",
+      "top3": [
+        "rea-android.inspect_analysis_view",
+        "rea.inspect_analysis_view",
+        "rea.analyze_javascript_application"
+      ]
+    },
+    {
+      "app": "rust-anything",
+      "query": "plan a typescript to rust port",
+      "target": "rust-anything.analyze",
+      "top3": [
+        "cli-bridge.rust_anything_analyze",
+        "cli-bridge.rust_report",
+        "cli-bridge.rust_bench"
+      ]
+    },
+    {
+      "app": "rust-anything",
+      "query": "compare recorded behavior against a rust port",
+      "target": "rust-anything.diff",
+      "top3": [
+        "cli-bridge.rust_diff",
+        "rust-anything.app_record",
+        "rea.compare_javascript_export_shapes"
+      ]
+    },
+    {
+      "app": "alterego",
+      "query": "take a screenshot of the desktop",
+      "target": "alterego.screenshot",
+      "top3": [
+        "rea.inspect_desktop_application",
+        "alterego.desktop_state",
+        "rea.capture_adb_screen"
+      ]
+    },
+    {
+      "app": "superagent",
+      "query": "read the orchestrator settings",
+      "target": "superagent.orchestrator_read",
+      "top3": [
+        "superagent.orchestrator_settings_save",
+        "rea.read_adb_setting",
+        "superagent.orchestrator_eval_read"
+      ]
+    },
+    {
+      "app": "skarn",
+      "query": "find a tool by its namespaced name",
+      "target": "skarn.search",
+      "top3": [
+        "rea.find_xrefs_to_name",
+        "alterego.search_tools",
+        "alterego.tool_finder"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "app": "rea",
+      "query": "understand what this binary does",
+      "target": "rea.binary_overview",
+      "rank": 1,
+      "top3": [
+        "rea.binary_overview",
+        "rea-android.binary_overview",
+        "rea.open_binary"
+      ]
+    },
+    {
+      "app": "rea",
+      "query": "open a compiled executable for analysis",
+      "target": "rea.open_binary",
+      "rank": 1,
+      "top3": [
+        "rea.open_binary",
+        "rea-android.open_binary",
+        "rea.open_bundle_resources"
+      ]
+    },
+    {
+      "app": "rea-android",
+      "query": "inspect an apk permissions and manifest",
+      "target": "rea-android.inspect_android_package",
+      "rank": 2,
+      "top3": [
+        "rea-android.inspect_apk_signature",
+        "rea-android.inspect_android_package",
+        "rea.inspect_apk_signature"
+      ]
+    },
+    {
+      "app": "rea-android",
+      "query": "check the signing certificate of an apk",
+      "target": "rea-android.inspect_apk_signature",
+      "rank": 1,
+      "top3": [
+        "rea-android.inspect_apk_signature",
+        "rea.inspect_apk_signature",
+        "rea-android.inspect_analysis_view"
+      ]
+    },
+    {
+      "app": "craft-anything",
+      "query": "start a clean-room investigation of a file",
+      "target": "craft-anything.core_target_open",
+      "rank": null,
+      "top3": [
+        "craft-anything.core_investigation_show",
+        "alterego.read_file_range",
+        "rea.inspect_macho_function_starts"
+      ]
+    },
+    {
+      "app": "craft-anything",
+      "query": "see which tool groups are available for app analysis",
+      "target": "craft-anything.list_toolsets",
+      "rank": null,
+      "top3": [
+        "rea-android.inspect_analysis_view",
+        "rea.inspect_analysis_view",
+        "rea.analyze_javascript_application"
+      ]
+    },
+    {
+      "app": "rust-anything",
+      "query": "plan a typescript to rust port",
+      "target": "rust-anything.analyze",
+      "rank": null,
+      "top3": [
+        "cli-bridge.rust_anything_analyze",
+        "cli-bridge.rust_report",
+        "cli-bridge.rust_bench"
+      ]
+    },
+    {
+      "app": "rust-anything",
+      "query": "compare recorded behavior against a rust port",
+      "target": "rust-anything.diff",
+      "rank": null,
+      "top3": [
+        "cli-bridge.rust_diff",
+        "rust-anything.app_record",
+        "rea.compare_javascript_export_shapes"
+      ]
+    },
+    {
+      "app": "webcrawl-anything",
+      "query": "search the web for recent documentation",
+      "target": "webcrawl.web_search",
+      "rank": 1,
+      "top3": [
+        "webcrawl.web_search",
+        "alterego.web_search",
+        "webcrawl.search_categories"
+      ]
+    },
+    {
+      "app": "webcrawl-anything",
+      "query": "read the contents of a web page",
+      "target": "webcrawl.web_read",
+      "rank": 1,
+      "top3": [
+        "webcrawl.web_read",
+        "rea.inspect_web_page",
+        "webcrawl.web_monitor"
+      ]
+    },
+    {
+      "app": "api-anything",
+      "query": "find websites with a learned api",
+      "target": "api-anything.list_sites",
+      "rank": 2,
+      "top3": [
+        "api-anything.find_sites",
+        "api-anything.list_sites",
+        "api-anything.site_status"
+      ]
+    },
+    {
+      "app": "api-anything",
+      "query": "call an operation on a learned site",
+      "target": "api-anything.call_operation",
+      "rank": 1,
+      "top3": [
+        "api-anything.call_operation",
+        "api-anything.call_batch",
+        "api-anything.find_sites"
+      ]
+    },
+    {
+      "app": "parse-anything",
+      "query": "extract text from a pdf document",
+      "target": "cli-bridge.parse_document",
+      "rank": 1,
+      "top3": [
+        "cli-bridge.parse_document",
+        "rea.extract_artifact",
+        "rea.extract_uefi_firmware"
+      ]
+    },
+    {
+      "app": "parse-anything",
+      "query": "read a scanned image with ocr",
+      "target": "cli-bridge.parse_document",
+      "rank": 3,
+      "top3": [
+        "webcrawl.web_parse",
+        "rea.extract_uefi_firmware",
+        "cli-bridge.parse_document"
+      ]
+    },
+    {
+      "app": "mcp-anything",
+      "query": "generate an mcp server from a spec",
+      "target": "cli-bridge.mcp_generate",
+      "rank": 1,
+      "top3": [
+        "cli-bridge.mcp_generate",
+        "cli-bridge.mcp_quick",
+        "cli-bridge.mcp_validate"
+      ]
+    },
+    {
+      "app": "mcp-anything",
+      "query": "validate a generated mcp server",
+      "target": "cli-bridge.mcp_validate",
+      "rank": 1,
+      "top3": [
+        "cli-bridge.mcp_validate",
+        "cli-bridge.mcp_eval",
+        "cli-bridge.mcp_generate"
+      ]
+    },
+    {
+      "app": "CLI-Anything",
+      "query": "list installable command line harnesses",
+      "target": "cli-bridge.cli_hub_list",
+      "rank": 2,
+      "top3": [
+        "rea.list_browser_targets",
+        "cli-bridge.cli_hub_list",
+        "rea.execute_rizin_command"
+      ]
+    },
+    {
+      "app": "CLI-Anything",
+      "query": "install a cli harness by name",
+      "target": "cli-bridge.cli_hub_install",
+      "rank": 1,
+      "top3": [
+        "cli-bridge.cli_hub_install",
+        "cli-bridge.cli_hub_list",
+        "rea.install_adb_package"
+      ]
+    },
+    {
+      "app": "alterego",
+      "query": "take a screenshot of the desktop",
+      "target": "alterego.screenshot",
+      "rank": null,
+      "top3": [
+        "rea.inspect_desktop_application",
+        "alterego.desktop_state",
+        "rea.capture_adb_screen"
+      ]
+    },
+    {
+      "app": "alterego",
+      "query": "list open windows",
+      "target": "alterego.list_windows",
+      "rank": 1,
+      "top3": [
+        "alterego.list_windows",
+        "alterego.window",
+        "rea.open_bundle_resources"
+      ]
+    },
+    {
+      "app": "superagent",
+      "query": "read the orchestrator settings",
+      "target": "superagent.orchestrator_read",
+      "rank": null,
+      "top3": [
+        "superagent.orchestrator_settings_save",
+        "rea.read_adb_setting",
+        "superagent.orchestrator_eval_read"
+      ]
+    },
+    {
+      "app": "superagent",
+      "query": "accept a request as a ticket",
+      "target": "superagent.orchestrator_route",
+      "rank": 2,
+      "top3": [
+        "superagent.orchestrator_ticket_request_status",
+        "superagent.orchestrator_route",
+        "superagent.orchestrator_ticket_retry"
+      ]
+    },
+    {
+      "app": "binbridge",
+      "query": "run a whitelisted binary",
+      "target": "binbridge.run_binary",
+      "rank": 2,
+      "top3": [
+        "binary-anything.binary_run",
+        "binbridge.run_binary",
+        "binary-anything.binary_list"
+      ]
+    },
+    {
+      "app": "binbridge",
+      "query": "list the whitelisted binaries",
+      "target": "binbridge.list_binaries",
+      "rank": 3,
+      "top3": [
+        "binary-anything.binary_list",
+        "binary-anything.binary_run",
+        "binbridge.list_binaries"
+      ]
+    },
+    {
+      "app": "skarn",
+      "query": "find a tool by its namespaced name",
+      "target": "skarn.search",
+      "rank": null,
+      "top3": [
+        "rea.find_xrefs_to_name",
+        "alterego.search_tools",
+        "alterego.tool_finder"
+      ]
+    },
+    {
+      "app": "skarn",
+      "query": "read a tools schema",
+      "target": "skarn.read_tool_docs",
+      "rank": 1,
+      "top3": [
+        "skarn.read_tool_docs",
+        "alterego.search_tools",
+        "rea.discover_webmcp_tools"
+      ]
+    },
+    {
+      "app": "binary-anything",
+      "query": "run an executable from the binary manifest",
+      "target": "binary-anything.binary_run",
+      "rank": 1,
+      "top3": [
+        "binary-anything.binary_run",
+        "binbridge.run_binary",
+        "binary-anything.binary_info"
+      ]
+    },
+    {
+      "app": "binary-anything",
+      "query": "list available code-mode binaries",
+      "target": "binary-anything.binary_list",
+      "rank": 1,
+      "top3": [
+        "binary-anything.binary_list",
+        "binbridge.list_binaries",
+        "binary-anything.binary_run"
+      ]
+    },
+    {
+      "app": "autonomy-anything",
+      "query": "queue a goal for the autonomy loop",
+      "target": "autonomy-anything.autonomy_queue",
+      "rank": 2,
+      "top3": [
+        "autonomy-anything.autonomy_loop",
+        "autonomy-anything.autonomy_queue",
+        "autonomy-anything.autonomy_status"
+      ]
+    },
+    {
+      "app": "autonomy-anything",
+      "query": "check the autonomy loop status",
+      "target": "autonomy-anything.autonomy_status",
+      "rank": 1,
+      "top3": [
+        "autonomy-anything.autonomy_status",
+        "autonomy-anything.autonomy_loop",
+        "rea.check_build_task"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1043 @@
+[
+ {
+  "group": "read",
+  "name": "screenshot",
+  "args": [
+   "region",
+   "scale"
+  ],
+  "tier": "silent",
+  "notes": "mss is cross-platform (Windows/macOS/Linux) \u2014 a Linux provider can reuse the same code. macOS needs screen-rec"
+ },
+ {
+  "group": "read",
+  "name": "list_windows",
+  "args": [
+   "offset",
+   "limit"
+  ],
+  "tier": "silent",
+  "notes": "Windows: win32gui EnumWindows. Linux/X11: ewmh or wmctrl. Wayland: no standard window-management API \u2014 honest "
+ },
+ {
+  "group": "read",
+  "name": "system_info",
+  "args": [],
+  "tier": "silent",
+  "notes": "Fully portable: platform.uname() is stdlib, psutil is cross-platform. No known gaps."
+ },
+ {
+  "group": "read",
+  "name": "list_dir",
+  "args": [
+   "path",
+   "offset",
+   "limit"
+  ],
+  "tier": "silent",
+  "notes": "Fully portable: pathlib. The profile-root constant is a provider-level setting (%USERPROFILE% vs $HOME), not a"
+ },
+ {
+  "group": "read",
+  "name": "read_file",
+  "args": [
+   "path"
+  ],
+  "tier": "silent",
+  "notes": "Fully portable: pathlib. Same profile-root note as list_dir; the 1MB cap is a contract detail that ports."
+ },
+ {
+  "group": "read",
+  "name": "clipboard_get",
+  "args": [],
+  "tier": "silent",
+  "notes": "Windows: win32 clipboard. Linux: xclip/xsel (X11) or wl-clipboard (Wayland) \u2014 new dep; clipboard access on Way"
+ },
+ {
+  "group": "read",
+  "name": "search_files",
+  "args": [
+   "pattern",
+   "path",
+   "file_pattern",
+   "max_results",
+   "context",
+   "case_insensitive",
+   "output_mode",
+   "offset"
+  ],
+  "tier": "silent",
+  "notes": "Fully portable: os.walk + re are stdlib. Same profile-root restriction as list_dir; binary files are skipped ("
+ },
+ {
+  "group": "read",
+  "name": "search_filenames",
+  "args": [
+   "pattern",
+   "path",
+   "max_results",
+   "sort_by",
+   "offset"
+  ],
+  "tier": "silent",
+  "notes": "Fully portable: pathlib rglob. Same profile-root restriction as list_dir."
+ },
+ {
+  "group": "read",
+  "name": "read_file_range",
+  "args": [
+   "path",
+   "start_line",
+   "end_line"
+  ],
+  "tier": "silent",
+  "notes": "Fully portable: pathlib. end_line=0 (or omitted) means start_line+50. Same profile-root restriction and 1MB ca"
+ },
+ {
+  "group": "read",
+  "name": "uia_find",
+  "args": [
+   "window",
+   "name_rx",
+   "control_type",
+   "max_results"
+  ],
+  "tier": "silent",
+  "notes": "Windows-only: UIAutomationClient via PowerShell. Honest gap on other platforms \u2014 omit rather than fake."
+ },
+ {
+  "group": "read",
+  "name": "desktop_state",
+  "args": [
+   "include_screenshot",
+   "scale",
+   "max_elements"
+  ],
+  "tier": "silent",
+  "notes": "Windows: win32gui + UIA + mss. Elements come from the focused window only; other platforms report their own ga"
+ },
+ {
+  "group": "read",
+  "name": "wait_for",
+  "args": [
+   "kind",
+   "target",
+   "window",
+   "control_type",
+   "timeout_s",
+   "interval_s"
+  ],
+  "tier": "silent",
+  "notes": "Polling loop over list_windows / uia_find. Text search is element-name search: UIA exposes visible text as ele"
+ },
+ {
+  "group": "write",
+  "name": "focus_window",
+  "args": [
+   "hwnd"
+  ],
+  "tier": "routine",
+  "notes": "Windows: SetForegroundWindow (+AttachThreadInput to bypass the foreground lock). Linux/X11: ewmh/wmctrl. Wayla"
+ },
+ {
+  "group": "write",
+  "name": "close_window",
+  "args": [
+   "hwnd"
+  ],
+  "tier": "ask",
+  "notes": "Windows: WM_CLOSE (graceful, apps show save dialogs). Linux/X11: close via ewmh; Wayland gap. macOS: AppleScri"
+ },
+ {
+  "group": "write",
+  "name": "type_text",
+  "args": [
+   "text"
+  ],
+  "tier": "ask",
+  "notes": "Windows: SendInput with KEYEVENTF_UNICODE (full Unicode). Linux: pynput or uinput (needs X11 or uinput permiss"
+ },
+ {
+  "group": "write",
+  "name": "shell_exec",
+  "args": [
+   "command",
+   "timeout_s",
+   "cwd"
+  ],
+  "tier": "always_ask",
+  "notes": "The shell is platform-native: cmd.exe on Windows, bash/sh on Linux, zsh on macOS. The contract shape ports; th"
+ },
+ {
+  "group": "write",
+  "name": "hotkey",
+  "args": [
+   "keys"
+  ],
+  "tier": "routine",
+  "notes": "Windows: virtual-key codes via SendInput. Linux: pynput combos (X11 keycodes; uinput needs permissions). macOS"
+ },
+ {
+  "group": "write",
+  "name": "mouse_move",
+  "args": [
+   "x",
+   "y"
+  ],
+  "tier": "silent",
+  "notes": "Windows: SetCursorPos (physical pixels, DPI-aware). Linux/X11: XWarpPointer via pynput/ewmh; Wayland composito"
+ },
+ {
+  "group": "write",
+  "name": "mouse_click",
+  "args": [
+   "x",
+   "y",
+   "button"
+  ],
+  "tier": "routine",
+  "notes": "Same platform story as mouse_move; the button vocabulary (left/right/middle) is universal."
+ },
+ {
+  "group": "write",
+  "name": "mouse_scroll",
+  "args": [
+   "direction",
+   "clicks"
+  ],
+  "tier": "routine",
+  "notes": "Windows: MOUSEEVENTF_WHEEL. Linux: pynput scroll or X11 buttons 4/5; Wayland gap. macOS: Quartz scroll events."
+ },
+ {
+  "group": "write",
+  "name": "minimize_window",
+  "args": [
+   "hwnd"
+  ],
+  "tier": "routine",
+  "notes": "Windows: ShowWindow(SW_MINIMIZE). Linux/X11: ewmh/wmctrl; Wayland gap. macOS: AppleScript/Quartz."
+ },
+ {
+  "group": "write",
+  "name": "maximize_window",
+  "args": [
+   "hwnd"
+  ],
+  "tier": "routine",
+  "notes": "Windows: ShowWindow(SW_MAXIMIZE). Linux/X11: ewmh/wmctrl; Wayland gap. macOS: AppleScript/Quartz."
+ },
+ {
+  "group": "write",
+  "name": "kill_process",
+  "args": [
+   "pid"
+  ],
+  "tier": "always_ask",
+  "notes": "Windows: TerminateProcess (forceful). Linux/macOS: os.kill / SIGTERM-then-SIGKILL (POSIX). The 'never kill the"
+ },
+ {
+  "group": "write",
+  "name": "clipboard_set",
+  "args": [
+   "text"
+  ],
+  "tier": "routine",
+  "notes": "Windows: win32 clipboard. Linux: xclip/xsel (X11) or wl-clipboard (Wayland). macOS: pbcopy. The 100k-char cap "
+ },
+ {
+  "group": "write",
+  "name": "paste_text",
+  "args": [
+   "text"
+  ],
+  "tier": "ask",
+  "notes": "Windows recipe: set clipboard + Ctrl+V via SendInput, then restore the prior clipboard. Any platform with clip"
+ },
+ {
+  "group": "write",
+  "name": "uia_click",
+  "args": [
+   "window",
+   "name_rx",
+   "control_type",
+   "index",
+   "button"
+  ],
+  "tier": "routine",
+  "notes": "Windows-only: UIAutomationClient via PowerShell; coordinate fallback uses SendInput physical pixels. Honest ga"
+ },
+ {
+  "group": "write",
+  "name": "uia_set_text",
+  "args": [
+   "window",
+   "name_rx",
+   "text",
+   "control_type",
+   "index"
+  ],
+  "tier": "ask",
+  "notes": "Windows-only: UIAutomationClient via PowerShell; fallback uses SendInput KEYEVENTF_UNICODE. Honest gap on othe"
+ },
+ {
+  "group": "write",
+  "name": "mouse",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "routine",
+  "notes": "Dispatches to mouse_move / mouse_click / mouse_scroll; same platform story as the members."
+ },
+ {
+  "group": "write",
+  "name": "keyboard",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "ask",
+  "notes": "Dispatches to type_text / hotkey / paste_text; same platform story as the members."
+ },
+ {
+  "group": "write",
+  "name": "window",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "ask",
+  "notes": "Dispatches to list_windows / active_window / focus_window / close_window / minimize_window / maximize_window; "
+ },
+ {
+  "group": "write",
+  "name": "uia",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "ask",
+  "notes": "Dispatches to uia_find / uia_click / uia_set_text. Windows-only, like the members."
+ },
+ {
+  "group": "write",
+  "name": "clipboard",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "routine",
+  "notes": "Dispatches to clipboard_get / clipboard_set; same platform story as the members."
+ },
+ {
+  "group": "write",
+  "name": "process",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "always_ask",
+  "notes": "Dispatches to list_processes / kill_process; same platform story as the members."
+ },
+ {
+  "group": "files",
+  "name": "write_file",
+  "args": [
+   "path",
+   "content",
+   "dry_run",
+   "expected_sha256"
+  ],
+  "tier": "always_ask",
+  "notes": "Fully portable: pathlib + os/shutil. No known gaps; drive roots and permission models are provider details."
+ },
+ {
+  "group": "files",
+  "name": "edit_file",
+  "args": [
+   "path",
+   "old_text",
+   "new_text",
+   "require_unique",
+   "read_before",
+   "dry_run",
+   "expected_sha256"
+  ],
+  "tier": "ask",
+  "notes": "Fully portable: pathlib + os/shutil. No known gaps; drive roots and permission models are provider details."
+ },
+ {
+  "group": "files",
+  "name": "delete_file",
+  "args": [
+   "path",
+   "dry_run"
+  ],
+  "tier": "always_ask",
+  "notes": "Fully portable: pathlib + os/shutil. No known gaps; drive roots and permission models are provider details."
+ },
+ {
+  "group": "files",
+  "name": "create_dir",
+  "args": [
+   "path",
+   "dry_run"
+  ],
+  "tier": "ask",
+  "notes": "Fully portable: pathlib + os/shutil. No known gaps; drive roots and permission models are provider details."
+ },
+ {
+  "group": "files",
+  "name": "copy_file",
+  "args": [
+   "src",
+   "dst",
+   "dry_run"
+  ],
+  "tier": "ask",
+  "notes": "Fully portable: pathlib + os/shutil. No known gaps; drive roots and permission models are provider details."
+ },
+ {
+  "group": "files",
+  "name": "move_file",
+  "args": [
+   "src",
+   "dst",
+   "dry_run"
+  ],
+  "tier": "ask",
+  "notes": "Fully portable: pathlib + os/shutil. No known gaps; drive roots and permission models are provider details."
+ },
+ {
+  "group": "files",
+  "name": "file_info",
+  "args": [
+   "path"
+  ],
+  "tier": "silent",
+  "notes": "Fully portable: pathlib + os/shutil. No known gaps; drive roots and permission models are provider details."
+ },
+ {
+  "group": "files",
+  "name": "file",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "always_ask",
+  "notes": "Dispatches to read_file / read_file_range / write_file / edit_file / delete_file / list_dir / copy_file / move"
+ },
+ {
+  "group": "pc",
+  "name": "active_window",
+  "args": [],
+  "tier": "silent",
+  "notes": "Windows: GetForegroundWindow. Linux/X11: ewmh active-window; Wayland: no standard API \u2014 honest gap. macOS: acc"
+ },
+ {
+  "group": "pc",
+  "name": "idle_seconds",
+  "args": [],
+  "tier": "silent",
+  "notes": "Windows: GetLastInputInfo. Linux/X11: XScreenSaver extension; Wayland gap. macOS: IOHIDSystem idle time."
+ },
+ {
+  "group": "pc",
+  "name": "list_processes",
+  "args": [
+   "offset",
+   "limit"
+  ],
+  "tier": "silent",
+  "notes": "Windows: Toolhelp32 snapshot (ctypes). Linux: /proc parsing (stdlib) or psutil; macOS: psutil. psutil is the c"
+ },
+ {
+  "group": "pc",
+  "name": "notify",
+  "args": [
+   "title",
+   "message",
+   "timeout_s"
+  ],
+  "tier": "routine",
+  "notes": "Windows: tray balloon (WinForms NotifyIcon). Linux: notify-send (best-effort; missing binary -> clear error). "
+ },
+ {
+  "group": "pc",
+  "name": "speak",
+  "args": [
+   "text"
+  ],
+  "tier": "routine",
+  "notes": "Windows: SAPI via PowerShell. Linux: espeak-ng or spd-say (best-effort). macOS: say. The 1-500 char cap ports."
+ },
+ {
+  "group": "pc",
+  "name": "record_audio",
+  "args": [
+   "duration_s",
+   "device"
+  ],
+  "tier": "always_ask",
+  "notes": "Windows backend chain (zero new deps; per research/CAPTURE-BACKENDS.md 2026-10-26): PRIMARY winmm waveIn via c"
+ },
+ {
+  "group": "pc",
+  "name": "set_volume",
+  "args": [
+   "level"
+  ],
+  "tier": "routine",
+  "notes": "Windows: waveOutSetVolume. Linux: pactl/amixer (PulseAudio/PipeWire/ALSA differ \u2014 the provider documents which"
+ },
+ {
+  "group": "pc",
+  "name": "power",
+  "args": [
+   "action"
+  ],
+  "tier": "always_ask",
+  "notes": "Windows: LockWorkStation / SetSuspendState / shutdown.exe. Linux: loginctl/systemctl. macOS: pmset / osascript"
+ },
+ {
+  "group": "browser",
+  "name": "browser_snapshot",
+  "args": [
+   "url_contains"
+  ],
+  "tier": "silent",
+  "notes": "Browser-agnostic: driven over the Chrome DevTools Protocol, not a Windows API. Ports to any OS with a Chromium"
+ },
+ {
+  "group": "browser",
+  "name": "browser_navigate",
+  "args": [
+   "url",
+   "url_contains"
+  ],
+  "tier": "routine",
+  "notes": "Browser-agnostic: driven over the Chrome DevTools Protocol, not a Windows API. Ports to any OS with a Chromium"
+ },
+ {
+  "group": "browser",
+  "name": "browser_click",
+  "args": [
+   "text",
+   "url_contains"
+  ],
+  "tier": "ask",
+  "notes": "Browser-agnostic: driven over the Chrome DevTools Protocol, not a Windows API. Ports to any OS with a Chromium"
+ },
+ {
+  "group": "browser",
+  "name": "browser_fill",
+  "args": [
+   "label",
+   "text",
+   "url_contains"
+  ],
+  "tier": "ask",
+  "notes": "Browser-agnostic: driven over the Chrome DevTools Protocol, not a Windows API. Ports to any OS with a Chromium"
+ },
+ {
+  "group": "browser",
+  "name": "browser_eval",
+  "args": [
+   "js",
+   "url_contains"
+  ],
+  "tier": "always_ask",
+  "notes": "Browser-agnostic: driven over the Chrome DevTools Protocol, not a Windows API. Ports to any OS with a Chromium"
+ },
+ {
+  "group": "browser",
+  "name": "cdp_launch",
+  "args": [
+   "profile_dir",
+   "debug_port",
+   "start_url"
+  ],
+  "tier": "ask",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_connect",
+  "args": [
+   "debug_port"
+  ],
+  "tier": "routine",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_targets",
+  "args": [
+   "target_id"
+  ],
+  "tier": "silent",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_navigate",
+  "args": [
+   "url",
+   "timeout_s"
+  ],
+  "tier": "routine",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_snapshot",
+  "args": [],
+  "tier": "silent",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_click",
+  "args": [
+   "selector",
+   "text",
+   "ref"
+  ],
+  "tier": "ask",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_type",
+  "args": [
+   "text",
+   "selector",
+   "label",
+   "clear_first",
+   "ref"
+  ],
+  "tier": "ask",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_evaluate",
+  "args": [
+   "js"
+  ],
+  "tier": "always_ask",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_readback",
+  "args": [],
+  "tier": "silent",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "cdp_close",
+  "args": [
+   "delete_profile"
+  ],
+  "tier": "routine",
+  "notes": "Driven over the Chrome DevTools Protocol against a persistent session on an agent-owned presentation profile; "
+ },
+ {
+  "group": "browser",
+  "name": "browser",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "always_ask",
+  "notes": "Dispatches to browser_snapshot / browser_navigate / browser_click / browser_fill / browser_eval; same platform"
+ },
+ {
+  "group": "browser",
+  "name": "cdp",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "always_ask",
+  "notes": "Dispatches to the cdp_* session hand; same platform story as the members."
+ },
+ {
+  "group": "recon",
+  "name": "http_headers",
+  "args": [
+   "url",
+   "timeout_s"
+  ],
+  "tier": "ask",
+  "notes": "Pure Python (stdlib) \u2014 fully portable, already platform-independent. No known gaps."
+ },
+ {
+  "group": "recon",
+  "name": "dns_query",
+  "args": [
+   "domain",
+   "rtype"
+  ],
+  "tier": "ask",
+  "notes": "Pure Python (hand-rolled DNS-over-UDP client) \u2014 fully portable. No known gaps."
+ },
+ {
+  "group": "recon",
+  "name": "tls_info",
+  "args": [
+   "host",
+   "port",
+   "timeout_s"
+  ],
+  "tier": "ask",
+  "notes": "Pure Python (stdlib) \u2014 fully portable, already platform-independent. No known gaps."
+ },
+ {
+  "group": "recon",
+  "name": "tcp_check",
+  "args": [
+   "host",
+   "ports",
+   "timeout_s"
+  ],
+  "tier": "ask",
+  "notes": "Pure Python (stdlib) \u2014 fully portable, already platform-independent. No known gaps."
+ },
+ {
+  "group": "recon",
+  "name": "web_fetch",
+  "args": [
+   "url",
+   "max_bytes",
+   "timeout_s"
+  ],
+  "tier": "ask",
+  "notes": "Pure Python (stdlib) \u2014 fully portable, already platform-independent. No known gaps."
+ },
+ {
+  "group": "recon",
+  "name": "web_search",
+  "args": [
+   "query",
+   "max_results",
+   "backend",
+   "time_range",
+   "language"
+  ],
+  "tier": "ask",
+  "notes": "Pure Python (stdlib) \u2014 fully portable, already platform-independent. No known gaps."
+ },
+ {
+  "group": "support",
+  "name": "shell_pwsh",
+  "args": [
+   "script",
+   "timeout_s",
+   "cwd"
+  ],
+  "tier": "always_ask",
+  "notes": "PowerShell is cross-platform via `pwsh` \u2014 but only if installed. The Windows provider shells out to powershell"
+ },
+ {
+  "group": "support",
+  "name": "batch",
+  "args": [
+   "calls"
+  ],
+  "tier": "always_ask",
+  "notes": "Pure orchestration over the provider registry: fully portable, zero platform coupling. Muting sub-call approva"
+ },
+ {
+  "group": "support",
+  "name": "exec_background",
+  "args": [
+   "command",
+   "timeout_s",
+   "cwd"
+  ],
+  "tier": "always_ask",
+  "notes": "subprocess.Popen is cross-platform. Windows: runs via cmd.exe. Timeout enforced by polling loop."
+ },
+ {
+  "group": "support",
+  "name": "exec_status",
+  "args": [
+   "job_id",
+   "offset"
+  ],
+  "tier": "silent",
+  "notes": "Pure bookkeeping over the in-memory job table. Fully portable."
+ },
+ {
+  "group": "support",
+  "name": "exec_cancel",
+  "args": [
+   "job_id"
+  ],
+  "tier": "routine",
+  "notes": "Windows: taskkill /T /F kills the entire child tree (Popen.kill alone leaves orphans). Falls back to Popen.kil"
+ },
+ {
+  "group": "support",
+  "name": "server_reload",
+  "args": [],
+  "tier": "ask",
+  "notes": "Windows: the supervisor restarts python pc-agent/server.py and reaps port zombies first. No supervisor, no res"
+ },
+ {
+  "group": "support",
+  "name": "supervisor_status",
+  "args": [],
+  "tier": "silent",
+  "notes": "Reads the supervisor.json status file in the bridge data dir. Never raises."
+ },
+ {
+  "group": "support",
+  "name": "hot_reload",
+  "args": [
+   "action"
+  ],
+  "tier": "routine",
+  "notes": "Enable/disable/trigger change server behaviour and need approval outside dontAsk mode; status is read-only. Th"
+ },
+ {
+  "group": "support",
+  "name": "exec",
+  "args": [
+   "operation",
+   "args"
+  ],
+  "tier": "always_ask",
+  "notes": "Dispatches to shell_exec / shell_pwsh / exec_background / exec_status / exec_cancel; same platform story as th"
+ },
+ {
+  "group": "tasks",
+  "name": "task_create",
+  "args": [
+   "goal",
+   "plan"
+  ],
+  "tier": "silent",
+  "notes": "Pure Python (JSONL + HMAC, stdlib) \u2014 fully portable. The app-data dir differs per OS (%APPDATA% vs ~/.config);"
+ },
+ {
+  "group": "tasks",
+  "name": "task_checkpoint",
+  "args": [
+   "task_id",
+   "step",
+   "result",
+   "done"
+  ],
+  "tier": "silent",
+  "notes": "Pure Python (JSONL + HMAC, stdlib) \u2014 fully portable. The app-data dir differs per OS (%APPDATA% vs ~/.config);"
+ },
+ {
+  "group": "tasks",
+  "name": "task_status",
+  "args": [
+   "task_id"
+  ],
+  "tier": "silent",
+  "notes": "Pure Python (JSONL + HMAC, stdlib) \u2014 fully portable. The app-data dir differs per OS (%APPDATA% vs ~/.config);"
+ },
+ {
+  "group": "misc",
+  "name": "memory_recall",
+  "args": [
+   "query",
+   "limit"
+  ],
+  "tier": "silent",
+  "notes": "Pure Python keyword search over markdown files. The archive root differs per OS (%APPDATA% vs $HOME) via the P"
+ },
+ {
+  "group": "misc",
+  "name": "doctor",
+  "args": [],
+  "tier": "silent",
+  "notes": "The check framework is portable; the individual checks are Windows-specific (Defender exclusions, Startup .bat"
+ },
+ {
+  "group": "misc",
+  "name": "arbitrate",
+  "args": [
+   "trajectories"
+  ],
+  "tier": "silent",
+  "notes": "Pure risk-scoring logic over tool_profiles \u2014 zero platform coupling. Fully portable."
+ },
+ {
+  "group": "misc",
+  "name": "query_events",
+  "args": [
+   "tool",
+   "type",
+   "since",
+   "session_id",
+   "limit",
+   "offset"
+  ],
+  "tier": "silent",
+  "notes": "Platform-independent query over the JSONL event log (%APPDATA%/pc-mcp-bridge/events). Both providers re-export"
+ },
+ {
+  "group": "misc",
+  "name": "replay_session",
+  "args": [
+   "session_id",
+   "format"
+  ],
+  "tier": "silent",
+  "notes": "Platform-independent; shares event_query.py with the query_events tool and the event_query.py CLI."
+ },
+ {
+  "group": "misc",
+  "name": "search_tools",
+  "args": [
+   "query",
+   "group",
+   "max_results",
+   "offset"
+  ],
+  "tier": "silent",
+  "notes": "Pure metadata search over definitions \u2014 zero platform coupling."
+ },
+ {
+  "group": "misc",
+  "name": "complete_arg",
+  "args": [
+   "tool",
+   "argument",
+   "prefix",
+   "max_results"
+  ],
+  "tier": "silent",
+  "notes": "Window titles come from list_windows; paths from the profile-root listing. Both providers implement it. The MC"
+ },
+ {
+  "group": "misc",
+  "name": "elicit_input",
+  "args": [
+   "question",
+   "options",
+   "tool",
+   "argument",
+   "context"
+  ],
+  "tier": "silent",
+  "notes": "Shared elicitations module \u2014 both providers delegate to it (single source of truth, like event_query)."
+ },
+ {
+  "group": "misc",
+  "name": "answer_elicitation",
+  "args": [
+   "elicitation_id",
+   "choice"
+  ],
+  "tier": "silent",
+  "notes": "Shared elicitations module \u2014 both providers delegate to it."
+ },
+ {
+  "group": "misc",
+  "name": "list_elicitations",
+  "args": [
+   "status",
+   "limit"
+  ],
+  "tier": "silent",
+  "notes": "Shared elicitations module \u2014 both providers delegate to it."
+ },
+ {
+  "group": "misc",
+  "name": "watch_path",
+  "args": [
+   "path"
+  ],
+  "tier": "silent",
+  "notes": "Shared changes module \u2014 both providers delegate to it (single source of truth)."
+ },
+ {
+  "group": "misc",
+  "name": "unwatch_path",
+  "args": [
+   "path"
+  ],
+  "tier": "silent",
+  "notes": "Shared changes module \u2014 both providers delegate to it."
+ },
+ {
+  "group": "misc",
+  "name": "list_watches",
+  "args": [],
+  "tier": "silent",
+  "notes": "Shared changes module \u2014 both providers delegate to it."
+ },
+ {
+  "group": "misc",
+  "name": "poll_changes",
+  "args": [
+   "since_seq",
+   "limit"
+  ],
+  "tier": "silent",
+  "notes": "Shared changes module \u2014 both providers delegate to it."
+ },
+ {
+  "group": "misc",
+  "name": "dashboard",
+  "args": [],
+  "tier": "silent",
+  "notes": "Shared bridge_resources module \u2014 both providers delegate to it."
+ },
+ {
+  "group": "misc",
+  "name": "tool_finder",
+  "args": [
+   "query",
+   "group",
+   "max_results",
+   "offset"
+  ],
+  "tier": "silent",
+  "notes": "Pure metadata search over definitions \u2014 zero platform coupling."
+ },
+ {
+  "group": "macros",
+  "name": "macro_record",
+  "args": [
+   "name",
+   "steps"
+  ],
+  "tier": "routine",
+  "notes": "Shared macros module (JSON store in the app dir) \u2014 both providers delegate to it (single source of truth)."
+ },
+ {
+  "group": "macros",
+  "name": "macro_list",
+  "args": [],
+  "tier": "silent",
+  "notes": "Shared macros module \u2014 both providers delegate to it."
+ },
+ {
+  "group": "macros",
+  "name": "macro_replay",
+  "args": [
+   "name"
+  ],
+  "tier": "always_ask",
+  "notes": "Pure orchestration over the provider registry: fully portable. The Windows provider approves once itself and m"
+ },
+ {
+  "group": "macros",
+  "name": "macro_delete",
+  "args": [
+   "name"
+  ],
+  "tier": "routine",
+  "notes": "Shared macros module \u2014 both providers delegate to it."
+ }
+]

@@ -1,0 +1,21 @@
+# Insert this entry inside `dsh-superagent-worker-preset` -> config -> plugins:,
+# at the same indentation as the other `- id:` items (10 spaces).
+          # autonomy: workers reach the codemode gateway (637 tools across 14 apps)
+          - id: mcp-client-codemode-worker
+            name: '@deepseek-ai/dsh-mcp-client'
+            config:
+              transport: stdio
+              serverName: codemode
+              command: /home/celos/.nvm/versions/node/v22.23.5/bin/node
+              args: [server.js]
+              cwd: /home/celos/super-anything/.mcp-cli-bridge/codemode
+              env:
+                CODEMODE_CONFIG: /home/celos/super-anything/.mcp-cli-bridge/codemode/upstreams.json
+                CODEMODE_CATALOG: /home/celos/super-anything/.mcp-cli-bridge/codemode/.catalog.json
+                CODEMODE_EXEC_TIMEOUT_MS: "300000"
+                CODEMODE_STATUS_FILE: /home/celos/super-anything/.mcp-cli-bridge/codemode/.status-worker.json
+                CODEMODE_TRACE: /home/celos/super-anything/.mcp-cli-bridge/codemode/.calls-worker.jsonl
+                CODEMODE_SELF_UPDATE: "0"
+              toolCallTimeoutMs: 300000
+              startupTimeoutMs: 60000
+              toolLoading: eager

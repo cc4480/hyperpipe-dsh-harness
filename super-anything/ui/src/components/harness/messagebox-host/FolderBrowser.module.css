@@ -1,0 +1,181 @@
+/* "Add workspace" folder browser (FolderBrowser.tsx). OpenUI tokens with
+ * fallbacks so it reads in both themes. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(100vw - 32px));
+  max-height: min(640px, calc(100vh - 48px));
+  border: 1px solid var(--openui-border-default, rgba(127, 127, 127, 0.3));
+  border-radius: 14px;
+  background: var(--openui-foreground, #15181f);
+  color: var(--openui-text-neutral-primary, inherit);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px 10px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--openui-text-neutral-secondary, rgba(127, 127, 127, 0.9));
+  font-size: 12px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 18px 10px;
+}
+
+.pathInput {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--openui-border-default, rgba(127, 127, 127, 0.35));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.pathInput:focus {
+  outline: none;
+  border-color: var(--openui-border-interactive-emphasis, #3b82f6);
+}
+
+.iconButton,
+.button,
+.primary {
+  padding: 6px 11px;
+  border: 1px solid var(--openui-border-default, rgba(127, 127, 127, 0.35));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.iconButton:disabled,
+.button:disabled,
+.primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.iconButton:hover:not(:disabled),
+.button:hover:not(:disabled) {
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.primary {
+  border-color: transparent;
+  background: #2f9e6e;
+  color: #fff;
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: #278a5f;
+}
+
+.list {
+  flex: 1;
+  min-height: 180px;
+  margin: 0 18px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--openui-border-default, rgba(127, 127, 127, 0.25));
+  border-radius: 10px;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entry:hover,
+.entry:focus-visible {
+  background: rgba(127, 127, 127, 0.14);
+  outline: none;
+}
+
+.entryName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  padding: 14px 10px;
+  color: var(--openui-text-neutral-secondary, rgba(127, 127, 127, 0.9));
+}
+
+.error {
+  padding: 10px;
+  color: #f87171;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px 16px;
+}
+
+.chosen {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--openui-text-neutral-secondary, rgba(127, 127, 127, 0.9));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--openui-text-neutral-secondary, rgba(127, 127, 127, 0.9));
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
