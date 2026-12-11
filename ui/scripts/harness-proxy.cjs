@@ -97,18 +97,43 @@ function isAuthenticated(req) {
   return isLoopbackSocket(req) || hasAppSession(req);
 }
 
+function stableTokenFileUrl() {
+  const f = process.env.DSH_LAUNCH_TOKEN_FILE;
+  if (!f) return null;
+  try {
+    const tok = fs.readFileSync(f, "utf8").trim();
+    if (tok.length < 32) return null;
+    const host = process.env.HARNESS_UPSTREAM_HOST || "100.87.170.35";
+    const port = process.env.HARNESS_UPSTREAM_PORT || "3080";
+    return new URL(`http://${host}:${port}/?token=${encodeURIComponent(tok)}`);
+  } catch { return null; }
+}
+
 function harnessUrl() {
   if (process.env.HARNESS_URL) return new URL(process.env.HARNESS_URL);
+  const stable = stableTokenFileUrl();
+  if (stable) return stable;
+  // Prefer scrape only for the token/path; host always follows the live
+  // bind (stale log scrapes carry old loopback hosts that now refuse).
+  let scraped = null;
   for (const f of LOGS) {
     try {
       const lines = fs.readFileSync(f, "utf8").split("\n");
       for (let i = lines.length - 1; i >= 0; i--) {
         const m = lines[i].match(/dsh web:\s*(https?:\/\/\S+)/);
-        if (m) return new URL(m[1]);
+        if (m) { scraped = new URL(m[1]); break; }
       }
     } catch {}
+    if (scraped) break;
   }
-  return new URL("http://127.0.0.1:3080/");
+  const bindHost = process.env.HARNESS_UPSTREAM_HOST || "100.87.170.35";
+  if (scraped) {
+    scraped.hostname = bindHost;
+    const pnum = Number(process.env.HARNESS_UPSTREAM_PORT || 3080);
+    if (pnum) scraped.port = String(pnum);
+    return scraped;
+  }
+  return new URL(`http://${bindHost}:3080/`);
 }
 
 let cookie = "";

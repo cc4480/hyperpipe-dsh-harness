@@ -122,7 +122,7 @@ export async function GET() {
   });
 
   const models = await probe(async () => {
-    const r = await harnessRpc<{ groups: Array<{ id: string; models: unknown[] }> }>("models/catalog", {});
+    const r = await harnessRpc<{ groups: Array<{ id: string; models: unknown[] }> }>("session/modelCatalog", {});
     if (!r.ok) throw new Error(r.error.message);
     return r.value.groups ?? [];
   });

@@ -6,7 +6,7 @@
 //
 //   remote face call                              wire (POST /api/harness/rpc)
 //   -------------------------------------------   --------------------------------
-//   models.catalog()                              models/catalog {}
+//   models.catalog()                              session/modelCatalog {}
 //   agentPresets.list()                           agentPresets/list {}
 //   agentPresets.select(sessionId, presetId)      agentPresets/select {agentId, agentPreset}
 //   permissionPresets.catalog()                   permissionPresets/catalog {}
@@ -87,7 +87,7 @@ export interface SeatRemote {
 export function createSeatRemote(): SeatRemote {
   return {
     models: {
-      catalog: () => harness("models/catalog"),
+      catalog: () => harness("session/modelCatalog"),
     },
     agentPresets: {
       list: () => harness("agentPresets/list"),

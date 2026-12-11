@@ -237,7 +237,7 @@ type Catalog = {
 };
 
 function ModelSection({ sessionId }: { sessionId: string | null }) {
-  const { data, error, loading, reload } = useHarness<Catalog>("models/catalog");
+  const { data, error, loading, reload } = useHarness<Catalog>("session/modelCatalog");
   const [efforts, setEfforts] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ error?: string; ok?: string; busy?: boolean }>({});
   const select = async (provider: string, model: string) => {
