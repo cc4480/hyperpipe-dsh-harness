@@ -1,6 +1,7 @@
 import { chmodSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { getLlmConfig, getModelPresets, hasLlmConfig, updateLlmConfig } from "@/lib/llm-config";
+import { getLlmConfig, getModelPresets, hasLlmConfig, keyForEndpoint, updateLlmConfig } from "@/lib/llm-config";
+import { filterAvailablePresets, liveProbes } from "@/lib/presetAvailability";
 import { isAuthorizedApiRequest } from "@/lib/app-remote-access";
 
 export const runtime = "nodejs";
@@ -32,6 +33,13 @@ function fail(message: string, status = 400) {
 export async function GET() {
   try {
     const cfg = getLlmConfig();
+    // The picker lists only models that can answer now; the rest come back
+    // on their own once their key, local server or DeepSeek balance is there.
+    const { presets, hidden } = await filterAvailablePresets(
+      getModelPresets(),
+      { baseUrl: cfg.baseUrl, model: cfg.model },
+      liveProbes((preset) => keyForEndpoint(preset.baseUrl, preset.model)),
+    );
     return json({
       providerName: cfg.providerName,
       baseUrl: cfg.baseUrl,
@@ -46,7 +54,8 @@ export async function GET() {
       lane: cfg.lane,
       sampling: cfg.sampling,
       promptVariant: cfg.promptVariant,
-      presets: getModelPresets(),
+      presets,
+      hiddenPresets: hidden,
     });
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

@@ -1,13 +1,15 @@
 import { createSuperAnythingGraph, hasLlmConfig } from "@/agent";
+import { getLlmConfig } from "@/lib/llm-config";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   if (!hasLlmConfig()) {
+    const cfg = getLlmConfig();
+    const names = cfg.keyNames?.length ? cfg.keyNames.join(" or ") : "OPENAI_API_KEY";
     return Response.json(
       {
-        error:
-          "OPENAI_API_KEY is not set. Add OPENAI_API_KEY (and optional OPENAI_BASE_URL / OPENAI_MODEL) to ui/.env.local and restart the server.",
+        error: `No API key for ${cfg.providerName} (${cfg.model}). Add ${names} to ui/.env.local or the dsh credential store, or pick another model.`,
       },
       { status: 503 },
     );

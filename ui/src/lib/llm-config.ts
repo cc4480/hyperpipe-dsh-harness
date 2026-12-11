@@ -89,15 +89,6 @@ export const MODEL_PRESETS: ModelPreset[] = [
     description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
   },
   {
-    id: "tokenplan-decision-model",
-    label: "decision-model (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "decision-model",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
     id: "tokenplan-deepseek-v4-flash-0731",
     label: "deepseek-v4-flash-0731 (Qwen Token Plan)",
     providerName: "Qwen (DashScope)",
@@ -170,51 +161,6 @@ export const MODEL_PRESETS: ModelPreset[] = [
     description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
   },
   {
-    id: "tokenplan-happywan",
-    label: "happywan (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "happywan",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
-    id: "tokenplan-qwen-audio-3-0-asr-flash",
-    label: "qwen-audio-3.0-asr-flash (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen-audio-3.0-asr-flash",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
-    id: "tokenplan-qwen-audio-3-0-realtime-plus",
-    label: "qwen-audio-3.0-realtime-plus (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen-audio-3.0-realtime-plus",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
-    id: "tokenplan-qwen-audio-3-0-tts-plus",
-    label: "qwen-audio-3.0-tts-plus (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen-audio-3.0-tts-plus",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
-    id: "tokenplan-qwen-image-3-0-pro",
-    label: "qwen-image-3.0-pro (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "qwen-image-3.0-pro",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
     id: "tokenplan-qwen3-6-flash",
     label: "qwen3.6-flash (Qwen Token Plan)",
     providerName: "Qwen (DashScope)",
@@ -265,33 +211,6 @@ export const MODEL_PRESETS: ModelPreset[] = [
     providerName: "Qwen (DashScope)",
     baseUrl: QWEN_BASE_URL,
     model: "qwen4-max",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
-    id: "tokenplan-wan2-7-image",
-    label: "wan2.7-image (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "wan2.7-image",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
-    id: "tokenplan-wan2-7-image-pro",
-    label: "wan2.7-image-pro (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "wan2.7-image-pro",
-    requiresKey: true,
-    description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
-  },
-  {
-    id: "tokenplan-wan3-0-video",
-    label: "wan3.0-video (Qwen Token Plan)",
-    providerName: "Qwen (DashScope)",
-    baseUrl: QWEN_BASE_URL,
-    model: "wan3.0-video",
     requiresKey: true,
     description: "Alibaba Cloud Model Studio Token Plan model, served from the plan endpoint.",
   },
@@ -360,16 +279,6 @@ export const MODEL_PRESETS: ModelPreset[] = [
     model: "opencode/iceman-free",
     requiresKey: true,
     description: "Free (zero cost) on OpenCode. No reasoning variants.",
-  },
-  {
-    id: "opencode-flint-40b-free",
-    label: "Flint 40B Free (OpenCode Free)",
-    providerName: "OpenCode Free",
-    baseUrl: OPENCODE_BASE_URL,
-    model: "opencode/flint-40b-free",
-    requiresKey: true,
-    description:
-      "Free (zero cost) on OpenCode. Reasoning variants: low, medium, high, xhigh, max.",
   },
   {
     id: "opencode-deepseek-v4.1-flash-free",
@@ -532,6 +441,84 @@ export interface LlmConfig {
   sampling: LlmSampling;
   /** Derived: "compact" on the local lane, "full" on the api lane. */
   promptVariant: LlmPromptVariant;
+  /** Named credentials this endpoint's provider accepts ([] = local, no key;
+   * null = unrecognised endpoint). Names only, never values. */
+  keyNames: string[] | null;
+}
+
+/** Where a credential may come from: process env, ui/.env.local, the dsh
+ * credential store, and a key typed into the config form this run. */
+export interface KeyLookup {
+  env: Record<string, string | undefined>;
+  file: Record<string, string>;
+  store: (name: string) => string;
+  runtime?: string;
+}
+
+/**
+ * The named credentials a provider's endpoint accepts, most specific first.
+ * [] for a local endpoint that needs none; null for an endpoint this app does
+ * not recognise (only the generic OPENAI_API_KEY or a typed key may go there).
+ */
+export function providerKeyNames(baseUrl: string, model: string): string[] | null {
+  let host = "";
+  try {
+    host = new URL(baseUrl).host.toLowerCase();
+  } catch {
+    /* unparseable: treated as unrecognised below */
+  }
+  if (
+    model.startsWith("opencode/") ||
+    host === "opencode.ai" ||
+    host.endsWith(".opencode.ai") ||
+    host === "127.0.0.1:3460" ||
+    host === "localhost:3460"
+  ) {
+    return ["OPENCODE_API_KEY"];
+  }
+  if (host === "api.meta.ai") return ["MODEL_API_KEY", "META_API_KEY"];
+  if (host.endsWith(".aliyuncs.com") || host.includes("dashscope")) return ["QWEN_API_KEY", "DASHSCOPE_API_KEY"];
+  if (host === "api.deepseek.com") return ["DEEPSEEK_API_KEY"];
+  if (host === "api.anthropic.com") return ["ANTHROPIC_API_KEY"];
+  if (laneForBaseUrl(baseUrl) === "local") return [];
+  return null;
+}
+
+/**
+ * The key for one endpoint. A recognised provider gets its OWN named key
+ * (process env, then ui/.env.local, then the dsh store); failing that, only a
+ * key the user typed in the config form or the generic OPENAI_API_KEY. It
+ * never borrows another provider's named key: the old global chain sent the
+ * Qwen key to whatever endpoint was configured (Meta answered 401). A typed
+ * key does not override a named one, because the typed key is persisted as
+ * the single generic OPENAI_API_KEY and would otherwise follow every switch.
+ */
+export function resolveProviderKey(
+  baseUrl: string,
+  model: string,
+  lookup: KeyLookup,
+): { apiKey: string; keySource: LlmConfig["keySource"]; keyNames: string[] | null } {
+  const keyNames = providerKeyNames(baseUrl, model);
+  const names = keyNames ?? [];
+  for (const name of names) {
+    const v = lookup.env[name]?.trim();
+    if (v) return { apiKey: v, keySource: "env", keyNames };
+  }
+  for (const name of names) {
+    const v = lookup.file[name]?.trim();
+    if (v) return { apiKey: v, keySource: "env.local", keyNames };
+  }
+  for (const name of names) {
+    const v = lookup.store(name).trim();
+    if (v) return { apiKey: v, keySource: "dsh-credentials", keyNames };
+  }
+  const typed = lookup.runtime?.trim();
+  if (typed) return { apiKey: typed, keySource: "runtime", keyNames };
+  const genericEnv = lookup.env.OPENAI_API_KEY?.trim();
+  if (genericEnv) return { apiKey: genericEnv, keySource: "env", keyNames };
+  const genericFile = lookup.file.OPENAI_API_KEY?.trim();
+  if (genericFile) return { apiKey: genericFile, keySource: "env.local", keyNames };
+  return { apiKey: "", keySource: keyNames !== null && keyNames.length === 0 ? "local-no-key" : "none", keyNames };
 }
 
 const REPO_ROOT = process.env.SUPER_ANYTHING_ROOT
@@ -737,11 +724,27 @@ export function getLlmConfig(): LlmConfig {
   // locks the OpenCode presets in the picker via hasApiKey). When the
   // merged config names an OpenCode model/endpoint, the credential for
   // the turn is the OpenCode entry from the dsh credentials store.
+  // A configured endpoint (a picker choice, or OPENAI_BASE_URL) gets its own
+  // provider's key; the chain above only decides the defaults when nothing
+  // is configured.
+  let keyNames: string[] | null = providerKeyNames(baseUrl, model);
+  if (configuredBaseUrl) {
+    const resolved = resolveProviderKey(baseUrl, model, {
+      env: process.env,
+      file: fileEnv,
+      store: readDshCredential,
+      runtime: runtimeOverride.apiKey,
+    });
+    apiKey = resolved.apiKey;
+    keySource = resolved.keySource;
+    keyNames = resolved.keyNames;
+  }
+
   const wantsOpencode =
     model.startsWith("opencode/") ||
     baseUrl.includes("opencode.ai") ||
     baseUrl.includes("127.0.0.1:3460");
-  if (wantsOpencode && !usingOpenCodeKey) {
+  if (!configuredBaseUrl && wantsOpencode && !usingOpenCodeKey) {
     const ocKey = readDshOpencodeKey();
     if (ocKey) {
       apiKey = ocKey;
@@ -774,7 +777,19 @@ export function getLlmConfig(): LlmConfig {
   const sampling = resolveSampling(lane, fileEnv);
   const promptVariant: LlmPromptVariant = lane === "local" ? "compact" : "full";
 
-  return { providerName, baseUrl, model, apiKey, keySource, lane, sampling, promptVariant };
+  return { providerName, baseUrl, model, apiKey, keySource, lane, sampling, promptVariant, keyNames };
+}
+
+/** The key an endpoint would be called with, resolved exactly as a chat turn
+ * on it would be (named provider key, then a typed/generic key). */
+export function keyForEndpoint(baseUrl: string, model: string): { apiKey: string; keyNames: string[] | null } {
+  const r = resolveProviderKey(baseUrl, model, {
+    env: process.env,
+    file: readEnvFile(),
+    store: readDshCredential,
+    runtime: runtimeOverride.apiKey,
+  });
+  return { apiKey: r.apiKey, keyNames: r.keyNames };
 }
 
 export function hasLlmConfig(): boolean {

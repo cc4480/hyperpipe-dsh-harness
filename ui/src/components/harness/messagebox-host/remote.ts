@@ -27,6 +27,7 @@
 // demand (PermissionCatalogDirectory.load). Stated here so the gap is
 // explicit, per the seat report.
 import { harness, type HarnessResult } from "../useHarness";
+import { normalizeProjections } from "@/lib/seatRouting";
 
 export type RemoteResult<T> = HarnessResult<T>;
 
@@ -129,18 +130,10 @@ export function createSeatRemote(): SeatRemote {
           { request: { sessionId } },
         );
         if (!result.ok) return result;
-        const raw = result.value as Record<string, unknown>;
-        // The gateway answers with the projection map itself or wrapped in
-        // `values`; normalize to the map the seat feeds consume.
-        const values =
-          raw !== null &&
-          typeof raw === "object" &&
-          "values" in raw &&
-          raw.values !== null &&
-          typeof raw.values === "object"
-            ? (raw.values as Record<string, unknown>)
-            : raw;
-        return { ok: true, value: values };
+        // The gateway answers with the projection map itself, wrapped in
+        // `values`, or null for a session it does not hold; always hand the
+        // seat a map (see normalizeProjections).
+        return { ok: true, value: normalizeProjections(result.value) };
       },
       selectModel: (request) => harness("session/selectModel", { request }),
     },

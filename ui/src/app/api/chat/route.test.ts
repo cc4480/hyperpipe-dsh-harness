@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const chatMocks = vi.hoisted(() => ({ hasLlmConfig: vi.fn(), stream: vi.fn(), createGraph: vi.fn() }));
+const chatMocks = vi.hoisted(() => ({ hasLlmConfig: vi.fn(), stream: vi.fn(), createGraph: vi.fn(), getLlmConfig: vi.fn() }));
 vi.mock('@/agent', () => ({ hasLlmConfig: chatMocks.hasLlmConfig, createSuperAnythingGraph: chatMocks.createGraph }));
+vi.mock('@/lib/llm-config', () => ({ getLlmConfig: chatMocks.getLlmConfig }));
 
 import { POST } from './route';
 
@@ -16,12 +17,21 @@ beforeEach(() => {
 });
 
 describe('POST /api/chat', () => {
-  it('returns 503 with the existing shape when no LLM config is set', async () => {
+  it('returns 503 naming the picked provider and the key it needs when that key is missing', async () => {
     chatMocks.hasLlmConfig.mockReturnValue(false);
+    chatMocks.getLlmConfig.mockReturnValue({ providerName: 'Anthropic', model: 'claude-sonnet-4-5', keyNames: ['ANTHROPIC_API_KEY'] });
     const res = await POST(chatRequest2({ messages: [] }));
     expect(res.status).toBe(503);
-    expect((await res.json()).error).toContain('OPENAI_API_KEY is not set');
+    const { error } = await res.json();
+    expect(error).toContain('No API key for Anthropic (claude-sonnet-4-5)');
+    expect(error).toContain('ANTHROPIC_API_KEY');
     expect(chatMocks.createGraph).not.toHaveBeenCalled();
+  });
+  it('falls back to naming OPENAI_API_KEY for an unrecognised endpoint', async () => {
+    chatMocks.hasLlmConfig.mockReturnValue(false);
+    chatMocks.getLlmConfig.mockReturnValue({ providerName: 'OpenAI-Compatible', model: 'x', keyNames: null });
+    const res = await POST(chatRequest2({ messages: [] }));
+    expect((await res.json()).error).toContain('OPENAI_API_KEY');
   });
   it('returns 400 on invalid JSON body', async () => {
     chatMocks.hasLlmConfig.mockReturnValue(true);

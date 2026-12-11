@@ -40,55 +40,20 @@ import { createSeatRemote, type SeatRemote } from "./remote.ts";
 /* Studio (/api/config) types — the picker's own shapes.               */
 /* ------------------------------------------------------------------ */
 
-export interface StudioPreset {
-  id: string;
-  label: string;
-  providerName: string;
-  baseUrl: string;
-  model: string;
-  requiresKey: boolean;
-  description: string;
-}
+import {
+  activePreset,
+  findPresetForModel,
+  mergeCatalog,
+  presetForSelection,
+  selectionForConfig,
+  STUDIO_CONFIG_CHANGED,
+  type MergedCatalog,
+  type StudioConfig,
+  type StudioPreset,
+} from "@/lib/seatRouting";
 
-export interface StudioConfig {
-  providerName?: string;
-  baseUrl?: string;
-  model?: string;
-  configured: boolean;
-  backend: string;
-  presets: StudioPreset[];
-}
+export * from "@/lib/seatRouting";
 
-/**
- * Resolve a harness-catalog pick (provider + bare model id) to the Studio
- * preset that serves the same model, or null when no preset does. Moved
- * verbatim from the removed ChatModelPicker (its documented matching:
- * exact "provider/model" first, then the bare model id; the custom
- * template preset excluded; no suffix/partial matches).
- */
-export function findPresetForModel(
-  presets: StudioPreset[],
-  provider: string,
-  model: string,
-): StudioPreset | null {
-  const usable = presets.filter((p) => p.id !== "custom-openai-compatible");
-  return (
-    usable.find((p) => p.model === `${provider}/${model}`) ??
-    usable.find((p) => p.model === model) ??
-    null
-  );
-}
-
-/** The preset /api/config currently names (the picker's activePreset fold). */
-export function activePreset(config: StudioConfig): StudioPreset | null {
-  return (
-    config.presets.find(
-      (p) => p.model === config.model && p.baseUrl === config.baseUrl,
-    ) ??
-    config.presets.find((p) => p.model === config.model) ??
-    null
-  );
-}
 
 let configCache: { at: number; value: StudioConfig } | null = null;
 
@@ -131,6 +96,7 @@ async function postStudioPreset(
       return { ok: false, error: j?.error ?? `request failed (${res.status})` };
     }
     configCache = null;
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(STUDIO_CONFIG_CHANGED));
     return { ok: true };
   } catch (error) {
     return {
@@ -138,145 +104,6 @@ async function postStudioPreset(
       error: error instanceof Error ? error.message : String(error),
     };
   }
-}
-
-/* ------------------------------------------------------------------ */
-/* The merged catalog.                                                 */
-/* ------------------------------------------------------------------ */
-
-export interface MergedCatalog {
-  catalog: ModelCatalog;
-  /** Appended-group entries keyed `${groupId}\n${modelId}` → their preset. */
-  presetByEntry: Map<string, StudioPreset>;
-}
-
-function entryKey(provider: string, model: string): string {
-  return `${provider}\n${model}`;
-}
-
-export function mergeCatalog(
-  harnessCatalog: ModelCatalog,
-  config: StudioConfig,
-): MergedCatalog {
-  const presetByEntry = new Map<string, StudioPreset>();
-  const represented = new Set<string>();
-  for (const group of harnessCatalog.groups) {
-    for (const model of group.models) {
-      const preset = findPresetForModel(config.presets, group.id, model.id);
-      if (preset) represented.add(preset.id);
-    }
-  }
-  const appended = new Map<string, ModelProviderGroup["models"][number][]>();
-  const groupName = new Map<string, string>();
-  for (const preset of config.presets) {
-    if (preset.id === "custom-openai-compatible") continue;
-    if (represented.has(preset.id)) continue;
-    const groupId = `studio-${preset.providerName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")}`;
-    groupName.set(groupId, preset.providerName);
-    const models = appended.get(groupId) ?? [];
-    models.push({
-      id: preset.model,
-      name: preset.label,
-      description: preset.description,
-    });
-    appended.set(groupId, models);
-    presetByEntry.set(entryKey(groupId, preset.model), preset);
-  }
-  const groups: ModelProviderGroup[] = [
-    ...harnessCatalog.groups,
-    ...[...appended.entries()].map(([id, models]) => ({
-      id,
-      name: groupName.get(id) ?? id,
-      models,
-    })),
-  ];
-  return { catalog: { ...harnessCatalog, groups }, presetByEntry };
-}
-
-/**
- * Provider routes for harness-catalog picks with no Studio preset. The
- * merged catalog shows every harness provider model, but the langgraph
- * lane only serves models a preset names — without a route, most picks
- * dead-ended in studio/no-preset and the trigger never changed. A pick
- * under a known provider routes to that provider's OpenAI-compatible
- * endpoint with the provider-prefixed model id where the endpoint
- * expects it (the local OpenCode shim), or the bare id otherwise.
- * Unknown providers still return null (fail loudly, write nothing).
- */
-const PROVIDER_ROUTES: Record<
-  string,
-  { providerName: string; baseUrl: string; prefixModel: boolean }
-> = {
-  opencode: { providerName: "OpenCode Free", baseUrl: "http://127.0.0.1:3460/v1", prefixModel: true },
-  anthropic: { providerName: "Anthropic", baseUrl: "https://api.anthropic.com/v1", prefixModel: false },
-  deepseek: { providerName: "DeepSeek Official", baseUrl: "https://api.deepseek.com/v1", prefixModel: false },
-  "deepseek-official": { providerName: "DeepSeek Official", baseUrl: "https://api.deepseek.com/v1", prefixModel: false },
-  qwen: { providerName: "Qwen (DashScope)", baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1", prefixModel: false },
-  meta: { providerName: "Meta Model API", baseUrl: "https://api.meta.ai/v1", prefixModel: false },
-  local: { providerName: "Local llama.cpp", baseUrl: "http://127.0.0.1:8090/v1", prefixModel: false },
-  "local-8085": { providerName: "Local llama.cpp :8085", baseUrl: "http://127.0.0.1:8085/v1", prefixModel: false },
-};
-
-/** Synthesize a routing preset for a known-provider pick, or null. */
-export function synthesizePreset(
-  selection: ModelSelection,
-): StudioPreset | null {
-  const route = PROVIDER_ROUTES[selection.provider];
-  if (!route) return null;
-  const model = route.prefixModel
-    ? `${selection.provider}/${selection.model}`
-    : selection.model;
-  return {
-    id: `seat-${selection.provider}-${selection.model}`,
-    label: selection.model,
-    providerName: route.providerName,
-    baseUrl: route.baseUrl,
-    model,
-    requiresKey: true,
-    description: "Routed from the seat catalog pick.",
-  };
-}
-
-/** The preset a seat selection routes to, or null when nothing serves it. */
-export function presetForSelection(
-  merged: MergedCatalog,
-  config: StudioConfig,
-  selection: ModelSelection,
-): StudioPreset | null {
-  return (
-    merged.presetByEntry.get(entryKey(selection.provider, selection.model)) ??
-    findPresetForModel(config.presets, selection.provider, selection.model) ??
-    synthesizePreset(selection)
-  );
-}
-
-/**
- * The catalog selection /api/config currently serves, or undefined when
- * the serving model is not any preset's (a hand-written custom endpoint):
- * the seat then has no truthful in-catalog current to show.
- */
-export function selectionForConfig(
-  merged: MergedCatalog,
-  config: StudioConfig,
-): ModelSelection | undefined {
-  const active = activePreset(config);
-  if (!active) return undefined;
-  for (const group of merged.catalog.groups) {
-    for (const model of group.models) {
-      if (
-        presetForSelection(merged, config, {
-          provider: group.id,
-          model: model.id,
-        })?.id === active.id
-      ) {
-        return { provider: group.id, model: model.id };
-      }
-    }
-  }
-  return undefined;
 }
 
 /* ------------------------------------------------------------------ */

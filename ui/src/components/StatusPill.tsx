@@ -3,6 +3,7 @@
 import { Activity, AlertCircle, Shield, ShieldAlert, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cx, StatChip } from "./harness/ui";
+import { STUDIO_CONFIG_CHANGED } from "@/lib/seatRouting";
 
 const POPOVER_ID = "sa-status-popover";
 
@@ -92,7 +93,12 @@ export function StatusPill() {
   useEffect(() => {
     void refresh();
     const id = setInterval(() => void refresh(), 15000);
-    return () => clearInterval(id);
+    const onPick = () => void refresh();
+    window.addEventListener(STUDIO_CONFIG_CHANGED, onPick);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener(STUDIO_CONFIG_CHANGED, onPick);
+    };
   }, [refresh]);
 
   async function autonomyAction(body: Record<string, unknown>) {

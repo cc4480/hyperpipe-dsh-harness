@@ -125,7 +125,9 @@ function makeUseProjection(store: SnapshotStore<Projections>) {
   ): unknown {
     const cache = useRef<{ input: unknown; output: unknown } | null>(null);
     return useSyncExternalStore(store.subscribe, () => {
-      const input = store.getSnapshot()[key];
+      // A null map once crashed the whole chat view; remote.ts normalizes the
+      // reply, and this read stays safe even if a null slips through again.
+      const input = (store.getSnapshot() ?? {})[key];
       if (selector === undefined) return input;
       const hit = cache.current;
       if (hit && hit.input === input) return hit.output;

@@ -405,18 +405,6 @@
             maxTokens: 32768
             input:
               - text
-          - id: happywan
-            name: HappyWan (Token Plan)
-            contextWindow: 131072
-            maxTokens: 16384
-            input:
-              - text
-          - id: decision-model
-            name: Decision Model (Token Plan)
-            contextWindow: 131072
-            maxTokens: 16384
-            input:
-              - text
           - id: auto
             name: Auto (Token Plan)
             contextWindow: 131072

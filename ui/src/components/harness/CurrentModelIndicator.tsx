@@ -5,6 +5,7 @@
 // seat). This only NAMES the model /api/config currently serves; it is not
 // a control. It re-reads on an interval so it follows seat picks.
 import { useEffect, useState } from "react";
+import { STUDIO_CONFIG_CHANGED } from "@/lib/seatRouting";
 
 export default function CurrentModelIndicator() {
   const [label, setLabel] = useState<string>("");
@@ -21,9 +22,11 @@ export default function CurrentModelIndicator() {
     };
     load();
     const iv = setInterval(load, 15000);
+    window.addEventListener(STUDIO_CONFIG_CHANGED, load);
     return () => {
       live = false;
       clearInterval(iv);
+      window.removeEventListener(STUDIO_CONFIG_CHANGED, load);
     };
   }, []);
 
