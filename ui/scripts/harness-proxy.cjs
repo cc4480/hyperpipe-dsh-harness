@@ -9,6 +9,8 @@
  *  - tunnels WebSocket upgrades.
  * Env: HARNESS_URL (tokened), HARNESS_WEB_LOG, HARNESS_PROXY_PORT (3457),
  * HARNESS_PROXY_HOST (127.0.0.1; set explicitly to expose beyond loopback).
+ * Upstream: HARNESS_UPSTREAM_HOST / HARNESS_UPSTREAM_PORT override the
+ * derived harness address (this machine's Tailscale interface, else loopback).
  *
  * AUDIT H2: this proxy holds a signed-in harness session, so it must never
  * hand that session to unauthenticated callers. A request is authenticated
@@ -150,13 +152,46 @@ function refuse403(res) {
   res.end("Forbidden: unexpected Host header\n");
 }
 
+// --- Upstream host derivation (P7) --------------------------------------
+// No hardcoded tailnet IP fallback. The upstream host is derived per call:
+//   1. HARNESS_UPSTREAM_HOST (explicit operator override),
+//   2. this machine's Tailscale interface address (CGNAT 100.64.0.0/10),
+//   3. 127.0.0.1 (safe loopback default; fails closed when tailscale is down).
+// Re-derived per call so interface changes are picked up without a restart.
+function isTailnetIPv4(address) {
+  const m = /^(\d{1,3})\.(\d{1,3})\./.exec(String(address));
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return a === 100 && b >= 64 && b <= 127;
+}
+
+function tailscaleHost(interfaces = os.networkInterfaces()) {
+  let fallback = null;
+  for (const [name, entries] of Object.entries(interfaces)) {
+    for (const entry of entries ?? []) {
+      if (entry.internal) continue;
+      const family = String(entry.family);
+      if (family !== "IPv4" && family !== "4") continue;
+      if (!isTailnetIPv4(entry.address)) continue;
+      if (/tailscale/i.test(name)) return entry.address;
+      if (!fallback) fallback = entry.address;
+    }
+  }
+  return fallback;
+}
+
+function upstreamHost(env = process.env, interfaces = os.networkInterfaces()) {
+  return env.HARNESS_UPSTREAM_HOST || tailscaleHost(interfaces) || "127.0.0.1";
+}
+
 function stableTokenFileUrl() {
   const f = process.env.DSH_LAUNCH_TOKEN_FILE;
   if (!f) return null;
   try {
     const tok = fs.readFileSync(f, "utf8").trim();
     if (tok.length < 32) return null;
-    const host = process.env.HARNESS_UPSTREAM_HOST || "100.87.170.35";
+    const host = upstreamHost();
     const port = process.env.HARNESS_UPSTREAM_PORT || "3080";
     return new URL(`http://${host}:${port}/?token=${encodeURIComponent(tok)}`);
   } catch { return null; }
@@ -179,7 +214,7 @@ function harnessUrl() {
     } catch {}
     if (scraped) break;
   }
-  const bindHost = process.env.HARNESS_UPSTREAM_HOST || "100.87.170.35";
+  const bindHost = upstreamHost();
   if (scraped) {
     scraped.hostname = bindHost;
     const pnum = Number(process.env.HARNESS_UPSTREAM_PORT || 3080);
@@ -328,4 +363,10 @@ server.on("upgrade", async (req, socket, head) => {
   socket.on("error", () => up.destroy());
 });
 
-server.listen(PORT, HOST, () => console.log(`[harness-proxy] http://${HOST}:${PORT} -> harness`));
+// Listen only when run as a script (node scripts/harness-proxy.cjs); tests
+// require this file for its pure helpers and must never bind a port.
+if (require.main === module) {
+  server.listen(PORT, HOST, () => console.log(`[harness-proxy] http://${HOST}:${PORT} -> harness`));
+}
+
+module.exports = { isTailnetIPv4, tailscaleHost, upstreamHost, stableTokenFileUrl, harnessUrl };

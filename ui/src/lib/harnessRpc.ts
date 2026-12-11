@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 
 /**
  * Server-side client for the DeepSeek Harness web gateway (typert RPC over HTTP).
@@ -9,13 +10,52 @@ const LOGS = [process.env.HARNESS_WEB_LOG, "/tmp/claude-1000/dsh-web.log", "/tmp
   Boolean,
 ) as string[];
 
+/**
+ * Upstream host derivation (P7): no hardcoded tailnet IP fallback. Order:
+ * 1. HARNESS_UPSTREAM_HOST (explicit operator override),
+ * 2. this machine's Tailscale interface address (CGNAT 100.64.0.0/10),
+ * 3. 127.0.0.1 (safe loopback default; fails closed when tailscale is down).
+ * Re-derived per call so interface changes are picked up without a restart.
+ */
+export function isTailnetIPv4(address: string): boolean {
+  const m = /^(\d{1,3})\.(\d{1,3})\./.exec(address);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return a === 100 && b >= 64 && b <= 127;
+}
+
+type Interfaces = ReturnType<typeof networkInterfaces>;
+
+export function tailscaleHost(interfaces: Interfaces = networkInterfaces()): string | null {
+  let fallback: string | null = null;
+  for (const [name, entries] of Object.entries(interfaces)) {
+    for (const entry of entries ?? []) {
+      if (entry.internal) continue;
+      const family = String(entry.family);
+      if (family !== "IPv4" && family !== "4") continue;
+      if (!isTailnetIPv4(entry.address)) continue;
+      if (/tailscale/i.test(name)) return entry.address;
+      if (!fallback) fallback = entry.address;
+    }
+  }
+  return fallback;
+}
+
+export function upstreamHost(
+  env: Record<string, string | undefined> = process.env,
+  interfaces: Interfaces = networkInterfaces(),
+): string {
+  return env.HARNESS_UPSTREAM_HOST || tailscaleHost(interfaces) || "127.0.0.1";
+}
+
 function stableTokenFileUrl(): URL | null {
   const f = process.env.DSH_LAUNCH_TOKEN_FILE;
   if (!f) return null;
   try {
     const tok = readFileSync(f, "utf8").trim();
     if (tok.length < 32) return null;
-    const host = process.env.HARNESS_UPSTREAM_HOST || "100.87.170.35";
+    const host = upstreamHost();
     const port = process.env.HARNESS_UPSTREAM_PORT || "3080";
     return new URL(`http://${host}:${port}/?token=${encodeURIComponent(tok)}`);
   } catch { return null; }
@@ -40,7 +80,7 @@ export function harnessUrl(): URL {
     }
     if (scraped) break;
   }
-  const bindHost = process.env.HARNESS_UPSTREAM_HOST || "100.87.170.35";
+  const bindHost = upstreamHost();
   if (scraped) {
     scraped.hostname = bindHost;
     scraped.port = process.env.HARNESS_UPSTREAM_PORT || "3080";
