@@ -21,10 +21,7 @@
 import type { Context as ClientContext } from "@deepseek-ai/cordis";
 import { ModelCatalogDirectory } from "../messagebox/model-selection/src/client/catalog.ts";
 import { ModelDirectory } from "../messagebox/model-selection/src/client/directory.ts";
-import type {
-  ModelCatalog,
-  ModelProviderGroup,
-} from "@deepseek-ai/dsh-api-settings-controller/types";
+import type { ModelCatalog } from "@deepseek-ai/dsh-api-settings-controller/types";
 import type {
   ModelSelection,
   SessionSelectModelValue,
