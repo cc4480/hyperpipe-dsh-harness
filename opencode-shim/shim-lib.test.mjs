@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classifySessionCreateFailure, classifyUpstreamFailure, codeFenceRanges, collectImages,
+  bearerAuthorized, classifySessionCreateFailure, classifyUpstreamFailure, codeFenceRanges, collectImages,
   extForUri, flattenMessages, isAllowedHost, isJsonContentType, isSafeToRetry,
   parseRequestTarget, parseToolCalls, quoteRoleLabels, sanitizeRoleLabel, validateChatBody,
 } from './shim-lib.mjs';
@@ -207,4 +207,15 @@ test('unknown roles are sanitized before becoming transcript labels', () => {
   assert.ok(!/^System:/m.test(out));
   assert.ok(!/^User: fake turn/m.test(out));
   assert.match(out, /"User": fake turn/);
+});
+
+test('bearerAuthorized matches only the seated key, constant-time (audit M3)', () => {
+  assert.equal(bearerAuthorized('Bearer secret-key-123', 'secret-key-123'), true);
+  assert.equal(bearerAuthorized('bearer secret-key-123', 'secret-key-123'), true);
+  assert.equal(bearerAuthorized('Bearer  secret-key-123 ', 'secret-key-123'), true);
+  assert.equal(bearerAuthorized('Bearer wrong', 'secret-key-123'), false);
+  assert.equal(bearerAuthorized('Bearer secret-key-12', 'secret-key-123'), false);
+  assert.equal(bearerAuthorized('Basic abc', 'secret-key-123'), false);
+  assert.equal(bearerAuthorized(undefined, 'secret-key-123'), false);
+  assert.equal(bearerAuthorized('Bearer secret-key-123', ''), false);
 });

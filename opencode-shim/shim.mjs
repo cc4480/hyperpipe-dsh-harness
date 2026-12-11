@@ -34,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { fetchModelCatalog } from './model-capabilities.mjs';
 import {
   classifySessionCreateFailure, classifyUpstreamFailure, collectImages, flattenMessages,
-  isAllowedHost, isJsonContentType, isSafeToRetry, parseRequestTarget, parseToolCalls,
+  bearerAuthorized, isAllowedHost, isJsonContentType, isSafeToRetry, parseRequestTarget, parseToolCalls,
   validateChatBody,
 } from './shim-lib.mjs';
 
@@ -75,6 +75,14 @@ try {
   process.exit(1);
 }
 const AUTH = 'Basic ' + Buffer.from('opencode:' + serverPassword).toString('base64');
+
+// Inbound bearer (audit M3): the DSH lane sends `Authorization: Bearer
+// $OPENCODE_API_KEY` (profile apiKeyEnv). Enforcement activates only when
+// that key is seated in THIS service's environment; until then POSTs stay
+// Host-only and the gap is logged once at startup. Seat the same value the
+// profile uses, then restart the shim, to close the local-quota hole.
+const INBOUND_KEY = process.env.OPENCODE_API_KEY || '';
+if (!INBOUND_KEY) log({ event: 'inbound_auth_unconfigured', note: 'seat OPENCODE_API_KEY in the shim service env to enforce bearer on POST' });
 
 // --- Model catalog -------------------------------------------------------
 // The live OpenCode server catalog (`opencode models`) is authoritative when it
@@ -497,6 +505,12 @@ const server = createServer(async (req, res) => {
     return sendJson(res, 421, errorBody('Misdirected request: Host must be 127.0.0.1:' + PORT + ' or localhost:' + PORT, 'bad_host'));
   }
   try {
+    // Inbound bearer on quota-consuming POSTs (audit M3). GET discovery
+    // endpoints stay Host-only; OPTIONS preflight is unaffected.
+    if (req.method === 'POST' && INBOUND_KEY && !bearerAuthorized(req.headers.authorization, INBOUND_KEY)) {
+      log({ event: 'auth_rejected', path: url.pathname });
+      return sendJson(res, 401, errorBody('Unauthorized: bearer token required', 'unauthorized'));
+    }
     if (req.method === 'OPTIONS' && CORS_ORIGIN) {
       res.writeHead(204, {
         'Access-Control-Allow-Origin': CORS_ORIGIN,

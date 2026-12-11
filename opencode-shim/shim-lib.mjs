@@ -1,6 +1,8 @@
 // Pure helpers for the OpenCode shim. Kept free of I/O so they can be unit
 // tested (`node --test opencode-shim/`) without a running upstream.
 
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 // --- Request admission ---------------------------------------------------
 
 /**
@@ -331,4 +333,21 @@ export function classifySessionCreateFailure(status, text, retryAfterSeconds) {
 export function isSafeToRetry(error) {
   const code = error?.cause?.code ?? error?.code;
   return code === 'ECONNREFUSED' || code === 'ENOTFOUND' || code === 'EAI_AGAIN';
+}
+
+/**
+ * True when an Authorization header carries `Bearer <expected>` (audit M3).
+ * Constant-time compare over sha256 digests, so neither token length nor
+ * content leaks through timing. An empty expected means enforcement is
+ * unconfigured; the caller decides the fail-open policy, never this helper.
+ * @param {string | undefined} header - the request's Authorization header.
+ * @param {string} expected - the seated API key, or '' when unconfigured.
+ */
+export function bearerAuthorized(header, expected) {
+  if (!expected || typeof header !== 'string') return false;
+  const m = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (!m) return false;
+  const a = createHash('sha256').update(m[1]).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
 }
