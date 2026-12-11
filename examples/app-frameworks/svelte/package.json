@@ -7,6 +7,7 @@
     "prepare": "svelte-kit sync || echo ''",
     "dev": "svelte-kit sync && vite dev",
     "build": "svelte-kit sync && vite build",
+    "test:lane": "node --experimental-strip-types --test tests/laneAuth.test.mjs",
     "verify": "svelte-kit sync && vite build",
     "preview": "vite preview"
   },

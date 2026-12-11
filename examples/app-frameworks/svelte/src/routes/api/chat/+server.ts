@@ -24,6 +24,7 @@ import {
 import { checkProgram, explainProgram, insightsFromData, extractAttachedData, componentDiff, normalizeProgramText } from "$lib/server/check";
 import { autofixGeneration, autofixTransform, type AutofixResult } from "$lib/server/autofix";
 import { compatConfig, zenBaseURL } from "$lib/server/lanes";
+import { harnessTokenGate } from "$lib/server/laneAuth";
 import {
   HARNESS_ADDENDUM,
   ensureOpenUiWorkspace,
@@ -401,6 +402,16 @@ async function harnessTurn({
   }
 }
 
+// Inbound bearer (audit H2, mirrors opencode-shim M3): when OPENUI_LANE_TOKEN
+// is seated in the server environment, harness-lane POSTs must carry
+// `Authorization: Bearer <token>`. Until then the lane stays fail-open and
+// the gap is logged once at startup.
+if (!env.OPENUI_LANE_TOKEN) {
+  console.warn(
+    "[harness] OPENUI_LANE_TOKEN is not set — harness lane bearer auth is fail-open. Set OPENUI_LANE_TOKEN in the server environment to enforce it.",
+  );
+}
+
 export async function POST({ request }: { request: Request }) {
   const { messages, model, verify } = await request.json();
   let requested = typeof model === "string" && model ? model : effectiveDefault();
@@ -423,6 +434,10 @@ export async function POST({ request }: { request: Request }) {
         { status: 403, headers: { "content-type": "application/json" } },
       );
     }
+    // Shared-token gate (audit H2): enforced only when OPENUI_LANE_TOKEN is
+    // seated; unset = fail-open (the gap is warned once at startup above).
+    const gate = harnessTokenGate(request.headers.get("authorization"), env.OPENUI_LANE_TOKEN);
+    if (!gate.ok) return gate.response;
     return harnessTurn({ request, messages, verify });
   }
   const primary = resolveLlm(requested);
