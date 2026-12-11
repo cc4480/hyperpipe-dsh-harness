@@ -1,6 +1,4 @@
-# Nested git checkouts — each is versioned in its own repository.
-/hyperpipe-dsh-harness/
-/openui-standalone/
+# Component subtrees (tracked in this monorepo).
 
 # Secrets / credentials — never commit.
 opencode-shim/server-password
