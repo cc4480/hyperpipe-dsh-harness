@@ -65,6 +65,8 @@ jobs:
           if git ls-files | grep 'node_modules/'; then echo 'node_modules is tracked'; exit 1; fi
       - name: tracked build output stays bounded
         run: |
-          n=$(git ls-files | grep -E '(^|/)(dist|\.next|build)/' | grep -vc '^\.dsh-standalone/')
+          # grep -c prints 0 but exits 1 when nothing matches; under bash -e that
+          # killed the step before the check, so keep the count and drop the status.
+          n=$(git ls-files | grep -E '(^|/)(dist|\.next|build)/' | grep -vc '^\.dsh-standalone/' || true)
           echo "tracked build files outside .dsh-standalone: $n"
           test "$n" -le 20
