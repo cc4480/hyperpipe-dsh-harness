@@ -34,8 +34,10 @@ Result: ONE canonical branch (proposed `canonical/alpha4-openui`) containing alp
 - Rollback: none (read-only).
 
 ### Phase 1 — Reconcile canonical branch (in monorepo, offline)
-- In monorepo `hyperpipe-dsh-harness/`, create `canonical/alpha4-openui` from `openui-dsh-plugin`; subtree-merge `alpha4-codemode`.
-- Resolve conflicts: prefer alpha.4 build wiring (tsconfig paths, pnpm-lock, tool-fs-hashline) + shared `dsh-error` `errorMessage`; KEEP M4 openui plugin + `ste.patch.yml` + audit fixes; set SDK/protocol version to alpha.4.
+- Phase 0 found NO merge-base (unrelated histories; the 2985-file raw diff is mostly upstream alpha.3->alpha.4 evolution). Do NOT git-merge. Evidence: `receipts/dsh-dedup-phase0.md`.
+- Base `canonical/alpha4-openui` on `alpha4-codemode` (newer alpha.4 base + codemode SDK-session profile super needs + shared fork work already present).
+- FEATURE-PORT the M4-unique work onto it: Brave search (`ui-settings-brave-search` + `web-search-brave`), Artifacts (`ui-artifacts`), `ste.patch.yml`, session/`file-references`/`sourceTruncated`, `ui-forge`/`ui-primitives`/`ui-directory-picker-native`. Cherry-pick `c1faf73e`/`f8449542`/`715d7abc`/`9b2f08ca`/`6a096ee5` and adapt to alpha.4 API (Session construction, dropped export subpaths, tsconfig paths).
+- Keep `profiles/codemode` intact (super dependency); use shared `dsh-error` `errorMessage`; versions alpha.4.
 - Build clean (pnpm install, tsc -b, tsdown host face); run harness test suites.
 - Verify: build green, tests pass, SDK exports unchanged, ste preset + openui plugin present.
 - Rollback: delete the canonical branch; monorepo main untouched until Phase 2 gate.
