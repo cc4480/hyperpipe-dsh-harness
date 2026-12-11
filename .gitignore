@@ -70,3 +70,5 @@ __pycache__/
 .mcp-cli-bridge/codemode/*.bak*
 .mcp-cli-bridge/codemode/.catalog.trial.json
 .mcp-cli-bridge/codemode/*.log
+# gateway secrets file: upstreams.json names its values as ${VAR}
+.mcp-cli-bridge/codemode/.env

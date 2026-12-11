@@ -41,7 +41,8 @@
   config:
     stateDir: /home/celos/super-anything/.dsh-standalone/home/state/superagent
     bridgePort: 9401
-    bridgeToken: 079aed00557f790a755c335fbef6992f9435207c44cb99be
+    # bridgeToken comes from SUPERAGENT_BRIDGE_TOKEN (environment, or
+    # .mcp-cli-bridge/codemode/.env via scripts/studio-start.sh); never commit it here.
   disabled: false
 # Mounted so this instance has the GitHub Source settings block the deployment
 # check needs. Its source stays disabled in settings, so the live watcher on

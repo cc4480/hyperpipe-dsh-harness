@@ -325,6 +325,7 @@ export async function updateAutonomyAction(action: {
 
 const SUPERAGENT_BRIDGE_URL = (process.env.SUPERAGENT_BRIDGE_URL || "http://127.0.0.1:9401").replace(/\/+$/, "");
 const SUPERAGENT_UPSTREAMS_PATH = resolve(REPO_ROOT, ".mcp-cli-bridge/codemode/upstreams.json");
+const SUPERAGENT_ENV_FILE_PATH = resolve(REPO_ROOT, ".mcp-cli-bridge/codemode/.env");
 const SUPERAGENT_TIMEOUT_MS = 15_000;
 const MAX_SUPERAGENT_ERROR_LENGTH = 500;
 
@@ -374,17 +375,26 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 let cachedSuperagentToken: string | null = null;
 
-/** The bridge bearer token, from the environment first and the codemode upstream manifest second. */
+/**
+ * The bridge bearer token: the environment first, then the codemode gateway's git-ignored
+ * env file, then a literal still in the upstream manifest. The manifest normally holds only a
+ * `${SUPERAGENT_BRIDGE_TOKEN}` reference, which is not a token.
+ */
 function superagentToken(): string {
   const fromEnv = process.env.SUPERAGENT_BRIDGE_TOKEN;
   if (fromEnv) return fromEnv;
   if (cachedSuperagentToken !== null) return cachedSuperagentToken;
+  const fromFile = envFileValue(SUPERAGENT_ENV_FILE_PATH, "SUPERAGENT_BRIDGE_TOKEN");
+  if (fromFile) {
+    cachedSuperagentToken = fromFile;
+    return fromFile;
+  }
   try {
     const manifest = JSON.parse(readFileSync(SUPERAGENT_UPSTREAMS_PATH, "utf8")) as {
       servers?: Record<string, { env?: Record<string, unknown> }>;
     };
     const token = manifest.servers?.superagent?.env?.SUPERAGENT_BRIDGE_TOKEN;
-    if (typeof token === "string" && token.length > 0) {
+    if (typeof token === "string" && token.length > 0 && !token.includes("${")) {
       cachedSuperagentToken = token;
       return token;
     }
@@ -392,6 +402,23 @@ function superagentToken(): string {
     // The manifest is optional; without it the environment variable is the only source.
   }
   return "";
+}
+
+/** One KEY=value from an env file (optional `export` and quotes), or "" when absent. */
+function envFileValue(path: string, key: string): string {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    return "";
+  }
+  let value = "";
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (m && m[1] === key) value = m[2];
+  }
+  if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.endsWith(value[0])) value = value.slice(1, -1);
+  return value;
 }
 
 export function superagentBridgeConfigured(): boolean {
@@ -406,7 +433,7 @@ async function superagentRequest<T>(
   const token = superagentToken();
   if (!token) {
     throw new SuperagentBridgeError(
-      "SUPERAGENT_BRIDGE_TOKEN is not configured (set it in the environment or in .mcp-cli-bridge/codemode/upstreams.json)",
+      "SUPERAGENT_BRIDGE_TOKEN is not configured (set it in the environment or in .mcp-cli-bridge/codemode/.env)",
     );
   }
 

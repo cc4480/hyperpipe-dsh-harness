@@ -64,6 +64,33 @@ const CONFIG_ENV = {
 };
 const ENV_REF = /\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g;
 
+// Secrets stay out of the tracked config: upstreams.json names them as ${VAR}.
+// They resolve from the process environment first, then from a git-ignored env
+// file beside the config (codemode/.env, 0600). The file is what makes them
+// reach the gateway when its launcher scrubs credential-shaped names: the DSH
+// MCP client drops every variable matching KEY|TOKEN|SECRET|PASSWORD.
+const ENV_FILE = process.env.CODEMODE_ENV_FILE || resolve(CONFIG_DIR, ".env");
+let FILE_ENV = {};
+
+/** KEY=value lines, optional `export` and surrounding quotes; anything else is ignored. */
+function readEnvFile(path) {
+  const out = {};
+  let text;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    return out;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!m) continue;
+    let value = m[2];
+    if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.endsWith(value[0])) value = value.slice(1, -1);
+    out[m[1]] = value;
+  }
+  return out;
+}
+
 /** Host a streamable-http upstream dials, or null when it cannot be parsed. */
 function upstreamHost(cfg) {
   try {
@@ -73,11 +100,11 @@ function upstreamHost(cfg) {
   }
 }
 
-/** Expand ${NAME} and ${NAME:-fallback} from the environment, then the derived defaults. */
+/** Expand ${NAME} and ${NAME:-fallback} from the environment, the env file, then the derived defaults. */
 function expandEnv(value) {
   if (typeof value !== "string") return value;
   return value.replace(ENV_REF, (_, name, fallback) => {
-    const resolved = process.env[name] ?? CONFIG_ENV[name] ?? fallback;
+    const resolved = process.env[name] ?? FILE_ENV[name] ?? CONFIG_ENV[name] ?? fallback;
     if (resolved === undefined) throw new Error("upstream config references unset ${" + name + "}");
     return resolved;
   });
@@ -95,6 +122,7 @@ function sanitize(name) {
 }
 
 function loadConfigs() {
+  FILE_ENV = readEnvFile(ENV_FILE);
   const raw = JSON.parse(readFileSync(CONFIG, "utf8"));
   const servers = raw.servers || raw;
   const out = new Map();

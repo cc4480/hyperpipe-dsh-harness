@@ -105,7 +105,19 @@ function loadToken() {
   }
   const entry = config?.servers?.superagent
   if (!entry) return { error: 'no servers.superagent entry in upstreams.json' }
-  const token = entry?.env?.SUPERAGENT_BRIDGE_TOKEN || process.env.SUPERAGENT_BRIDGE_TOKEN || ''
+  // upstreams.json holds a ${SUPERAGENT_BRIDGE_TOKEN} reference; the value lives in the
+  // environment or the gateway's git-ignored codemode/.env.
+  const literal = entry?.env?.SUPERAGENT_BRIDGE_TOKEN
+  const fromFile = (() => {
+    try {
+      const text = readFileSync(join(ROOT, '.mcp-cli-bridge', 'codemode', '.env'), 'utf8')
+      const line = text.split(/\r?\n/).reverse().find((l) => /^\s*(?:export\s+)?SUPERAGENT_BRIDGE_TOKEN\s*=/.test(l))
+      return line ? line.replace(/^[^=]*=\s*/, '').trim().replace(/^(['"])(.*)\1$/, '$2') : ''
+    } catch {
+      return ''
+    }
+  })()
+  const token = process.env.SUPERAGENT_BRIDGE_TOKEN || fromFile || (literal && !literal.includes('${') ? literal : '')
   if (!token) return { error: 'no SUPERAGENT_BRIDGE_TOKEN for servers.superagent' }
   return { token }
 }

@@ -158,7 +158,7 @@
       "cwd": "${CODEMODE_ROOT}",
       "env": {
         "SUPERAGENT_BRIDGE_URL": "http://127.0.0.1:9401",
-        "SUPERAGENT_BRIDGE_TOKEN": "079aed00557f790a755c335fbef6992f9435207c44cb99be"
+        "SUPERAGENT_BRIDGE_TOKEN": "${SUPERAGENT_BRIDGE_TOKEN}"
       },
       "enabled": true,
       "startupTimeoutMs": 20000,
@@ -209,7 +209,7 @@
       "cwd": "/home/celos/super-anything/repos/autonomy-anything",
       "env": {
         "SUPERAGENT_BRIDGE_URL": "http://127.0.0.1:9401",
-        "SUPERAGENT_BRIDGE_TOKEN": "079aed00557f790a755c335fbef6992f9435207c44cb99be",
+        "SUPERAGENT_BRIDGE_TOKEN": "${SUPERAGENT_BRIDGE_TOKEN}",
         "AUTONOMY_STATE_DIR": "/home/celos/super-anything/repos/autonomy-anything/state"
       },
       "enabled": true,
