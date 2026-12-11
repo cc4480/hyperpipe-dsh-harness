@@ -27,12 +27,18 @@ const net = require("node:net");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
 const path = require("node:path");
+const os = require("node:os");
 
 const PORT = Number(process.env.HARNESS_PROXY_PORT || 3457);
 // Loopback by default (AUDIT H2); HARNESS_PROXY_HOST still overrides.
 // HOSTNAME is deliberately not a fallback: a 0.0.0.0 HOSTNAME would widen
 // this bind as a side effect of configuring the app server.
 const HOST = process.env.HARNESS_PROXY_HOST || "127.0.0.1";
+// AUDIT N3: the harness UI is opened in a new tab (see next.config.ts), not
+// iframed cross-origin. Restrict framing to the proxy itself ('self') and
+// the local Studio app origin instead of the old `frame-ancestors *`.
+const APP_PORT = Number(process.env.PORT || 3456);
+const FRAME_ANCESTORS = `frame-ancestors 'self' http://127.0.0.1:${APP_PORT} http://localhost:${APP_PORT}`;
 const LOGS = [process.env.HARNESS_WEB_LOG, "/tmp/claude-1000/dsh-web.log", "/tmp/dsh-web.log"].filter(Boolean);
 
 // --- App-session check (mirrors app-gate.cjs hasValidSession) -----------
@@ -95,6 +101,53 @@ function isLoopbackSocket(req) {
 
 function isAuthenticated(req) {
   return isLoopbackSocket(req) || hasAppSession(req);
+}
+
+// --- Host allowlist (AUDIT N3) -----------------------------------------
+// The proxy trusts loopback sockets, so without a Host check a DNS-rebinding
+// page (attacker.com -> 127.0.0.1) would be same-origin with the signed-in
+// harness and could read it. Accept only the proxy's own authorities; refuse
+// everything else before any sign-in or proxying. A specific HARNESS_PROXY_HOST
+// is allowed too; a wildcard bind accepts the machine's own addresses only.
+const ALLOWED_HOSTNAMES = (() => {
+  const set = new Set(["127.0.0.1", "localhost", "::1"]);
+  const h = HOST.toLowerCase();
+  if (h === "0.0.0.0" || h === "::") {
+    for (const entries of Object.values(os.networkInterfaces())) {
+      for (const entry of entries ?? []) {
+        if (!entry.internal) set.add(entry.address.toLowerCase());
+      }
+    }
+  } else {
+    set.add(h);
+  }
+  return set;
+})();
+
+function splitHost(raw) {
+  if (raw.startsWith("[")) {
+    const end = raw.indexOf("]");
+    if (end < 0) return null;
+    const rest = raw.slice(end + 1);
+    return { hostname: raw.slice(1, end), port: rest.startsWith(":") ? rest.slice(1) : "" };
+  }
+  const idx = raw.lastIndexOf(":");
+  if (idx >= 0) return { hostname: raw.slice(0, idx), port: raw.slice(idx + 1) };
+  return { hostname: raw, port: "" };
+}
+
+function isAllowedHost(req) {
+  const raw = req.headers.host;
+  if (!raw) return false;
+  const parts = splitHost(String(raw));
+  if (!parts) return false;
+  if (parts.port !== "" && parts.port !== String(PORT)) return false;
+  return ALLOWED_HOSTNAMES.has(parts.hostname.toLowerCase());
+}
+
+function refuse403(res) {
+  res.writeHead(403, { "content-type": "text/plain", "cache-control": "no-store" });
+  res.end("Forbidden: unexpected Host header\n");
 }
 
 function stableTokenFileUrl() {
@@ -179,7 +232,15 @@ function relax(headers) {
   delete out["x-frame-options"];
   delete out["set-cookie"];
   for (const k of ["content-security-policy", "content-security-policy-report-only"]) {
-    if (out[k]) out[k] = String(out[k]).replace(/frame-ancestors[^;]*/i, "frame-ancestors *");
+    if (!out[k]) continue;
+    const csp = String(out[k]);
+    out[k] = /frame-ancestors/i.test(csp)
+      ? csp.replace(/frame-ancestors[^;]*/i, FRAME_ANCESTORS)
+      : csp.replace(/;\s*$/, "") + "; " + FRAME_ANCESTORS;
+  }
+  // Guarantee a frame-ancestors directive even if the upstream sent no CSP.
+  if (!out["content-security-policy"] && !out["content-security-policy-report-only"]) {
+    out["content-security-policy"] = FRAME_ANCESTORS;
   }
   return out;
 }
@@ -228,6 +289,11 @@ function refuse401(res) {
 }
 
 const server = http.createServer((req, res) => {
+  // AUDIT N3: reject unexpected Host headers (DNS-rebinding) first.
+  if (!isAllowedHost(req)) {
+    refuse403(res);
+    return;
+  }
   // AUDIT H2: never sign in or inject the harness cookie for callers that
   // are neither loopback nor holders of a valid paired app session.
   if (!isAuthenticated(req)) {
@@ -239,6 +305,10 @@ const server = http.createServer((req, res) => {
 });
 
 server.on("upgrade", async (req, socket, head) => {
+  if (!isAllowedHost(req)) {
+    socket.destroy();
+    return;
+  }
   if (!isAuthenticated(req)) {
     socket.destroy();
     return;

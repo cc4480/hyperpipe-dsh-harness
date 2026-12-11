@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Collect every tool schema from every enabled server and report overlap."""
-import json, os, re, subprocess, time
+import json, os, queue, re, signal, subprocess, threading, time
 from pathlib import Path
 
 BRIDGE = Path(__file__).resolve().parent
@@ -45,26 +45,84 @@ for name, entry in cfg.items():
     try:
         p = subprocess.Popen(argv, cwd=cwd, env=env,
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                             stderr=subprocess.DEVNULL, text=True, bufsize=1)
+                             stderr=subprocess.PIPE, text=True, bufsize=1,
+                             start_new_session=True)
     except FileNotFoundError:
         out[name] = {"error": "missing binary"}
         continue
+    # AUDIT N9: bound the probe. The old loop called the blocking readline()
+    # past its 40 s deadline (a silent server hung forever) and kill() without
+    # wait()/tree-kill. Pump stdout/stderr on daemon threads and wait on a
+    # queue with the remaining time so the deadline is always enforced; then
+    # kill the whole process group and reap it.
     tools = None
+    err_tail = []
+    lines_q = queue.Queue()
+
+    def pump_stdout(p=p, lines_q=lines_q):
+        try:
+            for line in p.stdout:
+                lines_q.put(line)
+        except Exception:
+            pass
+        finally:
+            lines_q.put(None)  # EOF sentinel
+
+    def pump_stderr(p=p, err_tail=err_tail):
+        try:
+            for line in p.stderr:
+                if len(err_tail) < 40:
+                    err_tail.append(line.rstrip("\n"))
+        except Exception:
+            pass
+
+    threading.Thread(target=pump_stdout, daemon=True).start()
+    threading.Thread(target=pump_stderr, daemon=True).start()
     try:
-        p.stdin.write(json.dumps(INIT) + "\n"); p.stdin.flush()
-        p.stdin.write(json.dumps(LIST) + "\n"); p.stdin.flush()
+        try:
+            p.stdin.write(json.dumps(INIT) + "\n"); p.stdin.flush()
+            p.stdin.write(json.dumps(LIST) + "\n"); p.stdin.flush()
+        except (BrokenPipeError, OSError):
+            pass  # server exited early; drain to EOF below
         deadline = time.time() + 40
-        while time.time() < deadline and tools is None:
-            line = p.stdout.readline()
-            if not line: break
-            try: m = json.loads(line)
-            except Exception: continue
+        while tools is None:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                break
+            try:
+                line = lines_q.get(timeout=remaining)
+            except queue.Empty:
+                break  # deadline reached with no reply
+            if line is None:
+                break  # EOF
+            try:
+                m = json.loads(line)
+            except Exception:
+                continue
             if m.get("id") == 2:
                 tools = [{"name": t["name"], "desc": (t.get("description") or "")[:160]}
                          for t in m.get("result", {}).get("tools", [])]
     finally:
-        p.kill()
-    out[name] = {"tools": tools or []}
+        try:
+            os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            try:
+                p.kill()
+            except OSError:
+                pass
+        try:
+            p.wait(timeout=5)
+        except Exception:
+            pass
+        for stream in (p.stdin, p.stdout, p.stderr):
+            try:
+                stream.close()
+            except Exception:
+                pass
+    result = {"tools": tools or []}
+    if tools is None and err_tail:
+        result["stderr"] = err_tail[-5:]
+    out[name] = result
 
 json.dump(out, open(BRIDGE / "tools-audit.json", "w"), indent=1)
 total = sum(len(v.get("tools") or []) for v in out.values())

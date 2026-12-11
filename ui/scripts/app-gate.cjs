@@ -2,9 +2,10 @@
  * Anything app gate (Agent AQ stage 2, Phase 2C — named addition).
  *
  * The Anything app server itself binds loopback only (see
- * start-standalone.cjs). This gate listens on the same port on every
- * non-loopback IPv4 address of this machine and is the ONLY network entry
- * point to the app:
+ * start-standalone.cjs). This gate listens on the same port on the machine's
+ * Tailscale (CGNAT 100.64.0.0/10) IPv4 addresses by default — not the plain
+ * LAN — and is the ONLY network entry point to the app. APP_GATE_HOSTS
+ * (comma-separated addresses) overrides the bind list:
  *
  * - `GET /pair/<token>` redeems a one-use pairing token (minted from the
  *   desktop app, Settings → Remote connection) for an app session
@@ -214,14 +215,29 @@ function handleUpgrade(req, socket, head) {
   socket.on("error", () => upstream.destroy());
 }
 
-const addresses = [];
+// Bind selection (AUDIT N13). Historically the gate listened on EVERY
+// non-loopback IPv4 address, exposing the plaintext app port to the plain
+// LAN as well as the tailnet. The safer default is Tailscale-only (CGNAT
+// 100.64.0.0/10). Set APP_GATE_HOSTS to a comma-separated list of addresses
+// to override (e.g. "192.168.1.100" for the LAN, or both). Source/config
+// only: this change does not rebind or restart the live gate.
+function isTailnetIPv4(address) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(address);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return a === 100 && b >= 64 && b <= 127;
+}
+const allNonLoopbackIPv4 = [];
 for (const entries of Object.values(os.networkInterfaces())) {
   for (const entry of entries ?? []) {
-    if (entry.family === "IPv4" && !entry.internal) addresses.push(entry.address);
+    if (entry.family === "IPv4" && !entry.internal) allNonLoopbackIPv4.push(entry.address);
   }
 }
+const override = (process.env.APP_GATE_HOSTS || "").split(",").map((s) => s.trim()).filter(Boolean);
+const addresses = override.length > 0 ? override : allNonLoopbackIPv4.filter(isTailnetIPv4);
 if (addresses.length === 0) {
-  console.error("[app-gate] no non-loopback IPv4 address found; network access to the app is off");
+  console.error("[app-gate] no tailnet (100.64.0.0/10) IPv4 address found and APP_GATE_HOSTS unset; network access to the app is off");
 }
 for (const address of addresses) {
   const server = http.createServer(handleRequest);

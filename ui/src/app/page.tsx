@@ -149,6 +149,7 @@ export default function Home() {
   function handleAskAgent(prompt: string) {
     setPendingPrompt(prompt);
     setView("chat");
+    setRight(true); // entering chat brings the guide dock (owner order 2026-12-08)
     showChatTab();
   }
 
@@ -160,6 +161,7 @@ export default function Home() {
     setPanel(null);
     setPlainChatRequest((request) => (request ?? 0) + 1);
     setView("chat");
+    setRight(true); // entering chat brings the guide dock (owner order 2026-12-08)
     showChatTab();
   }
 
@@ -170,15 +172,12 @@ export default function Home() {
     }
   }, [setPreference]);
 
-  // Entering the chat view brings the right sidebar (guide dock) with it:
-  // it belongs to the chat view default layout (owner order 2026-12-08).
-  // This runs only on view transitions, never on re-renders within a
-  // view, so closing the sidebar from inside the chat view sticks for
-  // the rest of that chat stay. The deck view is untouched: the sidebar
-  // only ever renders inside the chat branch below.
-  useEffect(() => {
-    if (view === "chat") setRight(true);
-  }, [view]);
+  // The guide dock (right sidebar) opens on entry to the chat view via the
+  // two deck handlers above (setRight(true)). Both are reachable only from
+  // the deck, so this fires on deck->chat transitions, never on re-renders
+  // within a view: closing the sidebar inside chat sticks for the rest of
+  // that chat stay. The deck view is untouched (the sidebar renders only
+  // inside the chat branch below).
 
   // Welcome copy comes from the live catalog; if /api/status is unavailable we
   // keep generic copy rather than showing counts that can drift.

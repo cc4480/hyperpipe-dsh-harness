@@ -11,7 +11,7 @@
   "scripts": {
     "generate": "openui generate src/lib/library.ts --spec --out src/generated/spec.json",
     "predev": "npm run generate",
-    "dev": "next dev --port 3456",
+    "dev": "next dev --port 3456 -H 127.0.0.1",
     "prebuild": "npm run generate",
     "build": "next build",
     "start": "node scripts/prepare-standalone.cjs && node scripts/start-standalone.cjs",

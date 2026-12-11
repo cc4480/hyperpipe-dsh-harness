@@ -168,18 +168,45 @@ export function hasAppSessionCookie(cookieHeader: string | null): boolean {
 }
 
 /**
- * True when the request comes from this machine itself. Mirrors
- * isLoopback() in app/api/remote-access/route.ts: Next's server fills
- * x-forwarded-for from the socket (node_modules/next/dist/server/
- * base-server.js) and app-gate.cjs overwrites it with the real client
- * address for proxied requests, so a remote caller cannot spoof loopback.
- * Loopback has no session issuer (the gate only listens on LAN addresses),
- * so local use is trusted by address, exactly as proxy.ts already trusts it.
+ * True when the request comes from this machine itself.
+ *
+ * AUDIT N1: never trust a bare `x-forwarded-for`. Next only fills it from
+ * the socket when the client sent none (`??=` in node_modules/next/dist/
+ * server/base-server.js), so a client-supplied header survives and can
+ * claim loopback. Address-based trust is honoured ONLY while the app
+ * server's own bind is loopback-only. In that topology a remote caller can
+ * reach the app solely through scripts/app-gate.cjs, which overwrites
+ * x-forwarded-for with the real client socket address (proxy/handleUpgrade),
+ * so a forwarded loopback claim is impossible and any direct connection is
+ * necessarily local. When the bind is widened (HOSTNAME override in
+ * production, or a non-loopback dev bind) XFF is spoofable, so we fail
+ * closed and the caller must present a paired-session cookie instead.
  */
 export function isLoopbackRequest(request: Request): boolean {
+  if (!serverBindsLoopbackOnly()) return false;
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = (forwarded?.split(",")[0] ?? "").trim();
   return ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
+}
+
+/**
+ * Whether the app server itself listens on loopback only. Production
+ * standalone binds `process.env.HOSTNAME || "0.0.0.0"` (next build utils;
+ * start-standalone.cjs defaults HOSTNAME to 127.0.0.1), so an unset or
+ * non-loopback HOSTNAME in production is treated as widened (fail closed).
+ * In dev the shipped script pins `-H 127.0.0.1`; Next does not export the
+ * dev bind to env, so an unset HOSTNAME in dev is taken as that loopback
+ * bind. A manual `next dev` without `-H` is the one residual (see receipt).
+ */
+function serverBindsLoopbackOnly(): boolean {
+  const hostname = (process.env.HOSTNAME ?? "").trim().toLowerCase();
+  if (hostname === "") return process.env.NODE_ENV !== "production";
+  return (
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname === "::ffff:127.0.0.1" ||
+    hostname === "localhost"
+  );
 }
 
 /**
