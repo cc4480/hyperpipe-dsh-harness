@@ -1,8 +1,7 @@
 "use client";
 
 import { useThreadList } from "@openuidev/react-ui";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { workspaceSeatStore } from "./messagebox-host/workspace-seat-store.ts";
+import { useEffect, useState } from "react";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -22,8 +21,8 @@ type SessionState =
 /**
  * The harness Session id backing the selected Studio thread.
  *
- * Studio maps a thread to exactly one harness session on the server
- * (/api/harness/studio-session, a hash of the thread's first user message).
+ * Studio maps a thread to exactly one harness session of its own on the
+ * server (/api/harness/studio-session), created in the thread's workspace.
  * Until that mapping exists there is no session: we never fall back to another
  * thread's `studio-*` session, because terminal, file and agent actions would
  * then run inside the wrong workspace.
@@ -38,14 +37,8 @@ export function useStudioSessionId(): {
   error: string | null;
 } {
   const threadId = useThreadList((s) => s.selectedThreadId);
-  // The seat's staged workspace pick, forwarded to the studio-session
-  // route: it is consumed when the thread's session is created (an
-  // existing session keeps the workspace it was created in).
-  const pickedWorkspaceId = useSyncExternalStore(
-    workspaceSeatStore.subscribe,
-    () => workspaceSeatStore.getSnapshot().pickedId,
-    () => null,
-  );
+  // The thread's workspace is stored on the thread; the server creates the
+  // session in that folder and moves it when the thread moves.
   const [state, setState] = useState<SessionState>({ status: "idle" });
 
   useEffect(() => {
@@ -55,11 +48,7 @@ export function useStudioSessionId(): {
     }
 
     const controller = new AbortController();
-    const url =
-      `/api/harness/studio-session?threadId=${encodeURIComponent(threadId)}` +
-      (pickedWorkspaceId
-        ? `&workspaceId=${encodeURIComponent(pickedWorkspaceId)}`
-        : "");
+    const url = `/api/harness/studio-session?threadId=${encodeURIComponent(threadId)}`;
     setState({ status: "loading", threadId });
 
     void (async () => {
@@ -108,7 +97,7 @@ export function useStudioSessionId(): {
     })();
 
     return () => controller.abort();
-  }, [threadId, pickedWorkspaceId]);
+  }, [threadId]);
 
   // Only report state that belongs to the selected thread; anything else is
   // still loading for it (the effect above is about to run).

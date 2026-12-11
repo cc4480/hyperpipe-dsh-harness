@@ -1,0 +1,35 @@
+# Anything UI: Next.js standalone server (127.0.0.1:3456) + paired-access
+# gate (LAN/Tailscale :3456) + harness proxy (127.0.0.1:3457), all spawned by
+# ui/scripts/start-standalone.cjs, which also loads ui/.env.local itself.
+#
+# Install (user unit; linger is on, so it starts at boot without a login):
+#   cp deploy/systemd/anything-ui.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now anything-ui
+# After a code change: (cd ui && npm run build) && systemctl --user restart anything-ui
+#
+# Deliberately NOT bound to the harness (no Requires/BindsTo/PartOf): a
+# harness restart must not take the UI down (AUDIT-PASS3 P10).
+[Unit]
+Description=Anything UI (Next.js standalone + app-gate + harness-proxy)
+After=network-online.target hyperpipe-dsh-web.service
+Wants=hyperpipe-dsh-web.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/celos/super-anything/ui
+Environment=PATH=/home/celos/.nvm/versions/node/v22.23.5/bin:/usr/local/bin:/usr/bin:/bin
+# app-gate binds every non-loopback IPv4 once, at start: give Tailscale up to
+# 30 s after boot so the tailnet address is included. Never fails the start.
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do ip -4 -o addr show dev tailscale0 2>/dev/null | grep -q inet && exit 0; sleep 1; done; exit 0'
+ExecStartPre=/home/celos/.nvm/versions/node/v22.23.5/bin/node scripts/prepare-standalone.cjs
+ExecStart=/home/celos/.nvm/versions/node/v22.23.5/bin/node scripts/start-standalone.cjs
+Restart=always
+RestartSec=3
+# Hardening (AUDIT N6). No PrivateTmp/ProtectSystem: the UI reads harness logs
+# in /tmp and its code-mode tools write across the workspace. No gateway
+# binary needs setuid or file capabilities (checked 2026-12-10).
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

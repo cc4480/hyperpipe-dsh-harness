@@ -8,13 +8,14 @@
  *
  * - Sessions/status: the session-panel host's polled `session/list` source
  *   (../session-panel-host/binding) — the same data AP's panels render.
- * - Workspaces: GET /api/harness/workspaces (the harness registry's own
- *   durable store; the gateway's only read path is a stream this app's
- *   transport cannot open). All WRITES go through the real gateway
- *   remotes — `workspace/*` and `session/*` via /api/harness/rpc.
- * - The directory-flow holes stay UNOCCUPIED (no directory-picker package
- *   is composed in this app), so the clone shows no "Add workspace…"
- *   affordance — its own contract behavior for an empty hole.
+ * - Workspaces: the app's own registry, one workspace per folder —
+ *   GET/POST /api/workspaces, PATCH/DELETE /api/workspaces/:id (reads and
+ *   writes in one place; it used to read the Studio harness registry while
+ *   writing to another harness over RPC, so nothing created ever showed up).
+ *   Session pin/archive writes still go through the gateway's session remotes.
+ * - The rail's directory-flow hole stays unoccupied (the rail is not
+ *   mounted); the composer seat occupies its own with a folder browser
+ *   (../messagebox-host/FolderBrowser.tsx), which is where workspaces are added.
  * - The context menu is host chrome (the clone's menu contributions were
  *   cordis registrations): same items, same callbacks.
  * - Toasts render through the clone's own WorkspaceToast presentation
@@ -103,7 +104,9 @@ let wsSubscribers = 0;
 
 async function refreshWorkspaces(): Promise<void> {
   try {
-    const res = await fetch("/api/harness/workspaces", { cache: "no-store" });
+    // The app owns the workspace registry (one workspace per folder): read and
+    // write it through /api/workspaces, never a harness registry over RPC.
+    const res = await fetch("/api/workspaces", { cache: "no-store" });
     const body = (await res.json()) as {
       ok?: boolean;
       items?: WorkspaceView[];
@@ -151,6 +154,11 @@ const wsSource = {
 };
 
 export const useWorkspaces = selectorHookFor<WorkspaceData>(wsSource);
+
+/** Re-read the registry now (after a write elsewhere, e.g. a thread moved workspace). */
+export function refreshWorkspaceRegistry(): void {
+  void refreshWorkspaces();
+}
 /**
  * A snapshot derived from `wsData` that keeps its identity until `wsData` is replaced.
  * useSyncExternalStore re-renders until getSnapshot returns the same value twice, so a
@@ -237,29 +245,36 @@ function afterWrite(): void {
   void refreshWorkspaces();
 }
 
+/** One call to the app's workspace registry; throws the server's own message. */
+async function workspaceApi<T>(url: string, method: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string } & T;
+  if (!res.ok || json.ok === false) throw new Error(json.error ?? `request failed (${res.status})`);
+  return json;
+}
+
 export const workspaceActions = {
   async createWorkspace(input: { path: string }): Promise<WorkspaceView> {
-    const r = await rpc<{ workspace: WorkspaceView }>("workspace/create", { path: input.path });
-    if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
+    const r = await workspaceApi<{ workspace: WorkspaceView }>("/api/workspaces", "POST", { path: input.path });
     afterWrite();
-    return r.value.workspace;
+    return r.workspace;
   },
   async renameWorkspace(workspaceId: string, title: string): Promise<void> {
-    const r = await rpc("workspace/rename", { workspaceId, title });
-    if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
+    await workspaceApi(`/api/workspaces/${encodeURIComponent(workspaceId)}`, "PATCH", { title });
     afterWrite();
   },
   async deleteWorkspace(workspaceId: string): Promise<void> {
-    const r = await rpc("workspace/delete", { workspaceId });
-    if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
+    await workspaceApi(`/api/workspaces/${encodeURIComponent(workspaceId)}`, "DELETE");
     afterWrite();
   },
   async insertWorkspaceBefore(workspaceId: string, beforeWorkspaceId?: string): Promise<void> {
-    const r = await rpc("workspace/insertBefore", {
-      workspaceId,
-      ...(beforeWorkspaceId ? { beforeWorkspaceId } : {}),
+    await workspaceApi(`/api/workspaces/${encodeURIComponent(workspaceId)}`, "PATCH", {
+      insertBefore: beforeWorkspaceId ?? null,
     });
-    if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
     afterWrite();
   },
   async pinSession(sessionId: string): Promise<void> {

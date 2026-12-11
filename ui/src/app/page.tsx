@@ -12,6 +12,7 @@ import TokenLab from "@/components/harness/TokenLab";
 import { ConversationViewTabs, TrajectoryHost, TrajectorySessionBridge, showChatTab, useConvTab } from "@/components/harness/trajectory-host/TrajectoryHost";
 import { liveTokensFetch } from "@/lib/liveTokens";
 import { RightSidebar, RightSidebarRail } from "@/components/harness/right/RightSidebar";
+import { WorkspaceThreadList } from "@/components/WorkspaceThreadList";
 import { PanelHost } from "@/components/harness/PanelHost";
 import { RemoteConnectionOverlays } from "@/components/harness/remote-connection-host/host";
 import { ThreadPersistence } from "@/components/ThreadPersistence";
@@ -268,14 +269,28 @@ export default function Home() {
               {/* Token Lab holds the chat's token usage and the live turn readout. */}
               <TokenLab />
             </SeatStrip>
-            <AgentInterface.SidebarHeader agentName={<AnythingWordmark mode={mode} />} />
-            <AgentInterface.SidebarFooter>
-              <StudioSidebarFooter
-                mode={mode}
-                onModeChange={setPreference}
-                onOpen={(id) => setPanel(id === "new-chat" ? null : id)}
-              />
-            </AgentInterface.SidebarFooter>
+            {/* Custom sidebar (OpenUI "Mode C"): the stock header and actions, with the
+                thread list grouped by workspace (components/WorkspaceThreadList.tsx). */}
+            <AgentInterface.Sidebar>
+              <div className="openui-agent-sidebar-actions">
+                <AgentInterface.SidebarHeader agentName={<AnythingWordmark mode={mode} />} />
+                <div className="openui-agent-sidebar-primary-actions">
+                  <AgentInterface.NewChatButton />
+                  <AgentInterface.HistoryButton />
+                  <AgentInterface.ArtifactNav className="openui-agent-sidebar-artifact-nav" />
+                </div>
+              </div>
+              <div className="openui-agent-sidebar-content sa-ws-sidebar-content">
+                <WorkspaceThreadList />
+              </div>
+              <AgentInterface.SidebarFooter>
+                <StudioSidebarFooter
+                  mode={mode}
+                  onModeChange={setPreference}
+                  onOpen={(id) => setPanel(id === "new-chat" ? null : id)}
+                />
+              </AgentInterface.SidebarFooter>
+            </AgentInterface.Sidebar>
             {/* Status and token widgets sit with the composer (SeatStrip above). The view
                 tabs stay here: the Trajectory view hides the composer, so tabs placed there
                 could not switch back. SubagentDock floats and ThreadPersistence draws nothing. */}

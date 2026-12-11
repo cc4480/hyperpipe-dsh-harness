@@ -1,5 +1,21 @@
-import { createSuperAnythingGraph, hasLlmConfig } from "@/agent";
+import { createSuperAnythingGraph, hasLlmConfig, type ChatTurnContext } from "@/agent";
 import { getLlmConfig } from "@/lib/llm-config";
+import { withWorkspaces } from "@/lib/workspaceStore";
+import { workspaceForThread } from "@/lib/workspaces";
+
+/** The thread's workspace folder and own session, when the request names a known thread. */
+async function turnContext(threadId: unknown): Promise<ChatTurnContext> {
+  if (typeof threadId !== "string" || !threadId) return {};
+  return withWorkspaces((data) => {
+    const thread = data.threads.find((t) => t.id === threadId);
+    if (!thread) return {};
+    const ws = workspaceForThread(data, thread);
+    return {
+      sessionId: thread.sessionId,
+      ...(ws ? { workspace: { title: ws.title, path: ws.path } } : {}),
+    };
+  });
+}
 
 export const runtime = "nodejs";
 
@@ -16,9 +32,11 @@ export async function POST(request: Request) {
   }
 
   let messages: { type: string; content: string }[];
+  let threadId: unknown;
   try {
-    ({ messages } = (await request.json()) as {
+    ({ messages, threadId } = (await request.json()) as {
       messages: { type: string; content: string }[];
+      threadId?: unknown;
     });
   } catch {
     return Response.json({ error: "invalid JSON body" }, { status: 400 });
@@ -26,7 +44,7 @@ export async function POST(request: Request) {
 
   let stream: Awaited<ReturnType<ReturnType<typeof createSuperAnythingGraph>['stream']>>;
   try {
-    const graph = createSuperAnythingGraph();
+    const graph = createSuperAnythingGraph(await turnContext(threadId));
     stream = await graph.stream(
       { messages },
       { streamMode: "messages", encoding: "text/event-stream", signal: request.signal },

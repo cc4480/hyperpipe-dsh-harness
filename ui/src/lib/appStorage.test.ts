@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { appStorage, saveThreadMessages } from './appStorage';
+import { appStorage, moveThreadToWorkspace, saveThreadMessages, threadWorkspaceId } from './appStorage';
+import { workspacePickStore } from './workspacePick';
 
 // ChatStorage types artifact as optional; this adapter always provides it.
 const artifactStorage = appStorage.artifact!;
@@ -178,3 +179,29 @@ describe('saveThreadMessages', () => {
     await expect(saveThreadMessages('t1', [])).rejects.toThrow('expected { ok: boolean }');
   });
 });
+
+describe('workspaces on threads', () => {
+  afterEach(() => workspacePickStore.set({ pickedId: null }));
+  it('createThread sends the workspace picked at the seat, and nothing when none is picked', async () => {
+    fetchMock2.mockImplementation(() => Promise.resolve(jsonResponse2({ id: 't1', title: 'x', createdAt: 'now', workspaceId: 'w1' })));
+    workspacePickStore.set({ pickedId: 'w1' });
+    const thread = await appStorage.thread.createThread({ content: 'hello' } as never);
+    expect(JSON.parse(String(fetchMock2.mock.calls[0][1].body))).toEqual({ title: 'hello', workspaceId: 'w1' });
+    expect(threadWorkspaceId(thread)).toBe('w1');
+    workspacePickStore.set({ pickedId: null });
+    await appStorage.thread.createThread({ content: 'hello' } as never);
+    expect(JSON.parse(String(fetchMock2.mock.calls[1][1].body))).toEqual({ title: 'hello' });
+  });
+  it('moveThreadToWorkspace patches only the workspace', async () => {
+    fetchMock2.mockResolvedValue(jsonResponse2({ id: 't1', title: 'x', createdAt: 'now', workspaceId: 'w2' }));
+    const moved = await moveThreadToWorkspace('t1', 'w2');
+    expect(fetchMock2.mock.calls[0][0]).toBe('/api/threads/t1');
+    expect(fetchMock2.mock.calls[0][1].method).toBe('PATCH');
+    expect(JSON.parse(String(fetchMock2.mock.calls[0][1].body))).toEqual({ workspaceId: 'w2' });
+    expect(moved.workspaceId).toBe('w2');
+  });
+  it('threadWorkspaceId is null for threads from before workspaces', () => {
+    expect(threadWorkspaceId({ id: 'old', title: 'x', createdAt: 'now' })).toBeNull();
+  });
+});
+

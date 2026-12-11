@@ -40,7 +40,7 @@
  *                         (default /home/celos/hyperpipe-dsh/deepseek-harness/packages/sdk/client/lib/index.js)
  */
 import { getLlmConfig } from "@/lib/llm-config";
-import { createHash } from "node:crypto";
+import { legacySessionIdFor } from "@/lib/workspaces";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -127,28 +127,13 @@ export function messageContentText(content: unknown): string {
 }
 
 /**
- * Stable harness Session id for one Studio thread (hash of its first user
- * message). Plain-string content hashes exactly as before, so existing
- * sessions keep resolving. Non-string content (content-block arrays, objects)
- * is canonicalized to JSON instead of being passed to the hash raw: hashing
- * it used to throw a TypeError, and falling back to a shared sentinel made
- * every such thread collide on one harness Session.
+ * The pre-workspace harness Session id for a thread: a hash of its first user
+ * message. Threads now carry their own sessionId (lib/workspaces.ts
+ * assignSessionIds); this derivation remains only as the fallback for a chat
+ * request that arrives without a known thread.
  */
 export function studioSessionId(firstUserContent: unknown): string {
-  const canonical =
-    typeof firstUserContent === "string"
-      ? firstUserContent
-      : `\u0000json:${(() => {
-          try {
-            return JSON.stringify(firstUserContent) ?? "null";
-          } catch {
-            return String(firstUserContent);
-          }
-        })()}`;
-  return (
-    "studio-" +
-    createHash("sha256").update(canonical).digest("hex").slice(0, 32)
-  );
+  return legacySessionIdFor(firstUserContent);
 }
 
 let harnessPromise: Promise<DeepSeekHarnessLike> | undefined;
@@ -526,25 +511,6 @@ async function studioSessionPersisted(sessionId: string): Promise<boolean> {
   return false;
 }
 
-/** Resolve a harness Workspace registry id to its absolute path. */
-async function workspacePathById(workspaceId: string): Promise<string | undefined> {
-  try {
-    const raw = await readFile(
-      join(harnessDshHome(), "storages", "workspace.json"),
-      "utf8",
-    );
-    const data = JSON.parse(raw) as {
-      tables?: { workspaces?: Record<string, { path?: unknown }> };
-    };
-    const entry = data.tables?.workspaces?.[workspaceId];
-    return entry && typeof entry.path === "string" && entry.path.length > 0
-      ? entry.path
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 const materializing = new Map<
   string,
   Promise<{ materialized: boolean; workspace?: string }>
@@ -559,10 +525,10 @@ const materializing = new Map<
  * and every panel bound to the id failed with session/not-found. The SDK
  * runtime creates a session on a working-directory operation (no prompt,
  * no model turn), which is the creation path used here: resume when a
- * record exists, otherwise create \u2014 in the workspace staged by the seat's
- * workspace pick when one is supplied (creation-time only; an existing
- * session keeps the workspace it was created in), else the Studio
- * workspace the SDK child runs in.
+ * record exists, otherwise create \u2014 in the thread's workspace folder when
+ * one is supplied (an existing session is moved with
+ * setStudioSessionWorkingDirectory when its thread changes workspace), else
+ * the Studio workspace the SDK child runs in.
  *
  * The SDK child is released afterwards: the web gateway resumes the
  * persisted session on demand, and a session held live by the SDK runtime
@@ -571,7 +537,7 @@ const materializing = new Map<
  */
 export async function ensureStudioSession(
   sessionId: string,
-  workspaceId?: string | null,
+  workspacePath?: string | null,
 ): Promise<{ materialized: boolean; workspace?: string }> {
   if (await studioSessionPersisted(sessionId)) {
     return { materialized: true };
@@ -579,7 +545,7 @@ export async function ensureStudioSession(
   const pending = materializing.get(sessionId);
   if (pending) return pending;
   const attempt = (async () => {
-    const target = workspaceId ? await workspacePathById(workspaceId) : undefined;
+    const target = workspacePath || undefined;
     const harness = await getHarness();
     try {
       await harness.resumeSession(sessionId).catch(() => undefined);
@@ -599,5 +565,24 @@ export async function ensureStudioSession(
     return await attempt;
   } finally {
     materializing.delete(sessionId);
+  }
+}
+
+/**
+ * Point an existing thread session at a new folder (its thread moved to
+ * another workspace). A session that was never materialized needs nothing:
+ * ensureStudioSession creates it in the thread's current folder.
+ */
+export async function setStudioSessionWorkingDirectory(
+  sessionId: string,
+  workspacePath: string,
+): Promise<string | undefined> {
+  if (!(await studioSessionPersisted(sessionId))) return undefined;
+  const harness = await getHarness();
+  try {
+    await harness.resumeSession(sessionId).catch(() => undefined);
+    return await harness.session(sessionId).setWorkingDirectory(workspacePath);
+  } finally {
+    resetHarness(activeHarness);
   }
 }

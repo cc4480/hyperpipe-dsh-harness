@@ -1,11 +1,5 @@
-// Host staging store for the seat's workspace pick (see ./WorkspaceSeat.tsx):
-// the folder chosen at the composer seat, held until a session consumes it —
-// the same staging shape the agent-preset seat uses for preset picks.
-import { createSnapshotStore, type SnapshotStore } from "./seam/store.ts";
-
-export interface WorkspaceSeatState {
-  pickedId: string | null;
-}
-
-export const workspaceSeatStore: SnapshotStore<WorkspaceSeatState> =
-  createSnapshotStore<WorkspaceSeatState>({ pickedId: null });
+// The seat's workspace pick for the next new thread. Re-exported from
+// lib/workspacePick.ts (persisted across reloads, readable by lib/appStorage
+// when it creates the thread). An existing thread's workspace is stored on
+// the thread itself and changed with a PATCH (see ./WorkspaceSeat.tsx).
+export { workspacePickStore as workspaceSeatStore, type WorkspacePickState as WorkspaceSeatState } from "@/lib/workspacePick";

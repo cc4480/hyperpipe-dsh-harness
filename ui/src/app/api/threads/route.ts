@@ -1,11 +1,12 @@
 import { randomUUID } from "crypto";
-import { withStore } from "@/lib/store";
+import { withWorkspaces } from "@/lib/workspaceStore";
+import { defaultWorkspaceId, threadSessionId, workspaceById } from "@/lib/workspaces";
 
 export const runtime = "nodejs";
 
-// GET /api/threads -> { threads } newest first
+// GET /api/threads -> { threads } newest first; each names its workspaceId and own sessionId
 export async function GET() {
-  const threads = await withStore((data) => {
+  const threads = await withWorkspaces((data) => {
     // Drop abandoned empty threads (e.g. from failed first sends); keep fresh ones.
     const cutoff = Date.now() - 60_000;
     data.threads = data.threads.filter(
@@ -19,14 +20,19 @@ export async function GET() {
   return Response.json({ threads });
 }
 
-// POST /api/threads { title } -> new thread
+// POST /api/threads { title, workspaceId? } -> new thread in that workspace
+// (or the default one), with a harness session of its own.
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { title?: string };
-  const thread = await withStore((data) => {
+  const body = (await request.json().catch(() => ({}))) as { title?: string; workspaceId?: unknown };
+  const thread = await withWorkspaces((data) => {
+    const id = randomUUID();
+    const picked = typeof body.workspaceId === "string" ? workspaceById(data, body.workspaceId) : undefined;
     const created = {
-      id: randomUUID(),
+      id,
       title: body.title?.trim() || "New chat",
       createdAt: new Date().toISOString(),
+      workspaceId: picked?.id ?? defaultWorkspaceId(data),
+      sessionId: threadSessionId(id),
     };
     data.threads.push(created);
     data.messages[created.id] = [];

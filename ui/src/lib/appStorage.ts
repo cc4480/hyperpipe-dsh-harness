@@ -9,6 +9,7 @@ import type {
   ThreadStorage,
   UserMessage,
 } from "@openuidev/react-ui";
+import { pickedWorkspaceId } from "./workspacePick";
 
 // Browser-side storage for the OpenUI sidebar. Talks to the /api/threads and
 // /api/artifacts routes, which keep the data on the server in ui/.data/.
@@ -249,9 +250,12 @@ const threadStorage: ThreadStorage = {
     return requestJson(`/api/threads${query}`, (body) => parseThreadList(body, "GET /api/threads"));
   },
   createThread(firstMessage) {
+    // A new thread starts in the workspace picked at the composer seat (the
+    // server falls back to the default workspace when none is picked).
+    const workspaceId = pickedWorkspaceId();
     return requestJson("/api/threads", (body) => parseThread(body, "POST /api/threads"), {
       method: "POST",
-      body: JSON.stringify({ title: titleFrom(firstMessage) }),
+      body: JSON.stringify({ title: titleFrom(firstMessage), ...(workspaceId ? { workspaceId } : {}) }),
     });
   },
   async getMessages(threadId) {
@@ -315,4 +319,22 @@ export async function saveThreadMessages(
     body: JSON.stringify({ messages }),
   });
   if (!result.ok) throw new Error(`PUT ${url} was not acknowledged by the server`);
+}
+
+/** A thread as /api/threads returns it: the OpenUI fields plus its workspace. */
+export type WorkspaceThread = Thread & { workspaceId?: string | null; sessionId?: string };
+
+/** The workspace a thread from the thread list works in (null = none chosen). */
+export function threadWorkspaceId(thread: Thread | undefined): string | null {
+  const id = (thread as WorkspaceThread | undefined)?.workspaceId;
+  return typeof id === "string" && id ? id : null;
+}
+
+/** Move a thread (and its harness session) to another workspace folder. */
+export async function moveThreadToWorkspace(threadId: string, workspaceId: string | null): Promise<WorkspaceThread> {
+  const url = `/api/threads/${encodeURIComponent(threadId)}`;
+  return requestJson(url, (body) => parseThread(body, `PATCH ${url}`) as WorkspaceThread, {
+    method: "PATCH",
+    body: JSON.stringify({ workspaceId }),
+  });
 }

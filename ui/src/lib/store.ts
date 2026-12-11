@@ -5,7 +5,23 @@ import path from "path";
 // One JSON file under ui/.data/ (git-ignored). Writes are serialized through a
 // queue so concurrent requests cannot interleave and corrupt the file.
 
-export type StoredThread = { id: string; title: string; createdAt: string };
+export type StoredThread = {
+  id: string;
+  title: string;
+  createdAt: string;
+  /** The workspace (folder) this thread works in; null/absent = none chosen (threads from before workspaces). */
+  workspaceId?: string | null;
+  /** This thread's own harness session (see lib/workspaces.ts assignSessionIds). */
+  sessionId?: string;
+};
+/** One workspace = one folder on this machine (unique by real path). */
+export type StoredWorkspace = {
+  id: string;
+  path: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+};
 export type StoredArtifact = {
   id: string;
   title: string;
@@ -18,6 +34,8 @@ export type StoreData = {
   threads: StoredThread[];
   messages: Record<string, unknown[]>;
   artifacts: StoredArtifact[];
+  /** Absent until first seeded from the harness registry (lib/workspaces.ts). */
+  workspaces?: StoredWorkspace[];
 };
 
 // STUDIO_DATA_DIR overrides the folder. The standalone server changes its working

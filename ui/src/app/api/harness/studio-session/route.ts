@@ -1,32 +1,31 @@
-import { ensureStudioSession, studioSessionId } from "@/lib/harness";
-import { withStore } from "@/lib/store";
+import { ensureStudioSession } from "@/lib/harness";
+import { withWorkspaces } from "@/lib/workspaceStore";
+import { workspaceForThread } from "@/lib/workspaces";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// GET /api/harness/studio-session?threadId=...[&workspaceId=...]
-//   -> { sessionId, materialized } for the thread's first user message.
-// Deriving the id is not enough: the session record must exist in the
+// GET /api/harness/studio-session?threadId=...
+//   -> { sessionId, materialized, workspace } for that thread.
+// Every thread has its own session (lib/workspaces.ts assignSessionIds),
+// created in the thread's workspace folder. The record must exist in the
 // shared harness store or every panel bound to it fails session/not-found,
 // so the route materializes it (see ensureStudioSession in @/lib/harness).
-// workspaceId is the seat's staged workspace pick; it applies at creation
-// time only \u2014 an existing session keeps its workspace.
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const threadId = url.searchParams.get("threadId") ?? "";
-  const first = await withStore((data) => {
-    const msgs = (data.messages[threadId] ?? []) as Array<{ role?: string; content?: unknown }>;
-    return msgs.find((m) => m.role === "user");
+  const found = await withWorkspaces((data) => {
+    const thread = data.threads.find((t) => t.id === threadId);
+    const msgs = (data.messages[threadId] ?? []) as Array<{ role?: string }>;
+    if (!thread || !msgs.some((m) => m.role === "user")) return null;
+    return { sessionId: thread.sessionId as string, folder: workspaceForThread(data, thread)?.path };
   });
-  if (!first) return Response.json({ error: "thread has no user message" }, { status: 404 });
-  const sessionId = studioSessionId(first.content);
+  if (!found) return Response.json({ error: "thread has no user message" }, { status: 404 });
+  const { sessionId } = found;
   let materialized = false;
   let workspace: string | undefined;
   try {
-    ({ materialized, workspace } = await ensureStudioSession(
-      sessionId,
-      url.searchParams.get("workspaceId"),
-    ));
+    ({ materialized, workspace } = await ensureStudioSession(sessionId, found.folder));
   } catch {
     // The id is still the thread's correct session id; panels surface
     // their own errors if the gateway cannot resolve it.

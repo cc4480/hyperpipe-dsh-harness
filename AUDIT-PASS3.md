@@ -123,11 +123,19 @@ This pass found **three new High findings that the earlier passes missed**. Two 
   - Verified: the harness `session/modelCatalog` has groups `qwen:17, opencode:11, meta:1`, the helper is not listed, and the default is `qwen/qwen4-max`. The UI still offers the `local-helper-0-8b` preset (`127.0.0.1:8090`), the helper `/health` is ok, the UI stayed up, `:9230` stays closed, and the harness log has no errors.
 - **Side note:** `autonomy_status` reports `mode: "armed"` (the documented default is observe), loop not running, bridge `fetch failed`. Confirm that armed is intended.
 
-**P10. The UI stack lives inside the harness's process tree, so restarting the harness kills the UI.**
+**P10. The UI stack lives inside the harness's process tree, so restarting the harness kills the UI.** — **RESOLVED 2026-12-10 23:20 CST** (see "Done" at the end of P10)
 - The UI was started with `npm run start` from a terminal inside the harness (`dsh-terminal-70336-*.scope`). That terminal launched next-server (3456), app-gate (LAN and tailnet 3456) and harness-proxy (3457).
 - `systemctl --user restart hyperpipe-dsh-web` stopped that scope, and with it the whole UI. Any harness restart (an update, a crash, the updater's rollback) does the same.
 - **Interim:** the UI was relaunched as the transient user unit `anything-ui.service` (`systemd-run --user`, same `npm run start`, same `.env.local`). It now survives harness restarts, but a transient unit does **not** come back after reboot or logout.
 - **Fix:** install a real `anything-ui.service` (with `After=hyperpipe-dsh-web.service`, hardening per N6, `UMask=0077`) and enable it. Point `harness-updater/config.json` `units.app` at it (P5).
+- **Done (owner-approved):**
+  - Tracked unit: `deploy/systemd/anything-ui.service`, installed to `~/.config/systemd/user/` and `enable --now`. It runs node directly (`prepare-standalone.cjs`, then `start-standalone.cjs`), with `Restart=always`, `UMask=0077` and `NoNewPrivileges=yes`.
+  - No `PrivateTmp`/`ProtectSystem`: the UI reads harness logs in `/tmp`, and code-mode tools write across the workspace. No gateway binary needs setuid or file caps.
+  - A pre-start step waits up to 30 s for `tailscale0`, so app-gate binds the tailnet address at boot. `Linger=yes`, so it starts at boot without a login.
+  - It is only `Wants=`/`After=` the harness (no `Requires`/`BindsTo`/`PartOf`), so a harness restart no longer touches it.
+  - Swap downtime was ~3 s. Verified: `UnitFileState=enabled`, `Transient=no`, `NoNewPrivs: 1`, all 4 listeners back, selfcheck 13 pass / 0 fail, a binary spawn through the gateway (`jq`) and a Qwen tool-calling chat turn both work.
+  - Still open from the original fix line: `harness-updater/config.json` `units.app` (P5).
+- **Found while verifying (pre-existing, not caused by the unit):** when OpenCode Zen refuses a call (429, free quota per network), the `agent.ts` Zen-first fallback to the local shim returns an **empty reply for tool-calling turns**. Plain turns still answer, and the shim itself returns tool calls correctly when called directly.
 
 **P9. Hygiene added since the follow-up.**
 - 13 `helperLane.ts.bak-helper-*` + 3 other `.bak` files in `ui/src/lib` (ignored, but they clutter search and greps).
@@ -178,7 +186,7 @@ Not covered: no coverage tooling was run, there are still no tests for `core.mjs
 2. **Owner: rotate every key now (P3/C1),** then purge, force-push and ask GitHub Support to purge. Before re-seating, ignore `.dsh-standalone/home/.env`, `.opencode/`, `searxng/` and the big dirs (P6/N7). Turn on GitHub secret scanning and push protection.
 3. **Auth pass 2 (N1–N4)** as in the follow-up. Prioritise `/api/chat`, because with P1 it is the widest path to code execution.
 4. **Point the updater at what actually runs (P5/N5),** and track or commit the Desktop harness checkout.
-5. **Ops cleanup:** install a persistent `anything-ui.service` (P10); ~~stop or remove `helper-8090` (P8)~~ (done); ~~take `local/helper-0.8b` out of the harness picker and fix the tracked default (P11)~~ (done); harden the live `hyperpipe-*` units (N6); take `vite dev` off the tailnet; replace the hardcoded IP (P7).
+5. **Ops cleanup:** ~~install a persistent `anything-ui.service` (P10)~~ (done); ~~stop or remove `helper-8090` (P8)~~ (done); ~~take `local/helper-0.8b` out of the harness picker and fix the tracked default (P11)~~ (done); harden the live `hyperpipe-*` units (N6); take `vite dev` off the tailnet; replace the hardcoded IP (P7).
 6. **Gates and tests:** a sandbox-escape regression test for `core.mjs` and parrot (P1/P4); replace the auth `it.todo`; fix `page.tsx:179`; fix the eslint block order.
 
 ---

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const chatMocks = vi.hoisted(() => ({ hasLlmConfig: vi.fn(), stream: vi.fn(), createGraph: vi.fn(), getLlmConfig: vi.fn() }));
 vi.mock('@/agent', () => ({ hasLlmConfig: chatMocks.hasLlmConfig, createSuperAnythingGraph: chatMocks.createGraph }));
 vi.mock('@/lib/llm-config', () => ({ getLlmConfig: chatMocks.getLlmConfig }));
+const storeMocks = vi.hoisted(() => ({ data: { threads: [] as unknown[], messages: {}, artifacts: [], workspaces: [] as unknown[] } }));
+vi.mock('@/lib/workspaceStore', () => ({ withWorkspaces: (fn: (d: unknown) => unknown) => Promise.resolve(fn(storeMocks.data)) }));
 
 import { POST } from './route';
 
@@ -75,4 +77,21 @@ describe('POST /api/chat', () => {
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'chat stream failed: factory boom' });
   });
+  it('runs the turn in the thread\'s workspace folder with the thread\'s own session', async () => {
+    chatMocks.hasLlmConfig.mockReturnValue(true);
+    chatMocks.stream.mockResolvedValue(new ReadableStream());
+    storeMocks.data.workspaces = [{ id: 'w1', path: '/home/u/proj', title: 'proj', createdAt: '', updatedAt: '' }];
+    storeMocks.data.threads = [{ id: 't1', title: 'x', createdAt: '', workspaceId: 'w1', sessionId: 'studio-own' }];
+    await POST(chatRequest2({ threadId: 't1', messages: [{ type: 'human', content: 'hi' }] }));
+    expect(chatMocks.createGraph).toHaveBeenCalledWith({ sessionId: 'studio-own', workspace: { title: 'proj', path: '/home/u/proj' } });
+  });
+  it('passes no workspace context when the request names no known thread', async () => {
+    chatMocks.hasLlmConfig.mockReturnValue(true);
+    chatMocks.stream.mockResolvedValue(new ReadableStream());
+    await POST(chatRequest2({ messages: [{ type: 'human', content: 'hi' }] }));
+    expect(chatMocks.createGraph).toHaveBeenCalledWith({});
+    await POST(chatRequest2({ threadId: 'unknown', messages: [] }));
+    expect(chatMocks.createGraph).toHaveBeenLastCalledWith({});
+  });
 });
+

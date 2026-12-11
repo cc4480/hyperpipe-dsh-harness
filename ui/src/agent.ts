@@ -4,6 +4,7 @@ import {
   hasLlmConfig as legacyHasLlmConfig,
 } from "@/lib/llm-config";
 import {
+  ensureStudioSession,
   ensureStudioWorkspace,
   runHarnessTurn,
   studioSessionId,
@@ -18,6 +19,15 @@ import {
   searchTools,
 } from "@/lib/super-anything";
 import { isHelperModel, runHelperTurn, wantsVisualKind } from "@/lib/helperLane";
+import { workspacePromptSection } from "@/lib/workspaces";
+
+/** What the chat route knows about the thread a turn belongs to. */
+export interface ChatTurnContext {
+  /** The thread's workspace folder: the task works there. */
+  workspace?: { title: string; path: string };
+  /** The thread's own harness session. */
+  sessionId?: string;
+}
 import { tool } from "@langchain/core/tools";
 import { ChatOpenAI } from "@langchain/openai";
 import { generateSystemPrompt } from "@openuidev/lang-core";
@@ -549,7 +559,7 @@ function createHelperGraph(cfg: ReturnType<typeof getLlmConfig>) {
   return { stream: helperStream } as unknown as ReturnType<typeof createAgent>;
 }
 
-function createLegacyGraph() {
+function createLegacyGraph(ctx: ChatTurnContext = {}) {
   const cfg = getLlmConfig();
   // 0.8B helper lane: narrow-job pipeline instead of the agent loop
   // (see lib/helperLane.ts). Checked before any ChatOpenAI construction.
@@ -593,7 +603,9 @@ function createLegacyGraph() {
       codemodeRefreshTool,
     ],
     // The tool-call note is added only when a call goes through the shim.
-    systemPrompt: `${basePrompt}\n\n${SUPER_ANYTHING_SYSTEM_ADDENDUM}`,
+    systemPrompt: [basePrompt, SUPER_ANYTHING_SYSTEM_ADDENDUM, ctx.workspace ? workspacePromptSection(ctx.workspace) : ""]
+      .filter(Boolean)
+      .join("\n\n"),
     middleware: zenModel ? [toolLoopGuard, openCodeZenFirst(model)] : [toolLoopGuard],
   });
 
@@ -639,6 +651,7 @@ interface StudioChatMessage {
 function harnessStream(
   input: { messages: StudioChatMessage[] },
   signal?: AbortSignal,
+  ctx: ChatTurnContext = {},
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   const messages = input.messages ?? [];
@@ -646,7 +659,7 @@ function harnessStream(
     m.type === "human" || m.type === "user";
   const firstUser = messages.find(isUser);
   const lastUser = [...messages].reverse().find(isUser);
-  const sessionId = studioSessionId(firstUser?.content ?? "studio");
+  const sessionId = ctx.sessionId ?? studioSessionId(firstUser?.content ?? "studio");
   const runId = randomUUID();
   let messageIndex = 0;
 
@@ -750,6 +763,8 @@ function harnessStream(
         await ensureStudioWorkspace(
           `${buildOpenUiPrompt()}\n\n${HARNESS_SYSTEM_ADDENDUM}`,
         );
+        // A new thread's session is created in its workspace folder.
+        if (ctx.workspace) await ensureStudioSession(sessionId, ctx.workspace.path);
         await runHarnessTurn({
           sessionId,
           text: lastUser?.content ?? "",
@@ -810,15 +825,15 @@ function harnessStream(
   });
 }
 
-export function createSuperAnythingGraph() {
+export function createSuperAnythingGraph(ctx: ChatTurnContext = {}) {
   if (agentBackend() === "langgraph") {
-    return createLegacyGraph();
+    return createLegacyGraph(ctx);
   }
   const shim = {
     stream: async (
       input: { messages: StudioChatMessage[] },
       options?: { signal?: AbortSignal },
-    ) => harnessStream(input, options?.signal),
+    ) => harnessStream(input, options?.signal, ctx),
   };
   return shim as unknown as ReturnType<typeof createLegacyGraph>;
 }
