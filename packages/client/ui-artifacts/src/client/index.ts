@@ -30,7 +30,7 @@ export const inject = ['slots', 'locale', 'sidebarRightTabs']
  */
 export function apply(ctx: ClientContext): void {
   const store = new ArtifactsStore()
-  ctx.effect(() => () => store.dispose())
+  ctx.effect(() => () => { store.dispose() })
   ctx.on('connection/reset', () => {
     store.reset()
   })

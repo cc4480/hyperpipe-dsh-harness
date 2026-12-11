@@ -6,7 +6,7 @@
 import { useEffect } from 'react'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { artifactFileUrl } from '../artifacts.ts'
+import { artifactFileUrl, type ArtifactRecord } from '../artifacts.ts'
 import type { ArtifactsState, ArtifactsStore } from './artifacts-store.ts'
 import type { NS } from './locales.ts'
 import css from './ArtifactsTab.module.css'
@@ -44,6 +44,7 @@ function formatSize(size: number): string {
 export function ArtifactsTab(props: PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<typeof NS> & InjectFace<ArtifactsInjected>) {
   const { t, useArtifacts, loadArtifacts } = props
   const state = useArtifacts(value => value)
+  const records: readonly ArtifactRecord[] | null = Array.isArray(state) ? state as readonly ArtifactRecord[] : null
   useEffect(() => {
     void loadArtifacts()
   }, [loadArtifacts])
@@ -57,11 +58,11 @@ export function ArtifactsTab(props: PropsRuntime<'sidebar.right.pane.tab'> & Pro
       </div>
       {state === 'loading' ? <p className={css.note}>{t('list.loading')}</p> : null}
       {state === 'failed' ? <p className={css.note}>{t('list.failed')}</p> : null}
-      {Array.isArray(state) && state.length === 0 ? <p className={css.note}>{t('list.empty')}</p> : null}
-      {Array.isArray(state)
+      {records !== null && records.length === 0 ? <p className={css.note}>{t('list.empty')}</p> : null}
+      {records !== null
         ? (
           <ul className={css.list}>
-            {state.map(record => (
+            {records.map(record => (
               <li key={record.id}>
                 <button
                   type="button"

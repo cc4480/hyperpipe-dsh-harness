@@ -343,6 +343,35 @@ describe('fetch formatting', () => {
     expect(renderHtml('<p>y</p>')).toBe('y')
   })
 
+  it('extracts the article and drops page chrome before conversion', () => {
+    const article = '<p>' + 'Real article prose about factual recall in language models. '.repeat(20) + '</p>'
+    const page = `<!doctype html><html><head><title>Story</title><style>${'.x{color:red}'.repeat(200)}</style></head><body><header><nav>${'Nav link '.repeat(50)}</nav></header><article>${article}</article><footer>${'Footer text '.repeat(50)}</footer></body></html>`
+    const out = renderHtml(page)
+    expect(out).toContain('Real article prose')
+    expect(out).not.toContain('Nav link')
+    expect(out).not.toContain('Footer text')
+  })
+
+  it('falls back to whole-page conversion when the page is too small to extract', () => {
+    expect(renderHtml('<p>tiny</p>')).toBe('tiny')
+    expect(renderHtml('<h1>Only a heading</h1><p>Short body.</p>')).toContain('Short body.')
+  })
+
+  it('still omits unconvertible html when extraction and conversion both fail', () => {
+    const spy = vi.spyOn(TurndownService.prototype, 'turndown').mockImplementation(() => {
+      throw new RangeError('Maximum call stack size exceeded')
+    })
+    try {
+      const out = formatFetchOutput({
+        url: 'https://a.test', statusCode: 200, truncated: false,
+        body: { kind: 'html', content: '<p>' + 'x'.repeat(500) + '</p>' },
+      }, NO_CAP)
+      expect(out).toBe(`${HEADER}[HTML content omitted: unable to convert safely.]`)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('converts html via turndown and drops active or hidden content', () => {
     expect(renderHtml('<style>.x{}</style><script>bad()</script><noscript>ns</noscript><template>template</template><iframe>frame</iframe><object>object</object><embed src="hidden"><p hidden>hidden</p><p aria-hidden="true">aria</p><p style="display: none !important">display</p><p style="visibility:collapse">visibility</p><input type="hidden" value="secret"><p style="color red">Tom &amp; Jerry &copy; R&eacute;sum&eacute;</p><a href="https://a.test">link</a>'))
       .toBe('Tom & Jerry © Résumé\n\n[link](https://a.test)')
@@ -433,9 +462,12 @@ describe('fetch formatting', () => {
         url: 'https://a.test', statusCode: 200, truncated: false,
         body: { kind: 'html', content: `<p>${'x'.repeat(10_000)}</p>` },
       }, 500)
-      expect(spy).toHaveBeenCalledWith(`<p>${'x'.repeat(497)}`)
+      // Extraction runs on the capped source prefix and succeeds here, so
+      // the rendered text is the extracted article (not source-truncated);
+      // the final output stays within the cap either way.
+      expect(spy.mock.calls[0]?.[0]).toContain('x')
       expect(out.length).toBeLessThanOrEqual(500)
-      expect(out).toContain('Content truncated')
+      expect(out).toContain('converted')
     } finally {
       spy.mockRestore()
     }

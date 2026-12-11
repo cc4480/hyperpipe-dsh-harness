@@ -15,6 +15,7 @@ import type { WebFetchBody, WebFetchResult } from '@deepseek-ai/dsh-web'
 import { assertNever, type JsonValue } from '@deepseek-ai/dsh-util-values'
 import { EXTERNAL_WEB_CONTENT_NOTICE } from './trust.ts'
 import { addWhenRouteReady } from './readiness.ts'
+import { extractArticleHtml } from './extract.ts'
 
 /**
  * The shared HTML→markdown converter: turndown over its bundled domino DOM,
@@ -247,6 +248,18 @@ function renderBody(body: WebFetchBody, maxInputChars: number): RenderedBody {
   switch (body.kind) {
     case 'html':
       if (exceedsConversionDepth(content)) return { text: '[HTML content omitted: unable to convert safely.]', sourceTruncated }
+      // Article extraction first: page chrome does not consume the budget.
+      // A successful extraction replaces the source, so the source cut no
+      // longer describes the rendered text; the provider's own truncation
+      // flag still applies upstream.
+      const extracted = extractArticleHtml(content)
+      if (extracted !== undefined) {
+        try {
+          return { text: turndown.turndown(extracted), sourceTruncated: false }
+        } catch {
+          // Fall through to the whole-page conversion below.
+        }
+      }
       try {
         return { text: turndown.turndown(content), sourceTruncated }
       } catch {

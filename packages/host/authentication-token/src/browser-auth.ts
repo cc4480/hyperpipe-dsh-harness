@@ -1,6 +1,7 @@
 /** Browser-session authentication for the Host Connection carrier. */
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import type { PeerId } from '@deepseek-ai/dsh-typert-protocol'
 import { CONNECT_PATH } from '@deepseek-ai/dsh-client-connection'
 import type { ConnectionInteractions } from './types.ts'
@@ -73,7 +74,20 @@ function decodeBase64Url(value: string): Buffer | undefined {
 function processLaunchToken(owner: object): string {
   const existing = PROCESS_LAUNCH_TOKENS.get(owner)
   if (existing !== undefined) return existing
-  const created = encodeBase64Url(randomBytes(SECRET_BYTES))
+  // Stable machine token (STE picker repair 2026-12-10): when
+  // DSH_LAUNCH_TOKEN_FILE points at a 0600 file, reuse its token across
+  // restarts so bundled clients (studio harnessRpc/proxy) stop depending
+  // on scraping the printed entry URL. Absent/unreadable: per-process
+  // random token, exactly as before. Never logged.
+  let created: string | undefined
+  const tokenFile = process.env.DSH_LAUNCH_TOKEN_FILE
+  if (tokenFile) {
+    try {
+      const raw = readFileSync(tokenFile, 'utf8').trim()
+      if (raw.length >= 32) created = raw
+    } catch { /* fall through to per-process token */ }
+  }
+  created ??= encodeBase64Url(randomBytes(SECRET_BYTES))
   PROCESS_LAUNCH_TOKENS.set(owner, created)
   return created
 }

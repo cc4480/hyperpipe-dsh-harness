@@ -550,6 +550,9 @@
     - id: ui-settings-web-search
       name: '@deepseek-ai/dsh-client-ui-settings-web-search'
 
+    - id: ui-settings-brave-search
+      name: '@deepseek-ai/dsh-client-ui-settings-brave-search'
+
     # Plan control: the composer plan seat over the plan projection + /plan channel.
     - id: ui-plan
       name: '@deepseek-ai/dsh-client-ui-plan'
@@ -675,6 +678,22 @@
 
 - id: tool-web
   disabled: true
+
+# Brave Search provider: independent web index. The API key lives in the
+# credentials domain (BRAVE_API_KEY), entered on the Brave Search settings card.
+- insert:
+    - id: web-search-brave
+      name: '@deepseek-ai/dsh-web-search-brave'
+
+# STE compressor (Carlos 2026-12-10): large tool results pass through the
+# ste-converter (rules, no model) STE SUMMARIZE before entering history. Fail-open.
+# Plain ESM plugin inside the app folder, loaded by absolute path.
+- insert:
+    - id: ste-compressor
+      name: /home/celos/Desktop/hyperpipe-dsh-app/plugins/ste-compressor/index.mjs
+      config:
+        enabled: true
+        thresholdChars: 4000
 
 # The preset selection registry. The shipped preset declarations follow as
 # separate patch files under `presets/`, listed after this file in

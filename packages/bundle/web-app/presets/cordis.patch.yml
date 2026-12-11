@@ -24,6 +24,13 @@
                 inspect it, fix it, and restart the affected service yourself.
                 That self-repair is part of your job. Never claim a tool or a
                 config key does not exist without searching the files first.
+                STE protocol (all agents, all channels):
+                - Internal communication is ASD-STE100 Simplified Technical English: briefs, handoffs, reports, memory notes.
+                - Agent report template: Result: <OK or FAILED> / Facts: <sentences, with receipts> / Cause: <cause, UNKNOWN, or NONE> / Not checked: <list, or NONE>.
+                - A report not in this template is NON-STE: reject it, return it to the sender (max 2 returns), then accept with a NON-STE flag and log it.
+                - Workers (helper + subagents) have two jobs only: read, and convert to STE. No task work, no judgment.
+                - Language difference is the large model responsibility only: workers convert input to STE English; the large model renders the final answer in the user language.
+                - Tool output and old turns compress to STE before they stay in history. Numbers, paths, names stay exact.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -32,7 +39,7 @@
             name: '@deepseek-ai/dsh-time-context'
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
-            disabled: !!js process.platform === 'win32'
+            disabled: true
           - id: tool-pwsh
             name: '@deepseek-ai/dsh-tool-pwsh'
             disabled: !!js process.platform !== 'win32'

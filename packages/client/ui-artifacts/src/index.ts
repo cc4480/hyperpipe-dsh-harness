@@ -120,7 +120,7 @@ export function apply(ctx: Context, config: Config): void {
     throw new Error('artifact-store requires a positive integer maxFileBytes')
   }
   const root = config.root === '' ? join(cwd(), 'artifacts') : config.root
-  const store = new ArtifactStore(root, config.maxFileBytes, message => ctx.logger.warn(message))
+  const store = new ArtifactStore(root, config.maxFileBytes, (message) => { ctx.logger.warn(message) })
   ctx.on('session/event', (session, event) => {
     if (event.type !== 'workspace/changes') return
     const summary = ctx.workspaceChanges.summary(session.id, event.seq)

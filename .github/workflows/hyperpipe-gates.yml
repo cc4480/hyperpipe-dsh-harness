@@ -11,8 +11,9 @@ name: HyperPipe gates
 # stays authoritative for the repository; this one exists so a HyperPipe
 # regression fails in minutes instead of waiting behind the whole monorepo
 # build, and so the §4.2 numbers are measured on every pull request. The
-# `packages/hyperpipe/superagent` prototype is included on purpose: its tests
-# exercise the same sidecar contract through the operator panel.
+# lane covers every package under `packages/hyperpipe` (codemode, sandbox,
+# tool-binaries); a sibling package that lands there is picked up
+# automatically by the same scoped vitest run.
 on:
   pull_request:
   workflow_dispatch:
@@ -101,8 +102,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Scoped on purpose: the HyperPipe tree only (codemode, sandbox,
-      # superagent, tool-binaries and any sibling package that lands beside
-      # them). See the scope note at the top of this file.
+      # tool-binaries and any sibling package that lands beside them).
+      # See the scope note at the top of this file.
       - name: Run HyperPipe package tests
         run: pnpm exec vitest run packages/hyperpipe
 
