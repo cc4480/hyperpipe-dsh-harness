@@ -441,6 +441,12 @@
     - id: ui-deliverables
       name: '@deepseek-ai/dsh-client-ui-deliverables'
 
+    # Saves every file a turn creates or changes into a durable store and
+    # lists the copies on an Artifacts sidebar page. Remove this entry to
+    # turn saving off; the store directory keeps what was already saved.
+    - id: ui-artifacts
+      name: '@deepseek-ai/dsh-client-ui-artifacts'
+
     # Records each top-level turn's changed files from git working-tree
     # snapshots; the changed-files card above renders its events.
     - id: workspace-changes
@@ -563,6 +569,9 @@
 
     - id: ui-settings-web-search
       name: '@deepseek-ai/dsh-client-ui-settings-web-search'
+
+    - id: ui-settings-brave-search
+      name: '@deepseek-ai/dsh-client-ui-settings-brave-search'
 
     # Plan control: the composer plan seat over the plan projection + /plan channel.
     - id: ui-plan
@@ -689,6 +698,12 @@
 
 - id: tool-web
   disabled: true
+
+# Brave Search provider: independent web index. The API key lives in the
+# credentials domain (BRAVE_API_KEY), entered on the Brave Search settings card.
+- insert:
+    - id: web-search-brave
+      name: '@deepseek-ai/dsh-web-search-brave'
 
 # The preset selection registry. The shipped preset declarations follow as
 # separate patch files under `presets/`, listed after this file in
