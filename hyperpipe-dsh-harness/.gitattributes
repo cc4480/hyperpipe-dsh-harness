@@ -25,8 +25,3 @@ locales.ts dsh-review-layer=test
 snapshots/** dsh-review-layer=test
 *.i18n.yaml dsh-review-layer=test
 packages/*/*/src/types.ts dsh-review-layer=interface
-
-# Generated OpenUI renderer bundle (build-openui-bundle.sh output): a
-# minified, sha256-pinned artifact whose bytes must not be rewritten by
-# whitespace normalization. Narrow exception for this path only.
-apps/web/public/openui/*.js -whitespace

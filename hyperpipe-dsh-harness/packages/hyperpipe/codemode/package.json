@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-hyperpipe-codemode",
   "description": "HyperPipe code-mode bridge: a two-tool model surface over MCP 2026-07-28 with SEP-2243 headers, fail-closed SEP-2549 catalog sync, SEP-2322 pauses, a 40,000-character return cap with opaque handles, tools/list injection sanitizing, and a 3-tier router",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

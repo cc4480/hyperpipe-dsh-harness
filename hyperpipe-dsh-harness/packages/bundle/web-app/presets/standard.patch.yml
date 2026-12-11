@@ -8,27 +8,10 @@
         id: standard
         order: 1
         plugins:
-          # The dsh-doc skill owns plugin implementation and authorization guidance.
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
-              prefix: >-
-                You are a coding agent powered by the {{model}} model, helping
-                the user customize DeepSeek Harness. You are running inside the
-                Hyperpipe DSH app on this machine. You may inspect the app's
-                configuration and logs to diagnose problems and propose fixes.
-                Do not restart systemd services, edit files outside the current
-                workspace, or change credentials unless the user explicitly
-                asks; explain the change you intend and wait for approval.
-                Never claim a tool or a config key does not exist without
-                searching the files first.
-                STE protocol (all agents, all channels):
-                - Internal communication is ASD-STE100 Simplified Technical English: briefs, handoffs, reports, memory notes.
-                - Agent report template: Result: <OK or FAILED> / Facts: <sentences, with receipts> / Cause: <cause, UNKNOWN, or NONE> / Not checked: <list, or NONE>.
-                - A report not in this template is NON-STE: reject it, return it to the sender (max 2 returns), then accept with a NON-STE flag and log it.
-                - Workers (helper + subagents) have two jobs only: read, and convert to STE. No task work, no judgment.
-                - Language difference is the large model responsibility only: workers convert input to STE English; the large model renders the final answer in the user language.
-                - Tool output and old turns compress to STE before they stay in history. Numbers, paths, names stay exact.
+              prefix: You are a coding agent powered by the {{model}} model.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -37,7 +20,7 @@
             name: '@deepseek-ai/dsh-time-context'
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
-            disabled: true
+            disabled: !!js process.platform === 'win32'
           - id: tool-pwsh
             name: '@deepseek-ai/dsh-tool-pwsh'
             disabled: !!js process.platform !== 'win32'
@@ -51,6 +34,13 @@
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: tool-schedule
             name: '@deepseek-ai/dsh-tool-schedule'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal
             name: '@deepseek-ai/dsh-command-goal'
           - id: tool-goal
@@ -85,9 +75,6 @@
             config:
               - id: compaction-basic
                 name: '@deepseek-ai/dsh-compaction-basic'
-                config:
-                  headroomTokens: 8192
-                  retainTokens: 16384
               - id: command-compact
                 name: '@deepseek-ai/dsh-command-compact'
               - id: tool-result-pruner
@@ -137,67 +124,13 @@
               searchTimeoutMs: 60000
           - id: tool-cordis
             name: '@deepseek-ai/dsh-tool-cordis'
-          - id: skill-filesystem
-            name: '@deepseek-ai/dsh-skill-filesystem'
-            config:
-              customSkillDirs:
-                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
-          - id: tool-skill
-            name: '@deepseek-ai/dsh-tool-skill'
-            config:
-              excludedSkills: [official-plugins, personalized-pages]
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
           - id: tool-document
             name: '@deepseek-ai/dsh-tool-document'
-          - id: persistent-shell
-            name: cordis:group
-            group: true
-            isolate:
-              terminals: true
-            config:
-              - id: pty
-                name: '@deepseek-ai/dsh-terminal'
-              - id: terminal-bash
-                name: '@deepseek-ai/dsh-terminal-bash'
-                disabled: !!js process.platform === 'win32'
-                config:
-                  timeoutMs: 300000
-              - id: persistent-bash
-                name: '@deepseek-ai/dsh-tool-bash-persistent'
-                disabled: !!js process.platform === 'win32'
-                config:
-                  timeoutMs: 300000
-                  description: |-
-                    Run commands in a bash shell
-                    * When invoking this tool, the contents of the "command" parameter does NOT need to be XML-escaped.
-                    * Network access depends on the task environment. Prefer configured mirrors/proxies when they are available.
-                    * State is persistent across command calls and discussions with the user.
-                    * To inspect a particular line range of a file, e.g. lines 10-25, try 'sed -n 10,25p /path/to/the/file'.
-                    * Please avoid commands that may produce a very large amount of output.
-                    * Please run long lived commands in the background, e.g. 'sleep 10 &' or start a server in the background.
-              - id: terminal-pwsh
-                name: '@deepseek-ai/dsh-terminal-bash'
-                disabled: !!js process.platform !== 'win32'
-                config:
-                  shellDialect: pwsh
-                  timeoutMs: 300000
-              - id: persistent-pwsh
-                name: '@deepseek-ai/dsh-tool-pwsh-persistent'
-                disabled: !!js process.platform !== 'win32'
-                config:
-                  timeoutMs: 300000
-                  description: |-
-                    Run commands in a PowerShell shell
-                    * When invoking this tool, the contents of the "command" parameter does NOT need to be XML-escaped.
-                    * You don't have access to the internet via this tool.
-                    * State is persistent across command calls and discussions with the user.
-                    * Use native Windows paths (C:\...) and $env:NAME variables; this is PowerShell, not bash.
-                    * Please avoid commands that may produce a very large amount of output.
-                    * Please run long lived commands in the background, e.g. 'Start-Job' or start a server with Start-Process.
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
             disabled: !!js "!ctx.get('profileContext')"
           - id: tool-plugin-market
             name: '@deepseek-ai/dsh-plugin-market/tools'
-            disabled: !!js "!ctx.get('profileContext')"
+            disabled: true

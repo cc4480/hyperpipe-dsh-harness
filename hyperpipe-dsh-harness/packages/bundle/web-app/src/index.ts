@@ -48,18 +48,6 @@ export const name = 'web-app'
 
 const ANNOUNCED_ROOTS = new WeakSet<Context>()
 
-/**
- * Mask the `token` query value in a printed entry URL when
- * `DSH_REDACT_URL_TOKEN=1`. When the variable is unset the URL is returned
- * byte-identical, preserving the upstream output.
- * @param url - entry URL that may carry a `?token=` credential.
- * @returns the URL with its token value replaced by `<redacted>` when enabled.
- */
-function redactEntryUrl(url: string): string {
-  if (process.env.DSH_REDACT_URL_TOKEN !== '1') return url
-  return url.replace(/([?&]token=)[^&]+/gu, '$1<redacted>')
-}
-
 /** Services required before the web runtime can mount. */
 export const inject = ['webServer']
 
@@ -250,7 +238,7 @@ export function apply(ctx: Context, config: Config): void {
       ctx.emit(ctx.webServer, 'webserver/entry-url', appRootUrl(), entries)
       ANNOUNCED_ROOTS.add(ctx[Context.root])
       if (config.printUrl) {
-        for (const entry of entries) console.log(`${entry.label}: ${redactEntryUrl(entry.url)}`)
+        for (const entry of entries) console.log(`${entry.label}: ${entry.url}`)
       }
       const entry = entries.find(entry => entry.open)
       if (handoffBrowser && entry !== undefined) {

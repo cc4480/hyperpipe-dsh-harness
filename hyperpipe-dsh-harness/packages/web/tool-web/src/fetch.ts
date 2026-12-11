@@ -15,7 +15,6 @@ import type { WebFetchBody, WebFetchResult } from '@deepseek-ai/dsh-web'
 import { assertNever, type JsonValue } from '@deepseek-ai/dsh-util-values'
 import { EXTERNAL_WEB_CONTENT_NOTICE } from './trust.ts'
 import { addWhenRouteReady } from './readiness.ts'
-import { extractArticleHtml } from './extract.ts'
 
 /**
  * The shared HTML→markdown converter: turndown over its bundled domino DOM,
@@ -242,25 +241,12 @@ interface RenderedBody {
  *   beyond {@link MAX_CONVERSION_DEPTH} or rejected by turndown is omitted so
  *   raw active markup never reaches the model-facing result.
  */
-export function renderBody(body: WebFetchBody, maxInputChars: number): RenderedBody {
+function renderBody(body: WebFetchBody, maxInputChars: number): RenderedBody {
   const content = body.content.slice(0, maxInputChars)
   const sourceTruncated = content.length !== body.content.length
   switch (body.kind) {
     case 'html':
       if (exceedsConversionDepth(content)) return { text: '[HTML content omitted: unable to convert safely.]', sourceTruncated }
-      // Article extraction first: page chrome does not consume the budget.
-      // Extraction replaces the source, but a cut source can still yield a
-      // partial article: keep the truncation signal (audit M4). Conservative
-      // false positives are safer than silently presenting a cut page as
-      // complete; the provider's own flag also applies upstream.
-      const extracted = extractArticleHtml(content)
-      if (extracted !== undefined) {
-        try {
-          return { text: turndown.turndown(extracted), sourceTruncated }
-        } catch {
-          // Fall through to the whole-page conversion below.
-        }
-      }
       try {
         return { text: turndown.turndown(content), sourceTruncated }
       } catch {
@@ -466,6 +452,7 @@ export function presentFetchResult(args: { url: string }, result: ToolResult): W
 export function applyWebFetchTool(ctx: Context, timeoutMs: number, maxOutputChars: number): AgentToolRegistry {
   const tools = addWhenRouteReady(ctx, defineTool({
     name: 'web_fetch',
+    environment: 'independent',
     description: 'Fetch the content of a specific HTTP(S) URL and return it decoded to text.',
     parameters: {
       url: { type: 'string', required: true, description: 'The HTTP(S) URL to fetch.' },

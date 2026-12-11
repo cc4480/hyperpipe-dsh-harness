@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@deepseek-ai/dsh-headless": "link:/home/celos/hyperpipe-dsh/deepseek-harness/packages/bundle/headless"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-sdk-app"
+      ]
+    }
+  },
+  "name": "dsh-profile-codemode",
+  "private": true
+}

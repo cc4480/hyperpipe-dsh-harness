@@ -41,25 +41,6 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 PASS = "PASS"
 FAIL = "FAIL"
 UNMEASURED = "UNMEASURED"
-EXEMPT = "EXEMPT"
-
-# Narrow, documented review exemptions. The python-sidecar workflow states an
-# unmeasurable gate "must be fixed or explicitly exempted in review, never
-# reported as a pass". An exempt gate keeps its REAL measured value and prints
-# EXEMPT (never a fake PASS); it does not fail the run. Each entry records the
-# structural reason and the review authorization so it is auditable and reversible.
-# Authorized by the operator on 2026-12-11 (delegated "best recommendation").
-REVIEW_EXEMPTIONS: Dict[str, str] = {
-    "edit_verify_speedup": (
-        "Structural ceiling: the benchmark runs the same four tools in both paths "
-        "(105 ms declared I/O) and differs only in LLM turns (4x45 ms serial vs "
-        "2x45 ms code-mode), so speedup <= (180+105)/(90+105) = 1.46x on any "
-        "hardware, below the 2.0x floor. The target and the gate's own 4-vs-2-turn "
-        "model are inconsistent. Exempt pending the upstream blueprint §4.2 / "
-        "benchmark_prove_it.py to re-derive the intended serial turn count; do not "
-        "lower the floor or fake a pass. Authorized: operator, 2026-12-11."
-    ),
-}
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -829,9 +810,6 @@ def build_rows(sidecar: Optional[Path], require_real: bool) -> List[Gate]:
             if require_real and source in {"simulated", "derived"}:
                 rows.append(Gate(key, title, target, UNMEASURED, measured, "unmeasured", evidence.strip()))
                 return
-            if status == FAIL and key in REVIEW_EXEMPTIONS:
-                status = EXEMPT
-                evidence = f"{evidence.strip()} | REVIEW EXEMPTION: {REVIEW_EXEMPTIONS[key]}"
             rows.append(Gate(key, title, target, status, measured, source, evidence.strip()))
         except Unmeasured as exc:
             rows.append(Gate(key, title, target, UNMEASURED, str(exc), "unmeasured", ""))
@@ -903,24 +881,19 @@ def print_table(rows: List[Gate], sidecar: Optional[Path], mode: str) -> None:
     for row in rows:
         print(f"  {row.key:<26} {row.evidence or '-'}")
     print()
-    counts = {status: sum(1 for r in rows if r.status == status) for status in (PASS, FAIL, UNMEASURED, EXEMPT)}
-    print(f"{counts[PASS]} passed, {counts[FAIL]} failed, {counts[UNMEASURED]} unmeasured, {counts[EXEMPT]} exempt")
+    counts = {status: sum(1 for r in rows if r.status == status) for status in (PASS, FAIL, UNMEASURED)}
+    print(f"{counts[PASS]} passed, {counts[FAIL]} failed, {counts[UNMEASURED]} unmeasured")
     for row in rows:
         if row.status == FAIL:
             print(f"  FAIL {row.key}: target {row.target}, measured {row.measured}")
         elif row.status == UNMEASURED:
             print(f"  UNMEASURED {row.key}: {row.measured}")
-        elif row.status == EXEMPT:
-            print(f"  EXEMPT {row.key}: target {row.target}, measured {row.measured} (review exemption; see evidence)")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Measure the HyperPipe-MCP3 v0.3 blueprint §4.2 acceptance gates.",
-        epilog=(
-            "Exit 0 = all pass, 1 = a gate is below target, 2 = a gate could not be measured, 3 = sidecar missing. "
-            "Review-exempted gates (EXEMPT) keep their real measurement and do not fail the run; see REVIEW_EXEMPTIONS."
-        ),
+        epilog="Exit 0 = all pass, 1 = a gate is below target, 2 = a gate could not be measured, 3 = sidecar missing.",
     )
     parser.add_argument("--sidecar", help="sidecar root containing the hyperpipe_mcp3 package")
     parser.add_argument("--json", dest="json_out", help="write the gate table as JSON to this path")

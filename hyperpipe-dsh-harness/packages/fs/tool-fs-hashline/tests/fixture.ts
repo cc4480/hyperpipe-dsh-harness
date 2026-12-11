@@ -10,7 +10,9 @@ import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import SandboxedFileSystem from '@deepseek-ai/dsh-fs-sandbox'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
-import { SESSION_FORMAT_VERSION, Session, type SessionId } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, SessionLogOffset, type SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { Session as SessionClass } from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -33,7 +35,14 @@ afterEach(async () => {
 async function registerAgent(ctx: Context, cwd: string): Promise<Agent> {
   const id = brandString<SessionId>(`hashline-owner-${++callNumber}`)
   const scope = ctx.plugin(() => {})
-  const session = Session.create(id, [], { version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd, isSeeded: false })
+  const session = SessionClass.fromData(
+    new ArraySessionData({
+      header: buildSessionHeader(id, { createdAt: 0, cwd, isSeeded: false }),
+      inheritedEventCount: SessionLogOffset(0),
+      events: [],
+    }),
+    { mode: 'create' },
+  )
   const value: Agent = {
     id,
     options: {},

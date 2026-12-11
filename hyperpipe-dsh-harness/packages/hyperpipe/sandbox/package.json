@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-hyperpipe-sandbox",
   "description": "Host half of HyperPipe-MCP3 v0.3's OS-confined Code Mode worker: a pre-warmed WarmWorkerPool over the vendored Python sidecar, speaking the NDJSON protocol of blueprint §3.1 with a 60s kill-and-replace deadline",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

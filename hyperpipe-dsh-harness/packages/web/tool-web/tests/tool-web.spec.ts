@@ -1,3 +1,4 @@
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { ToolExecutionPipeline, ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
@@ -110,6 +111,7 @@ async function mountTools(opts: {
   route?: string
 } = {}): Promise<{ ctx: Context; agent: Agent; fiber: Awaited<ReturnType<Context['plugin']>>; call: (name: string, args: unknown) => Promise<ToolExecutionResult> }> {
   const ctx = new Context()
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -343,35 +345,6 @@ describe('fetch formatting', () => {
     expect(renderHtml('<p>y</p>')).toBe('y')
   })
 
-  it('extracts the article and drops page chrome before conversion', () => {
-    const article = '<p>' + 'Real article prose about factual recall in language models. '.repeat(20) + '</p>'
-    const page = `<!doctype html><html><head><title>Story</title><style>${'.x{color:red}'.repeat(200)}</style></head><body><header><nav>${'Nav link '.repeat(50)}</nav></header><article>${article}</article><footer>${'Footer text '.repeat(50)}</footer></body></html>`
-    const out = renderHtml(page)
-    expect(out).toContain('Real article prose')
-    expect(out).not.toContain('Nav link')
-    expect(out).not.toContain('Footer text')
-  })
-
-  it('falls back to whole-page conversion when the page is too small to extract', () => {
-    expect(renderHtml('<p>tiny</p>')).toBe('tiny')
-    expect(renderHtml('<h1>Only a heading</h1><p>Short body.</p>')).toContain('Short body.')
-  })
-
-  it('still omits unconvertible html when extraction and conversion both fail', () => {
-    const spy = vi.spyOn(TurndownService.prototype, 'turndown').mockImplementation(() => {
-      throw new RangeError('Maximum call stack size exceeded')
-    })
-    try {
-      const out = formatFetchOutput({
-        url: 'https://a.test', statusCode: 200, truncated: false,
-        body: { kind: 'html', content: '<p>' + 'x'.repeat(500) + '</p>' },
-      }, NO_CAP)
-      expect(out).toBe(`${HEADER}[HTML content omitted: unable to convert safely.]`)
-    } finally {
-      spy.mockRestore()
-    }
-  })
-
   it('converts html via turndown and drops active or hidden content', () => {
     expect(renderHtml('<style>.x{}</style><script>bad()</script><noscript>ns</noscript><template>template</template><iframe>frame</iframe><object>object</object><embed src="hidden"><p hidden>hidden</p><p aria-hidden="true">aria</p><p style="display: none !important">display</p><p style="visibility:collapse">visibility</p><input type="hidden" value="secret"><p style="color red">Tom &amp; Jerry &copy; R&eacute;sum&eacute;</p><a href="https://a.test">link</a>'))
       .toBe('Tom & Jerry © Résumé\n\n[link](https://a.test)')
@@ -462,12 +435,9 @@ describe('fetch formatting', () => {
         url: 'https://a.test', statusCode: 200, truncated: false,
         body: { kind: 'html', content: `<p>${'x'.repeat(10_000)}</p>` },
       }, 500)
-      // Extraction runs on the capped source prefix and succeeds here, so
-      // the rendered text is the extracted article (not source-truncated);
-      // the final output stays within the cap either way.
-      expect(spy.mock.calls[0]?.[0]).toContain('x')
+      expect(spy).toHaveBeenCalledWith(`<p>${'x'.repeat(497)}`)
       expect(out.length).toBeLessThanOrEqual(500)
-      expect(out).toContain('converted')
+      expect(out).toContain('Content truncated')
     } finally {
       spy.mockRestore()
     }
@@ -1023,6 +993,7 @@ describe('searchMaxResults is plugin config', () => {
     ['fractional', 1.5],
   ])('rejects a %s searchMaxResults at load', async (_label, value) => {
     const ctx = new Context()
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
@@ -1065,6 +1036,7 @@ describe('searchSummaryMaxChars is plugin config', () => {
 
   it.each([['zero', 0], ['fractional', 2.5]])('rejects a %s searchSummaryMaxChars at load', async (_label, value) => {
     const ctx = new Context()
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
@@ -1128,6 +1100,7 @@ describe('searchMaxQueries is plugin config', () => {
 
   it.each([0, -1, 1.5])('rejects an invalid searchMaxQueries value %s at load', async (value) => {
     const ctx = new Context()
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
@@ -1144,6 +1117,7 @@ describe('tool-call timeout budget is plugin config', () => {
     const { fiber, ctx } = await mountTools()
     expect(ctx.tools.get('web_fetch')?.timeoutMs).toBe(30_000)
     expect(ctx.tools.get('web_search')?.timeoutMs).toBe(30_000)
+    expect(['web_fetch', 'web_search'].map(name => ctx.tools.get(name)?.environment)).toEqual(['independent', 'independent'])
     await fiber.dispose()
   })
 
@@ -1159,6 +1133,7 @@ describe('tool-call timeout budget is plugin config', () => {
     ['searchTimeoutMs', { searchTimeoutMs: -5 }],
   ])('rejects a non-positive-integer %s at load', async (key, config) => {
     const ctx = new Context()
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
@@ -1194,6 +1169,7 @@ describe('fetchMaxOutputChars is plugin config', () => {
 
   it.each([0, -1, 1.5])('rejects an invalid fetchMaxOutputChars value %s at load', async (value) => {
     const ctx = new Context()
+    await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)

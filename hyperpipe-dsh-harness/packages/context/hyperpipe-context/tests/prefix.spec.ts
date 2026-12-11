@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createSystemMessage } from '@deepseek-ai/dsh-llm'
-import { Session, type SessionId } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, SessionLogOffset, type Session, type SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { Session as SessionClass } from '@deepseek-ai/dsh-session-store'
 import { PrefixGuard, systemPrefixOf } from '../src/index.ts'
 
 function createSession(id: string): Session {
-  return Session.create(brandString<SessionId>(id))
+  const sessionId = brandString<SessionId>(id)
+  return SessionClass.fromData(
+    new ArraySessionData({ header: buildSessionHeader(sessionId), inheritedEventCount: SessionLogOffset(0), events: [] }),
+    { mode: 'create' },
+  )
 }
 
 function appendSystem(session: Session, text: string): void {
