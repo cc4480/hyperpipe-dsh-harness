@@ -51,3 +51,22 @@
 
 __pycache__/
 *.pyc
+
+# --- audit remediation 2026-12-11 (P6): secret-bearing + heavy local dirs ---
+# secrets / runtime config that must never reach origin
+/.opencode/
+/searxng/settings.yml
+.dsh-standalone/home/.env
+.dsh-standalone/home/.env.*
+# local model weights, toolchains and venvs (multi-GB, not source)
+/models/
+/tools/
+/openset-llm/
+/.venv-pcagent/
+/.pytest_cache/
+# harness working copies managed outside this repo
+/hyperpipe-dsh/
+# gateway scratch: backups, trial catalogs, logs
+.mcp-cli-bridge/codemode/*.bak*
+.mcp-cli-bridge/codemode/.catalog.trial.json
+.mcp-cli-bridge/codemode/*.log

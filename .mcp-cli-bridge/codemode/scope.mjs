@@ -6,6 +6,7 @@
  * else runs locally. Unknown/uncertain cases deny.
  */
 import { existsSync, readdirSync, readFileSync, appendFileSync, mkdirSync } from 'node:fs'
+import { execEscape } from './exec-escape.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -129,6 +130,8 @@ export function classify(server, tool, args = {}) {
 
   if ((server === 'binbridge' && tool === 'run_binary') || (server === 'binary-anything' && tool === 'binary_run')) {
     const name = String(args?.name || '')
+    const escape = execEscape(name, args)
+    if (escape) return { kind: 'exec-escape', targets: [], note: escape }
     if (NETWORK_BINARIES.has(name)) {
       const targets = targetsFromStrings(Array.isArray(args?.args) ? args.args : [])
       return { kind: 'targeted', targets, note: 'network binary ' + name }
@@ -192,6 +195,7 @@ export function checkScope(server, tool, args = {}) {
   const { kind, targets, note } = classify(server, tool, args)
   const full = server + '.' + tool
   if (kind === 'local') return { allow: true, kind, targets, reason: 'local tool' }
+  if (kind === 'exec-escape') return { allow: false, kind, targets, reason: 'refused: ' + (note || 'exec-escape argument') }
 
   const external = targets.filter(t => !isLocal(t))
   if (kind === 'targeted' && external.length === 0) {
