@@ -7,9 +7,11 @@
 # Node 24 is REQUIRED: the harness lane spawns its SDK child under
 # process.execPath, and the child dies instantly under Node 20.
 #
-# The dev server holds API keys, so it binds one address only: this machine's
-# Tailscale IP when Tailscale is up (reachable from your own devices), else
-# loopback. Override with OPENUI_HOST=<address>. Never bind all interfaces.
+# The dev server holds API keys and has no authentication, so it binds
+# LOOPBACK ONLY by default (audit H2, 2026-12-11). Remote access must go
+# through an authenticated tunnel (e.g. tailscale serve / SSH -L), never a
+# raw interface bind. Explicit override: OPENUI_HOST=<address>. The
+# harness lane is separately gated by OPENUI_ENABLE_HARNESS=1.
 NODE_DIR="$HOME/.nvm/versions/node/v24.22.3/bin"
 if [ ! -x "$NODE_DIR/node" ]; then
   echo "Node v24.22.3 is required but not installed. Run: nvm install 24.22.3" >&2
@@ -22,17 +24,7 @@ if [ ! -x ./node_modules/.bin/vite ]; then
   echo "Dependencies are not installed: run 'pnpm install' in $PWD first" >&2
   exit 1
 fi
-# Wait briefly for tailscale at boot: a service start during a network flap
-# otherwise binds loopback forever and the GUI iframe cannot reach the app.
-HOST="${OPENUI_HOST:-}"
-if [ -z "$HOST" ]; then
-  for _ in $(seq 1 15); do
-    HOST=$(tailscale ip -4 2>/dev/null | head -1)
-    [ -n "$HOST" ] && break
-    sleep 2
-  done
-fi
-HOST="${HOST:-127.0.0.1}"
+HOST="${OPENUI_HOST:-127.0.0.1}"
 # Exact port match only (a substring grep would also hit 51730-51739), and
 # kill only a process that is actually vite.
 PID=$(ss -tlnp 'sport = :5173' 2>/dev/null | grep -oP "pid=\K[0-9]+" | head -1)

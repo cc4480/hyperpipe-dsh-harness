@@ -410,7 +410,19 @@ export async function POST({ request }: { request: Request }) {
   // Harness lane: real hyperpipe-dsh SDK sessions (profile "codemode") —
   // the agent sees only the gateway's search + execute. Bypasses the
   // AI-SDK model resolution entirely.
+  // Default-deny gate (audit H2, 2026-12-11): this lane spawns agent
+  // sessions with the box's credentials, so it is OFF unless the operator
+  // explicitly sets OPENUI_ENABLE_HARNESS=1 in the server environment.
   if (requested === "harness") {
+    if (env.OPENUI_ENABLE_HARNESS !== "1") {
+      return new Response(
+        JSON.stringify({
+          error:
+            "The harness lane is disabled on this server. Set OPENUI_ENABLE_HARNESS=1 in the server environment to enable it.",
+        }),
+        { status: 403, headers: { "content-type": "application/json" } },
+      );
+    }
     return harnessTurn({ request, messages, verify });
   }
   const primary = resolveLlm(requested);
