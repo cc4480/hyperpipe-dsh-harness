@@ -242,20 +242,21 @@ interface RenderedBody {
  *   beyond {@link MAX_CONVERSION_DEPTH} or rejected by turndown is omitted so
  *   raw active markup never reaches the model-facing result.
  */
-function renderBody(body: WebFetchBody, maxInputChars: number): RenderedBody {
+export function renderBody(body: WebFetchBody, maxInputChars: number): RenderedBody {
   const content = body.content.slice(0, maxInputChars)
   const sourceTruncated = content.length !== body.content.length
   switch (body.kind) {
     case 'html':
       if (exceedsConversionDepth(content)) return { text: '[HTML content omitted: unable to convert safely.]', sourceTruncated }
       // Article extraction first: page chrome does not consume the budget.
-      // A successful extraction replaces the source, so the source cut no
-      // longer describes the rendered text; the provider's own truncation
-      // flag still applies upstream.
+      // Extraction replaces the source, but a cut source can still yield a
+      // partial article: keep the truncation signal (audit M4). Conservative
+      // false positives are safer than silently presenting a cut page as
+      // complete; the provider's own flag also applies upstream.
       const extracted = extractArticleHtml(content)
       if (extracted !== undefined) {
         try {
-          return { text: turndown.turndown(extracted), sourceTruncated: false }
+          return { text: turndown.turndown(extracted), sourceTruncated }
         } catch {
           // Fall through to the whole-page conversion below.
         }
