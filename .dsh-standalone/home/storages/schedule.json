@@ -13,7 +13,7 @@
           "title": "Daily DeepSeek-search watch: DeepSeek Harness releases",
           "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file.",
           "rrule": "DTSTART;TZID=America/Monterrey:20261130T090000\nRRULE:FREQ=DAILY;COUNT=365",
-          "scheduledAt": "2026-12-10T15:00:00.000Z"
+          "scheduledAt": "2026-12-11T15:00:00.000Z"
         },
         "involvedSessionIds": [
           "session-5a12e8b4-8fb9-4d94-8dc0-a8f814504bc4",
@@ -21,7 +21,7 @@
         ],
         "status": "active",
         "createdAt": "2026-11-29T16:29:36.152Z",
-        "updatedAt": "2026-12-09T15:04:31.886Z",
+        "updatedAt": "2026-12-10T15:00:02.288Z",
         "target": {
           "kind": "new",
           "create": {
@@ -30,10 +30,10 @@
           }
         },
         "lastDelivery": {
-          "scheduledAt": "2026-12-09T15:00:00.000Z",
-          "deliveredAt": "2026-12-09T15:04:31.886Z",
-          "messageId": "e234a2f5-727c-4dd0-b87d-f15e88095de7",
-          "targetSessionId": "session-05e9a0b5-cbfa-4076-ae4d-538c9b8e1c1a"
+          "scheduledAt": "2026-12-10T15:00:00.000Z",
+          "deliveredAt": "2026-12-10T15:00:02.288Z",
+          "messageId": "e48bec5a-acd3-4d01-8b10-2b377e0b13ef",
+          "targetSessionId": "session-58dbb56b-3734-4d54-8226-86bb7c084e57"
         },
         "deliveryHistory": {
           "records": [
@@ -63,6 +63,13 @@
               "deliveredAt": "2026-12-09T15:04:31.886Z",
               "messageId": "e234a2f5-727c-4dd0-b87d-f15e88095de7",
               "targetSessionId": "session-05e9a0b5-cbfa-4076-ae4d-538c9b8e1c1a",
+              "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file."
+            },
+            {
+              "scheduledAt": "2026-12-10T15:00:00.000Z",
+              "deliveredAt": "2026-12-10T15:00:02.288Z",
+              "messageId": "e48bec5a-acd3-4d01-8b10-2b377e0b13ef",
+              "targetSessionId": "session-58dbb56b-3734-4d54-8226-86bb7c084e57",
               "prompt": "Daily watch task. Do exactly this, keeping it short. Use absolute paths only (do not use ~).\n\n1. Use the web_search tool for: \"DeepSeek Harness release notes\" and \"deepseek-harness GitHub latest release\".\n2. Read /home/celos/Desktop/anything/watch-dsh-releases.md if it exists.\n3. Compare the newly found release versions/URLs against what that file already records.\n4. Append one dated section to that file:\n   - If something new: list the new versions and the source URLs.\n   - If nothing new: a single line \"no change\".\n5. Reply with only: what changed (or \"no change\"), plus the URLs.\n\nDo not search for anything else, do not run shell commands beyond appending to that file, and do not modify any other file."
             }
           ],

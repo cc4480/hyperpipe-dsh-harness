@@ -287,9 +287,8 @@
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
-    provider: opencode
-    model: iceman-free
-    reasoningEffort: high
+    provider: local
+    model: helper-0.8b
 - id: ui-chat
   name: "@deepseek-ai/dsh-client-ui-chat"
   config:
@@ -303,6 +302,19 @@
   config:
     providers:
       anthropic: {}
+      meta:
+        apiKeyEnv: MODEL_API_KEY
+        displayName: Meta Model API
+        api: openai-completions
+        baseURL: https://api.meta.ai/v1
+        models:
+          - id: muse-ember-1.1
+            name: Muse Ember 1.1
+            contextWindow: 1048576
+            maxTokens: 32768
+            input:
+              - text
+              - image
       qwen:
         apiKeyEnv: QWEN_API_KEY
         displayName: Qwen (DashScope)

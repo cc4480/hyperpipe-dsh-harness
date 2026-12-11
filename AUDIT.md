@@ -1,5 +1,9 @@
 # Codebase Audit — super-anything
 
+> **Follow-up (2026-12-10, later):** remediation commit `3388c1b` verified + new code audited in [AUDIT-FOLLOWUP.md](AUDIT-FOLLOWUP.md) — scorecard per finding, 4 High residuals (owner rotation/purge still pending; chat/superagent/autonomy unguarded; XFF-spoofable loopback guard; harness-proxy framing), and claim-vs-reality deltas.
+>
+> **Pass 3 (2026-12-10, HEAD `40da343`):** full re-audit in [AUDIT-PASS3.md](AUDIT-PASS3.md) — 3 new Highs (code-mode `vm` sandbox escapable → host RCE; unauthenticated harness inspector on `127.0.0.1:9230` with `Runtime.evaluate` (disabled same day); credential history now pushed to GitHub), N1–N13 all still open.
+
 Date: 2026-12-10 · Tree: `tree-18afa94992f02ee9` · Scope: full workspace (read-only audit)
 Method: inventory + 4 parallel sub-audits (security, ui/, Python/bridge, ops/deploy) + lead-owned harness/deps checks. Secret values redacted throughout.
 
