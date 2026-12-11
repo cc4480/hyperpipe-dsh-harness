@@ -91,9 +91,37 @@ This pass found **three new High findings that the earlier passes missed**. Two 
 - `DSH_LAUNCH_TOKEN_FILE` is a stable machine token. The file is 0600 and the token is not logged, which is good. But it never rotates. Add it to the rotation runbook.
 - Upside: with the host pinned, a planted `/tmp/dsh-web.log` line can only supply a bad token (a DoS), not a redirect host. `/api/harness-link` still scrapes the host from the log.
 
-**P8. `helper-8090.service` is crash-looping (NRestarts=906).**
-- It is disabled but was started. It fights the enabled `helper-08b.service` for `127.0.0.1:8090` and restarts every 3 s, which floods the journal and wastes CPU.
-- **Fix:** `systemctl --user stop helper-8090`, then delete it or merge the Vulkan variant into one unit. Also drop `helper-08b.service.bak-ngl`.
+**P8. `helper-8090.service` is crash-looping (NRestarts=906).** — **RESOLVED 2026-12-10**
+- It was disabled but had been started by hand that morning. It fought the enabled `helper-08b.service` for `127.0.0.1:8090` and restarted every 3 s (1,137 restarts by the time it was stopped), which flooded the journal and wasted CPU.
+- **Done (owner-approved):** the unit was stopped. Its file was moved to `~/.config/systemd/user/helper-8090.service.bak-retired-20261210`, which keeps the Vulkan (`-ngl 99`) variant recoverable; systemd does not load `.bak-*` files. Then `daemon-reload` and `reset-failed`.
+- `helper-08b` (pid 44950) kept serving throughout: same process, no gap. Nothing in the repo, the profiles or the scripts names either unit.
+- `helper-08b.service.bak-ngl` was left in place.
+
+**P11. The helper can't serve harness sessions; picking it there broke the default.** *(found while verifying P8)* — **RESOLVED 2026-12-10** (see "Done" at the end of P11)
+- **What works:** the UI helper lane. A real `runHelperTurn("show the autonomy loop status")` ran QUERY → PICK → DRAFT → execute (`autonomy-anything.autonomy_status`) → SUMMARIZE in 18.3 s. No prompt was larger than 257 tokens. It uses `127.0.0.1:8090/v1` directly (`helperLane.ts:11-15`), with no key.
+- **Missing key (fixed):** a harness session on `local/helper-0.8b` failed before sending anything: `No API key for provider: local` (PI_AI_ERROR). The live `~/.dsh/profiles/web/cordis.patch.yml` `local` provider had no `apiKeyEnv` (the tracked profiles use `LOCAL_LLAMA_API_KEY`).
+  - The profile now has `apiKeyEnv: LOCAL_LLAMA_API_KEY`.
+  - The drop-in `hyperpipe-dsh-web.service.d/20-local-helper-key.conf` sets a non-secret placeholder. llama-server has no `--api-key`, and credential refs fall back to process env (`credentials-local/src/index.ts:7`).
+  - Backup: `cordis.patch.yml.bak-helperfix-20261210`.
+- **Context too small (open):** the live profile claimed `contextWindow: 16384`. The server runs `-c 16384 -np 2`, which is **8,192 per slot** (`/props`), so the profile was corrected to 8192.
+  - Even so, one harness turn is **~28,500 tokens** (system prompt + skills + workspace instructions + the `run_code` tool), and llama-server rejects it with `exceed_context_size_error` (verified).
+  - On this box (4 CPUs, 15 GB RAM, ~5 GB free) a 32k-per-slot CPU helper is not practical: several GB of KV cache, and minutes of prompt processing per step.
+  - So `local/helper-0.8b` in the harness picker can only ever fail.
+- **One pick changes the default for every new session:** `session/selectModel` persists the pick as the profile default (`session-controller/src/commands.ts:180` → `agentDefaultModel.saveSelection`).
+  - A single pick of the helper in any harness session makes **every new session** default to a model that cannot run.
+  - The verification test did exactly that. The default was restored to `qwen/qwen4-max` in the profile, and the restart confirmed it via `session/modelCatalog`. The test session `session-35ee5e88…` was archived (reversible).
+- **The tracked profiles have the same trap:** `.dsh-standalone/home/profiles/web/cordis.patch.yml` sets `agent-default-model: local/helper-0.8b`, committed in `6f97af7` from pre-existing working-tree state. Any harness run on that profile would fail every new session.
+- **Fix (owner decision):**
+  - Remove `local/helper-0.8b` from the harness `providers` lists (it stays in the UI presets, where the lane works).
+  - Set the tracked web profile default back to a hosted model.
+  - If the helper must be offered in the harness, run the GPU variant with `-c 65536 -np 1` and measure first.
+- **Done (owner-approved, both parts):**
+  - The `local` provider block (helper only, 12 lines) was removed from the live `~/.dsh/profiles/web/cordis.patch.yml` (backup `.bak-nohelper-20261210`) and from the tracked `web`, `studio` and `superagent` profiles.
+  - `local-8085` (OpenSet 27B) was kept in the tracked profiles.
+  - The tracked web default changed from `local/helper-0.8b` to `qwen/qwen4-max` (verified present in that profile's qwen provider).
+  - The now-unused key drop-in `20-local-helper-key.conf` was removed, and `hyperpipe-dsh-web` was restarted.
+  - Verified: the harness `session/modelCatalog` has groups `qwen:17, opencode:11, meta:1`, the helper is not listed, and the default is `qwen/qwen4-max`. The UI still offers the `local-helper-0-8b` preset (`127.0.0.1:8090`), the helper `/health` is ok, the UI stayed up, `:9230` stays closed, and the harness log has no errors.
+- **Side note:** `autonomy_status` reports `mode: "armed"` (the documented default is observe), loop not running, bridge `fetch failed`. Confirm that armed is intended.
 
 **P10. The UI stack lives inside the harness's process tree, so restarting the harness kills the UI.**
 - The UI was started with `npm run start` from a terminal inside the harness (`dsh-terminal-70336-*.scope`). That terminal launched next-server (3456), app-gate (LAN and tailnet 3456) and harness-proxy (3457).
@@ -150,7 +178,7 @@ Not covered: no coverage tooling was run, there are still no tests for `core.mjs
 2. **Owner: rotate every key now (P3/C1),** then purge, force-push and ask GitHub Support to purge. Before re-seating, ignore `.dsh-standalone/home/.env`, `.opencode/`, `searxng/` and the big dirs (P6/N7). Turn on GitHub secret scanning and push protection.
 3. **Auth pass 2 (N1–N4)** as in the follow-up. Prioritise `/api/chat`, because with P1 it is the widest path to code execution.
 4. **Point the updater at what actually runs (P5/N5),** and track or commit the Desktop harness checkout.
-5. **Ops cleanup:** install a persistent `anything-ui.service` (P10); stop or remove `helper-8090` (P8); harden the live `hyperpipe-*` units (N6); take `vite dev` off the tailnet; replace the hardcoded IP (P7).
+5. **Ops cleanup:** install a persistent `anything-ui.service` (P10); ~~stop or remove `helper-8090` (P8)~~ (done); ~~take `local/helper-0.8b` out of the harness picker and fix the tracked default (P11)~~ (done); harden the live `hyperpipe-*` units (N6); take `vite dev` off the tailnet; replace the hardcoded IP (P7).
 6. **Gates and tests:** a sandbox-escape regression test for `core.mjs` and parrot (P1/P4); replace the auth `it.todo`; fix `page.tsx:179`; fix the eslint block order.
 
 ---

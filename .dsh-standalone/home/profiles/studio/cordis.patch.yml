@@ -832,18 +832,6 @@
         maxRequestImages: 50
         requestImageBudgetCount: 20
         requestImagePixelBudget: 4194304
-      local:
-        displayName: Local llama.cpp
-        api: openai-completions
-        baseURL: http://127.0.0.1:8090/v1
-        apiKeyEnv: LOCAL_LLAMA_API_KEY
-        models:
-          - id: helper-0.8b
-            name: Helper 0.8B
-            contextWindow: 8192
-            maxTokens: 4096
-            input:
-              - text
       local-8085:
         displayName: Local llama.cpp :8085
         api: openai-completions
