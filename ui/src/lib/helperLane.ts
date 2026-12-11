@@ -185,6 +185,16 @@ function pickToolId(pickText: string, stubs: Stub[], intent = ""): string | null
   return hit ? preferDirect(hit.tool, stubs, intent) : null;
 }
 
+/**
+ * N11 guard: tool ids are catalog identifiers, never code. The helper lane
+ * interpolates the pick into auto-executed JavaScript, so refuse anything
+ * that could escape a string literal (quotes, backslashes, newlines, spaces)
+ * or is absurdly long. Server/tool segments use [A-Za-z0-9_.-] only.
+ */
+export function isSafeToolId(tool: string): boolean {
+  return typeof tool === "string" && tool.length > 0 && tool.length <= 200 && /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(tool);
+}
+
 export interface HelperTurnResult {
   query: string;
   picked: string | null;
@@ -267,6 +277,11 @@ export async function runHelperTurn(params: {
   if (!picked) {
     return { query, picked: null, draftCode: null, rawResult: null, summary: `Helper pick did not match any searched tool. Pick said: ${p.text.slice(0, 200)}`, openui: null, stages };
   }
+  // N11: the pick is untrusted text (model output / upstream catalog names).
+  // It feeds auto-executed code below, so it must be a plain catalog id.
+  if (!isSafeToolId(picked)) {
+    return { query, picked, draftCode: null, rawResult: null, summary: `Helper pick ${JSON.stringify(picked.slice(0, 80))} is not a safe tool id; refusing to draft or execute code.`, openui: null, stages };
+  }
 
   let schemaHint = "";
   let noArgsTool = false;
@@ -293,7 +308,7 @@ export async function runHelperTurn(params: {
     `Write code calling ${picked}. Fill REQUIRED arguments with real values from the intent. Never invent values for optional fields. If the tool takes NO arguments, call it with exactly {}.`,
     `Never invent fake paths, hosts, users, or numbers. If unsure of an optional value, omit it.`,
 
-    `const r = await codemode.call("${picked}", {});`,
+    `const r = await codemode.call(${JSON.stringify(picked)}, {});`,
     `return JSON.stringify(r).slice(0, 1500);`,
   ].join("\n");
   const dft = await helperChat(baseUrl, DRAFT_SYS, draftUser, 220, signal);
@@ -315,11 +330,15 @@ export async function runHelperTurn(params: {
   // Deterministic fix: no-arg tools always execute with {} (model invents
   // fake args otherwise). Required-arg tools keep drafted code (retry path
   // below still applies on syntax errors).
-  const forcedCode = `const r = await codemode.call("${picked}", {});\nreturn JSON.stringify(r).slice(0, 1500);`;
+  const forcedCode = `const r = await codemode.call(${JSON.stringify(picked)}, {});\nreturn JSON.stringify(r).slice(0, 1500);`;
   if (noArgsTool) draftCode = forcedCode;
 
   let rawResult: string | null = null;
   let execError: string | null = null;
+  // N11: auto-exec goes through executeCode -> core.mjs dispatch("execute"),
+  // which runs the program in a confined child process (scrubbed env, bwrap
+  // jail when available, JSON-only bridge). Drafted code never runs in the
+  // UI/gateway process realm.
   const tryExecute = async (code: string) => {
     const out = await executeCode(code, 30000);
     return typeof out === "string" ? out : JSON.stringify(out);

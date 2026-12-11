@@ -3,22 +3,25 @@
  *
  *   search({query})             -> tools from the cached catalog
  *   describe({tool})            -> full input schema
- *   execute({code, timeout_ms}) -> async JS in a vm; reaches tools through
- *                                  codemode.call("srv.tool", args) or proxies
- *                                  like alterego.system_info({}).
+ *   execute({code, timeout_ms}) -> async JS in a confined child process;
+ *                                  reaches tools through codemode.call("srv.tool", args)
+ *                                  or proxies like alterego.system_info({}).
  *   refresh()                   -> re-scan upstreams, rewrite the catalog
  *
  * Connections are lazy: an upstream process starts only when a script calls
  * one of its tools, and is closed after IDLE_MS of disuse. `search` never
  * spawns anything - it reads .catalog.json.
  *
- * node:vm is a fault/API boundary, not a security boundary. Local use only.
+ * Programs never run in this process: execute() spawns a disposable child
+ * (confined.mjs + exec-child.mjs) with a scrubbed env, a bwrap jail when
+ * available, and a JSON-lines-only bridge. node:vm inside that child is a
+ * fault/API boundary; the process boundary is the security boundary.
  */
 import { readFileSync, writeFileSync, existsSync, statSync, appendFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
+import { runConfined } from "./confined.mjs";
 
 import { checkScope, logScope } from "./scope.mjs";
 
@@ -559,37 +562,19 @@ async function callTool(name, args) {
   return coerce(toolText(res));
 }
 
-function makeSandbox(recorder) {
-  const namespaces = {};
+/** Namespace spec for the confined child: server -> alias -> full tool id. */
+function catalogSpec() {
+  const spec = {};
   for (const name of configs.keys()) {
     const ns = {};
     const prefix = name + ".";
     for (const entry of index) {
       if (!entry.name.startsWith(prefix)) continue;
-      const alias = sanitize(entry.name.slice(prefix.length));
-      ns[alias] = async (args) => {
-        recorder.calls.push(entry.name);
-        return callTool(entry.name, args || {});
-      };
+      ns[sanitize(entry.name.slice(prefix.length))] = entry.name;
     }
-    namespaces[sanitize(name)] = ns;
+    spec[sanitize(name)] = ns;
   }
-  const codemode = {
-    call: async (name, args) => { recorder.calls.push(String(name)); return callTool(name, args || {}); },
-    search: async (query, limit) => search(query, limit),
-    describe: async (name) => {
-      const e = resolveTool(name);
-      return { tool: e.name, description: e.description, inputSchema: e.inputSchema };
-    },
-    tools: async () => index.map((e) => e.name),
-  };
-  const logs = [];
-  const sandboxConsole = {
-    log: (...a) => logs.push(a.map(String).join(" ")),
-    error: (...a) => logs.push(a.map(String).join(" ")),
-    warn: (...a) => logs.push(a.map(String).join(" ")),
-  };
-  return { codemode, namespaces, logs, sandboxConsole };
+  return spec;
 }
 
 function truncate(text) {
@@ -597,34 +582,32 @@ function truncate(text) {
   return { text: text.slice(0, MAX_RESULT_CHARS) + "\n--- TRUNCATED (" + text.length + " chars) ---", truncated: true };
 }
 
+/**
+ * Audit P1: programs run in a disposable child process (confined.mjs), never
+ * in this one. The child gets a scrubbed env and a bwrap jail when available;
+ * the only bridge is JSON lines, and every tool call still passes callTool's
+ * scope gate here. Host process/Function are unreachable from the program.
+ */
 async function execute(code, timeoutMs) {
   const recorder = { calls: [] };
-  const { codemode, namespaces, logs, sandboxConsole } = makeSandbox(recorder);
-  const context = vm.createContext(
-    { codemode, console: sandboxConsole, setTimeout, clearTimeout, JSON, Math, Date, Buffer, URL, TextEncoder, TextDecoder, ...namespaces },
-    { codeGeneration: { strings: false, wasm: false } },
-  );
-  const wrapper = "(async () => {\n" + String(code) + "\n})()";
-  const started = Date.now();
-  let timer;
-  const cap = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error("execution timed out after " + timeoutMs + "ms")), timeoutMs);
+  const outcome = await runConfined({
+    code,
+    timeoutMs,
+    syncSliceMs: SYNC_TIMEOUT_MS,
+    catalog: catalogSpec(),
+    log,
+    handlers: {
+      call: async (name, args) => { recorder.calls.push(String(name)); return callTool(name, args || {}); },
+      search: (query, limit) => search(query, limit),
+      describe: (name) => {
+        const e = resolveTool(name);
+        return { tool: e.name, description: e.description, inputSchema: e.inputSchema };
+      },
+      tools: () => index.map((e) => e.name),
+    },
   });
-  let value;
-  try {
-    const promise = vm.runInContext(wrapper, context, { timeout: SYNC_TIMEOUT_MS });
-    value = await Promise.race([promise, cap]);
-  } finally {
-    clearTimeout(timer);
-  }
-  let rendered;
-  try {
-    rendered = typeof value === "string" ? value : JSON.stringify(value === undefined ? null : value, null, 2);
-  } catch {
-    rendered = String(value);
-  }
-  const capped = truncate(rendered || "");
-  return { ok: true, ms: Date.now() - started, calls: recorder.calls, logs, truncated: capped.truncated, result: capped.text };
+  const capped = truncate(outcome.result || "");
+  return { ok: true, ms: outcome.ms, calls: recorder.calls, logs: outcome.logs, truncated: capped.truncated, result: capped.text };
 }
 
 const TOOLS = [
@@ -651,7 +634,7 @@ const TOOLS = [
   },
   {
     name: "execute",
-    description: "Run async JavaScript with the whole catalog available. Use await codemode.call('server.tool', args) or proxies like await alterego.system_info({}). Loop, filter and paginate inside the script; return only a small shaped value. Upstream processes start on first use and idle out.",
+    description: "Run async JavaScript with the whole catalog available. Use await codemode.call('server.tool', args) or proxies like await alterego.system_info({}). Loop, filter and paginate inside the script; return only a small shaped value. Runs in a confined child process: no host process, filesystem, or network access. Upstream processes start on first use and idle out.",
     inputSchema: {
       type: "object",
       properties: {
@@ -763,4 +746,4 @@ export async function dispatch(name, args) {
   throw new Error("unknown tool '" + name + "'");
 }
 
-export { TOOLS, writeStatusFile };
+export { TOOLS, writeStatusFile, execute };

@@ -8,8 +8,11 @@
 // obtain `process`/`fs`. This version never places a host object in the
 // context: the tool bridge is compiled inside the context, arguments cross as
 // JSON strings, and results are JSON.parse'd in-context. That closes the
-// confirmed escape. It does not make vm a sandbox for hostile code — run
-// untrusted models in a separate process with OS-level confinement.
+// confirmed escape. Tool failures cross the same way (audit P4): hostInvoke
+// catches everything and returns a JSON error envelope, so a program can never
+// catch a host-realm Error and climb .constructor.constructor to the host
+// Function. It does not make vm a sandbox for hostile code — run untrusted
+// models in a separate process with OS-level confinement.
 import vm from 'node:vm';
 import { sha256 } from './audit.mjs';
 
@@ -26,7 +29,9 @@ const BOOTSTRAP = `(function (hostInvoke, upstreamNames, nativeNames) {
   const toolFns = Object.create(null);
   const invoke = async (name, args) => {
     const raw = await hostInvoke(name, JSON.stringify(args === undefined ? {} : args));
-    return raw === null ? null : JSON.parse(raw);
+    const env = JSON.parse(raw);
+    if (!env.ok) throw new Error(env.error || 'tool call failed');
+    return env.valueJson == null ? null : JSON.parse(env.valueJson);
   };
   for (const name of upstreamNames) toolFns[name] = (args) => invoke(name, args);
   // Native entries are lazy: a 5,000-binary catalog must not become 5,000
@@ -96,15 +101,23 @@ export class Sandbox {
         throw new Error(`ProgramTooLarge: ${Buffer.byteLength(source)} bytes > ${MAX_PROGRAM_BYTES}`);
       }
       const nativeNames = this.nativeRunner ? this.nativeRunner.names() : [];
+      // Audit P4: hostInvoke must never throw a host-realm object into the
+      // context — a catchable host Error hands the program the host Function
+      // via .constructor.constructor. Every outcome crosses as a JSON string;
+      // the in-context invoke re-throws failures as context-native Errors.
       const hostInvoke = async (name, argsJson) => {
-        const callable = this.allowed.has(name) || (this.nativeRunner && this.nativeRunner.has(name));
-        if (!callable) throw new Error(`ToolNotAllowed: "${name}" is not callable here`);
-        calls.push(name);
-        const args = argsJson ? JSON.parse(argsJson) : {};
-        const value = this.nativeRunner && this.nativeRunner.has(name) && !this.allowed.has(name)
-          ? await this.nativeRunner.run(name, args)
-          : await this.upstream.callTool(name, args);
-        return JSON.stringify(value ?? null);
+        try {
+          const callable = this.allowed.has(name) || (this.nativeRunner && this.nativeRunner.has(name));
+          if (!callable) throw new Error(`ToolNotAllowed: "${name}" is not callable here`);
+          calls.push(name);
+          const args = argsJson ? JSON.parse(argsJson) : {};
+          const value = this.nativeRunner && this.nativeRunner.has(name) && !this.allowed.has(name)
+            ? await this.nativeRunner.run(name, args)
+            : await this.upstream.callTool(name, args);
+          return JSON.stringify({ ok: true, valueJson: JSON.stringify(value ?? null) });
+        } catch (e) {
+          return JSON.stringify({ ok: false, error: String(e?.message ?? e).slice(0, 500) });
+        }
       };
 
       const context = vm.createContext(Object.create(null), {

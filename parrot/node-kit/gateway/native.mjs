@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import { sha256 } from './audit.mjs';
+import { execEscape } from './exec-escape.mjs';
 
 export const NATIVE_TIMEOUT_MS = 100_000; // harness tool-call timeout is 120s
 const OUTPUT_CAP = 40_000; // Carlos's 10k-token slice rule (~4 chars/token)
@@ -369,6 +370,19 @@ class Semaphore {
 
 const nativeSlots = new Semaphore(MAX_CONCURRENT);
 
+// Audit P1 hardening: spawned binaries must not inherit gateway credentials.
+// Credential-shaped names are stripped; tools that need auth use their own
+// config files (e.g. gh's hosts.yml), not the gateway's environment.
+const SECRETISH_ENV = /KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|SESSION|AUTH|COOKIE/i;
+export function scrubToolEnv(env) {
+  const out = {};
+  for (const [k, v] of Object.entries(env)) {
+    if (SECRETISH_ENV.test(k)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 /**
  * Spawn one binary with argv (no shell). On timeout the whole process group is
  * killed, so tools that fork do not survive the call.
@@ -380,7 +394,7 @@ function runProcess(path, argv, timeoutMs) {
       child = spawn(path, argv, {
         detached: true, // own process group, so a timeout can kill grandchildren
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: process.env,
+        env: scrubToolEnv(process.env),
       });
     } catch (e) {
       return resolve({ stdout: '', stderr: '', exit_code: null, timed_out: false, spawn_error: e.code ?? String(e) });
@@ -449,6 +463,15 @@ export class NativeRunner {
       tier: tool.tier ?? safetyTier(tool),
       argv_sha256: sha256(JSON.stringify(argv)), argc: argv.length, targets: decisions,
     };
+
+    // Exec-escape gate (audit P1): refuse arguments that turn an allowed
+    // binary into arbitrary code execution, before any spawn. Local args
+    // carry no target, so the engagement gate below would wave them through.
+    const escape = execEscape(name, { args: argv });
+    if (escape) {
+      this.audit.append({ ...base, phase: 'deny', gate: 'deny', reason: 'exec-escape: ' + escape });
+      throw new Error(`ScopeGate: refused: ${escape}. Nothing was run.`);
+    }
 
     if ((tool.risk === 'destructive-hint' || GUI_TOOLS.has(name)) && !this.enableDestructive) {
       const kind = GUI_TOOLS.has(name) ? 'GUI-class' : 'destructive-class';
