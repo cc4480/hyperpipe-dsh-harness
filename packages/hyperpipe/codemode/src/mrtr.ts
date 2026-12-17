@@ -92,7 +92,10 @@ export class MrtrCoordinator {
     return state
   }
 
-  /** Pauses still waiting for a host decision, oldest first. */
+  /**
+   * Pauses still waiting for a host decision, oldest first.
+   * @returns open pauses in schedule order.
+   */
   pending(): readonly PausedState[] {
     return [...this.open.values()]
   }

@@ -96,6 +96,7 @@ import type { WorkflowRun, WorkflowStartRequest } from '@deepseek-ai/dsh-workflo
 import * as ToolRalph from '@deepseek-ai/dsh-tool-ralph'
 import * as ToolWorkflow from '@deepseek-ai/dsh-tool-workflow'
 import * as ToolWorkspaceDependencies from '@deepseek-ai/dsh-tool-workspace-dependencies'
+import * as ToolBinaries from '@deepseek-ai/dsh-tool-binaries'
 import { githubSlug } from './verify-md-links.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -791,6 +792,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
       // Schema harvest never prepares a payload; the directory need not exist.
       await ctx.plugin(ToolWorkspaceDependencies, { source: resolve(root, '.tmp/tool-catalog/primary-runtime') })
     },
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-binaries',
+    dir: 'tool-binaries',
+    source: 'packages/hyperpipe/tool-binaries/src/index.ts',
+    requires: ['ctx.tools', 'ctx.subprocess', 'ctx.workingDirectory'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Schema harvest never spawns a binary; one representative manifest entry
+      // shows the generated bin_<name> schema, and deployments choose their own.
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ToolBinaries, {
+        binaries: [{ name: 'node', path: process.execPath, description: 'Node.js runtime.' }],
+      })
+    },
+    note: 'The manifest is deployment configuration: this catalog boots one representative entry (`node` at the running Node executable) and shows its `bin_<name>` schema; every configured binary registers an equivalent tool whose description names that binary, and `network: true` binaries add the allowed-target warning.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-web',

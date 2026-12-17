@@ -12,8 +12,8 @@
   en: 70ec6ef376006a5b
   zh: 4f4ef715693414bf
 /deepseek-ai-dsh-web-search-brave/table-of-contents:
-  en: b563e4ec4727d0de
-  zh: 44ebe7ceeda3dff6
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
 /deepseek-ai-dsh-web-search-brave/use-this-package:
   en: 8edfc3b74c3b8bcf
   zh: 7a597d24e4a78d2d
@@ -75,5 +75,8 @@
   en: 1d836a33dfa97fcf
   zh: 2593ccf2a5716b02
 /deepseek-ai-dsh-web-search-brave/known-limitations-and-deferred-work:
-  en: 5b3068ecaab72a10
-  zh: c5add9a52f492e22
+  en: bfbcfd65f75f754b
+  zh: 1458fef5953ce9cf
+/deepseek-ai-dsh-web-search-brave/known-limitations-and-deferred-work/dev-note:
+  en: 6a36a9c4b667a057
+  zh: 45e08248351a19e4

@@ -92,7 +92,12 @@ export function maskPlaceholder(handle: string, epoch: number): string {
     + 'Re-run the tool if the content is still needed.'
 }
 
-/** Epoch index owning a one-based turn number. */
+/**
+ * Epoch index owning a one-based turn number.
+ * @param turn - one-based turn number.
+ * @param epochInterval - turns per epoch.
+ * @returns zero-based epoch index.
+ */
 export function epochForTurn(turn: number, epochInterval: number): number {
   return Math.floor((turn - 1) / epochInterval)
 }

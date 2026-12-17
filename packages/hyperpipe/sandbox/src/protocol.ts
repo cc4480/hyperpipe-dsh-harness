@@ -73,7 +73,11 @@ export class SandboxProtocolError extends Error {
 /** Marker the worker puts in `done.error` when it aborted on a pause reply. */
 export const PAUSED_MARKER = '"__paused__"'
 
-/** Encode one frame for the worker's `stdin`; always exactly one NDJSON line. */
+/**
+ * Encode one frame for the worker's `stdin`; always exactly one NDJSON line.
+ * @param frame - host reply or code-launch frame.
+ * @returns one JSON-encoded line ending with a newline.
+ */
 export function encodeFrame(frame: HostReply | { readonly code: string }): string {
   return JSON.stringify(frame) + '\n'
 }

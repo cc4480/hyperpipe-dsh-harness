@@ -228,12 +228,18 @@ export class WarmWorkerPool {
     return this.idle.length
   }
 
-  /** Idle workers as live transports, for supervision (drain, health probes). */
+  /**
+   * Idle workers as live transports, for supervision (drain, health probes).
+   * @returns idle workers in ready order.
+   */
   idleTransports(): readonly WorkerTransport[] {
     return [...this.idle]
   }
 
-  /** Snapshot of counters and latency evidence. */
+  /**
+   * Snapshot of counters and latency evidence.
+   * @returns a detached snapshot of pool counters.
+   */
   stats(): PoolStats {
     return {
       dispatches: this.dispatches,

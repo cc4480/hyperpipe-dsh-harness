@@ -1,0 +1,73 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/hyperpipe/codemode/README.md
+/:
+  en: d724e70ca9eee8ea
+  zh: 40d8cbaf956ffaad
+/deepseek-ai-dsh-hyperpipe-codemode:
+  en: f9d10b2e839a09b5
+  zh: 67626394a4a18f32
+/deepseek-ai-dsh-hyperpipe-codemode/summary:
+  en: b44b5433ed8e44df
+  zh: 63000540abc543b8
+/deepseek-ai-dsh-hyperpipe-codemode/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 405b30feaf48c087
+/deepseek-ai-dsh-hyperpipe-codemode/use-this-package:
+  en: 5bb13ac1d225ff35
+  zh: f72f30c2a9f0d682
+/deepseek-ai-dsh-hyperpipe-codemode/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-hyperpipe-codemode/understand-the-implementation/wire-contract:
+  en: 83c14921157264a8
+  zh: 7e8e3c2aeef1dfc4
+/deepseek-ai-dsh-hyperpipe-codemode/further-exploration:
+  en: bab9b6d1eb4c5ef3
+  zh: 038f59ff1113a225
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/mcp-catalog-search:
+  en: f48fdddec466fa85
+  zh: 4061ab4d82d128c4
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/mcp-catalog-search/what-the-model-sees:
+  en: 44edafe26061f621
+  zh: 0562cb08ac8d31bd
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/mcp-catalog-search/token-effect:
+  en: 33eb2feddcb0471e
+  zh: e96f599b8259e801
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/mcp-catalog-search/kv-cache-effect:
+  en: 13d997ec95889e6d
+  zh: cdf091fd1b2c7a70
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/mcp-tool-execution:
+  en: c579b6b6e0565d73
+  zh: 5859142041fb6b5b
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/mcp-tool-execution/what-the-model-sees:
+  en: 3c6793697a8b38a8
+  zh: e20d766c213f4f2a
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/mcp-tool-execution/token-effect:
+  en: 5abca1d914536899
+  zh: f1859e4c18e1fa29
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/mcp-tool-execution/kv-cache-effect:
+  en: 02284c286cc30aed
+  zh: 67a342546fe7f7db
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/paused-input-requests:
+  en: 17c5b78e9ef46a94
+  zh: 89aad818cfdb8ef7
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/paused-input-requests/what-the-model-sees:
+  en: 8ca47a5f85f015e4
+  zh: 803fa9a07f62dc8b
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/paused-input-requests/token-effect:
+  en: 6f2805e8753bd2fa
+  zh: 1c6cff53a480ee37
+/deepseek-ai-dsh-hyperpipe-codemode/model-experience/paused-input-requests/kv-cache-effect:
+  en: b3ef9b80d06203cd
+  zh: 9314d85c696caeb2
+/deepseek-ai-dsh-hyperpipe-codemode/known-limitations-and-deferred-work:
+  en: 84ea834dbcfd1d9e
+  zh: 73aa0451c8f82fd6
+/deepseek-ai-dsh-hyperpipe-codemode/known-limitations-and-deferred-work/dev-note:
+  en: 4a835983299c6940
+  zh: 8a7ce747ee6ec301

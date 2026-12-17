@@ -16,7 +16,7 @@ import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-tools'
 import type { PostToolDecision, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import type { Session } from '@deepseek-ai/dsh-session'
-import { Config, resolveConfig, type Config as HyperpipeContextOptions, type ResolvedConfig } from './config.ts'
+import { Config, resolveConfig, type ResolvedConfig } from './config.ts'
 import { applyEpochMask } from './mask.ts'
 import { PrefixGuard } from './prefix.ts'
 import { hyperpipeMaskProjection } from './projection.ts'
@@ -84,7 +84,7 @@ export class HyperpipeContext extends Service {
   /** The session store whose projections this plugin extends. */
   static inject = ['sessions']
 
-  /** Schemastery validation for {@link HyperpipeContextOptions}. */
+  /** Schemastery validation for {@link Config}. */
   static Config = Config
 
   /** Resolved immutable policy. */
@@ -93,7 +93,7 @@ export class HyperpipeContext extends Service {
   private readonly prefixGuard = new PrefixGuard()
   private readonly sessionStats = new WeakMap<Session, MutableSessionStats>()
 
-  constructor(ctx: Context, config: HyperpipeContextOptions = {}) {
+  constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'hyperpipeContext')
     this.config = resolveConfig(config)
     this.ctx.sessions.registerMessageProjection(hyperpipeMaskProjection)

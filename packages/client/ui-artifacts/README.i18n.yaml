@@ -10,10 +10,10 @@
   zh: 1040cc79989e7c14
 /deepseek-ai-dsh-client-ui-artifacts/summary:
   en: 069846c99a8ca24d
-  zh: 7216ccfc518cb29e
+  zh: cf736307b91078fc
 /deepseek-ai-dsh-client-ui-artifacts/table-of-contents:
-  en: dd8a688576a72d71
-  zh: 3be731dbfd1f7cbe
+  en: 0acac2a25e915e4e
+  zh: c5728ff8bd44cb92
 /deepseek-ai-dsh-client-ui-artifacts/use-this-package:
   en: fe59401b75af0857
   zh: 83ac33af382788ea
@@ -24,8 +24,23 @@
   en: 3931439fae229b1d
   zh: c4feae656efbbc8c
 /deepseek-ai-dsh-client-ui-artifacts/model-experience:
-  en: 6827cf702f34903f
-  zh: c266b7b7b4a2781c
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-client-ui-artifacts/model-experience/saved-artifact-copies:
+  en: a1a157b9590d1943
+  zh: c0e3409f8f8545f2
+/deepseek-ai-dsh-client-ui-artifacts/model-experience/saved-artifact-copies/what-the-model-sees:
+  en: dce5c5859d7d4f51
+  zh: 408848b8e21294f1
+/deepseek-ai-dsh-client-ui-artifacts/model-experience/saved-artifact-copies/token-effect:
+  en: 7cd1172ff625abe9
+  zh: 49ab181bb8bea91c
+/deepseek-ai-dsh-client-ui-artifacts/model-experience/saved-artifact-copies/kv-cache-effect:
+  en: d924a06aeac18dcf
+  zh: cc563c3b36ab95f1
 /deepseek-ai-dsh-client-ui-artifacts/known-limitations-and-deferred-work:
-  en: e985e2ae021a4e6c
-  zh: 522db4327122be82
+  en: c27ef5fcdf4e4d21
+  zh: 7feb486808539679
+/deepseek-ai-dsh-client-ui-artifacts/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

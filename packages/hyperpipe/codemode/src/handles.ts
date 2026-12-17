@@ -72,7 +72,10 @@ export class HandleStore {
     return this.entries.size
   }
 
-  /** Handles currently retained, oldest first. */
+  /**
+   * Handles currently retained, oldest first.
+   * @returns retained handles in insertion order.
+   */
   keys(): readonly string[] {
     return [...this.entries.keys()]
   }

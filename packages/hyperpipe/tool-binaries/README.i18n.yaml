@@ -1,0 +1,64 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/hyperpipe/tool-binaries/README.md
+/:
+  en: 4673a767e5ab0c12
+  zh: 4602e6b3685abf05
+/deepseek-ai-dsh-tool-binaries:
+  en: 6be3196e76191e87
+  zh: 59c5123f958334cc
+/deepseek-ai-dsh-tool-binaries/summary:
+  en: 86563b95e8e90275
+  zh: 3dd943ebd21b52f9
+/deepseek-ai-dsh-tool-binaries/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 405b30feaf48c087
+/deepseek-ai-dsh-tool-binaries/use-this-package:
+  en: 4284b43c70598caf
+  zh: 15662336f1401cd2
+/deepseek-ai-dsh-tool-binaries/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-tool-binaries/understand-the-implementation/scope-gate:
+  en: 9e3ff668d7ef5f52
+  zh: bdf939fcce562d28
+/deepseek-ai-dsh-tool-binaries/understand-the-implementation/result-rendering:
+  en: a5a57ddbaf945bfd
+  zh: de7a67b78792c05e
+/deepseek-ai-dsh-tool-binaries/further-exploration:
+  en: fb051485ee5d3c6d
+  zh: de4904d3eca4fde2
+/deepseek-ai-dsh-tool-binaries/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-tool-binaries/model-experience/binary-tool-definitions:
+  en: 981d10136d41836e
+  zh: 3352081778fda13a
+/deepseek-ai-dsh-tool-binaries/model-experience/binary-tool-definitions/what-the-model-sees:
+  en: 7f84205fe7efe469
+  zh: 3afc67f87f8baf75
+/deepseek-ai-dsh-tool-binaries/model-experience/binary-tool-definitions/token-effect:
+  en: 09ce5dd68308921b
+  zh: 7535feb1f59ab2a7
+/deepseek-ai-dsh-tool-binaries/model-experience/binary-tool-definitions/kv-cache-effect:
+  en: 5f1ee4bd58bf2851
+  zh: 59d401d992030894
+/deepseek-ai-dsh-tool-binaries/model-experience/binary-run-results:
+  en: b64863c27aea59a8
+  zh: 268562c86f48bbe3
+/deepseek-ai-dsh-tool-binaries/model-experience/binary-run-results/what-the-model-sees:
+  en: 82d5c6b78df2c23c
+  zh: d58ed085565430f9
+/deepseek-ai-dsh-tool-binaries/model-experience/binary-run-results/token-effect:
+  en: 76037f784ae33f1f
+  zh: 49fc0576ae9536ff
+/deepseek-ai-dsh-tool-binaries/model-experience/binary-run-results/kv-cache-effect:
+  en: e65bba81e3d33a0e
+  zh: ffb96c7173f13c2d
+/deepseek-ai-dsh-tool-binaries/known-limitations-and-deferred-work:
+  en: 133f4c23b4b2b90b
+  zh: f70d5fb5227c78b7
+/deepseek-ai-dsh-tool-binaries/known-limitations-and-deferred-work/dev-note:
+  en: 03f519a537f6fea1
+  zh: e3de8cb7bcce5c58

@@ -1,0 +1,82 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/context/hyperpipe-context/README.md
+/:
+  en: d32db3ca1eb3d32b
+  zh: fa26a66017e9f110
+/deepseek-ai-dsh-hyperpipe-context:
+  en: eb2dbef8a119c6ee
+  zh: b06d4a8edcb00ef0
+/deepseek-ai-dsh-hyperpipe-context/summary:
+  en: 9d86a740fa928fbb
+  zh: 89f49c111625f40f
+/deepseek-ai-dsh-hyperpipe-context/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 405b30feaf48c087
+/deepseek-ai-dsh-hyperpipe-context/use-this-package:
+  en: d6c588229766fc6b
+  zh: 901f2740ea4e9bab
+/deepseek-ai-dsh-hyperpipe-context/use-this-package/what-the-model-gets:
+  en: 295f996ddbdc1dd0
+  zh: e7b41648ead6f480
+/deepseek-ai-dsh-hyperpipe-context/use-this-package/counters-and-invariants:
+  en: a24f84a31a207f29
+  zh: afd586d099d0d7dc
+/deepseek-ai-dsh-hyperpipe-context/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-hyperpipe-context/understand-the-implementation/design-concept:
+  en: 798d74ffc3532243
+  zh: ba3d89c75a94a102
+/deepseek-ai-dsh-hyperpipe-context/understand-the-implementation/source-map:
+  en: 3124ee0b5f4f853b
+  zh: f59931532d8571ea
+/deepseek-ai-dsh-hyperpipe-context/understand-the-implementation/main-flow:
+  en: fec94a655dbbc1d0
+  zh: 22d3061a47b0302f
+/deepseek-ai-dsh-hyperpipe-context/understand-the-implementation/why-epoch-boundaries:
+  en: d2b3060f0f67270b
+  zh: 0000d0febab20f9e
+/deepseek-ai-dsh-hyperpipe-context/further-exploration:
+  en: 84887bdd3248e435
+  zh: 07faf02d5f568fbd
+/deepseek-ai-dsh-hyperpipe-context/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-hyperpipe-context/model-experience/masked-old-observations:
+  en: d3281f260ee0106e
+  zh: 9ebb33005219110b
+/deepseek-ai-dsh-hyperpipe-context/model-experience/masked-old-observations/what-the-model-sees:
+  en: a14b8be349efe642
+  zh: 68dab1680d4f67af
+/deepseek-ai-dsh-hyperpipe-context/model-experience/masked-old-observations/what-the-model-sees/placeholder-line:
+  en: a4b5e5149612cc9c
+  zh: 667f65addba6945f
+/deepseek-ai-dsh-hyperpipe-context/model-experience/masked-old-observations/token-effect:
+  en: a56c29e0a013931d
+  zh: d7830d0b8c1ed16e
+/deepseek-ai-dsh-hyperpipe-context/model-experience/masked-old-observations/kv-cache-effect:
+  en: bf5e80ecb2544e19
+  zh: db2b5a1c92e47a5f
+/deepseek-ai-dsh-hyperpipe-context/model-experience/untrusted-tool-output:
+  en: 926fe3ea9730f1da
+  zh: 4ab8ce0f51b89552
+/deepseek-ai-dsh-hyperpipe-context/model-experience/untrusted-tool-output/what-the-model-sees:
+  en: 61b7b4943cc6b45f
+  zh: 5892eceb6184a6f7
+/deepseek-ai-dsh-hyperpipe-context/model-experience/untrusted-tool-output/what-the-model-sees/envelope:
+  en: 08955569e5e52136
+  zh: 7a2148af212766f9
+/deepseek-ai-dsh-hyperpipe-context/model-experience/untrusted-tool-output/token-effect:
+  en: 0b497adc18530011
+  zh: b252c9bdbad54bf4
+/deepseek-ai-dsh-hyperpipe-context/model-experience/untrusted-tool-output/kv-cache-effect:
+  en: 5691020fa9ea9337
+  zh: 6049eedd2d761646
+/deepseek-ai-dsh-hyperpipe-context/known-limitations-and-deferred-work:
+  en: 4a1023bce519347d
+  zh: abdd3a9849b1d8ad
+/deepseek-ai-dsh-hyperpipe-context/known-limitations-and-deferred-work/dev-note:
+  en: a3587584cabf2b1a
+  zh: 4d16ba0fb13cda4e

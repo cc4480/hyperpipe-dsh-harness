@@ -44,6 +44,7 @@ The [format references](persistence-changes/historical-formats/README.md) cover 
 | `event:goal/change` | event | `763c8a20af487263a0080548274f7437ef4a86e0ba8769127d1ced10a72c664d` | [`{ type: "goal/change" }`](#persistence-type-sha256-763c8a20af487263a0080548274f7437ef4a86e0ba8769127d1ced10a72c664d) |
 | `event:hook/invoked` | event | `8a6e1ec9e8db346b0e02f027db73c07a94f067a26d40c1aef1abd09c47ce7ba0` | [`{ type: "hook/invoked" }`](#persistence-type-sha256-8a6e1ec9e8db346b0e02f027db73c07a94f067a26d40c1aef1abd09c47ce7ba0) |
 | `event:hook/result` | event | `e75916628f3f10c2d50658bd143052a46285fbf1a9a700ba54947614603d26b4` | [`{ type: "hook/result" }`](#persistence-type-sha256-e75916628f3f10c2d50658bd143052a46285fbf1a9a700ba54947614603d26b4) |
+| `event:hyperpipe/context-mask` | event | `eca938b2db1071def24e8938d8b71e0df3cde0104e7cec18fcf7eaf2a72e3486` | [`{ type: "hyperpipe/context-mask" }`](#persistence-type-sha256-eca938b2db1071def24e8938d8b71e0df3cde0104e7cec18fcf7eaf2a72e3486) |
 | `event:image/offload` | event | `b222069eea2d768065161c1147b1f2c78c1b54328c84b3586ae5c8f91b8ed35e` | [`{ type: "image/offload" }`](#persistence-type-sha256-b222069eea2d768065161c1147b1f2c78c1b54328c84b3586ae5c8f91b8ed35e) |
 | `event:job/registered` | event | `f5520c1d261ca86ea03735799c311a0a9ede8babb588cf0a65422576d2ee0ad1` | [`{ type: "job/registered" }`](#persistence-type-sha256-f5520c1d261ca86ea03735799c311a0a9ede8babb588cf0a65422576d2ee0ad1) |
 | `event:job/settled` | event | `edd37b1e4974af648633014435572089b1e8fb71910468a0767a7e28fdd22abf` | [`{ type: "job/settled" }`](#persistence-type-sha256-edd37b1e4974af648633014435572089b1e8fb71910468a0767a7e28fdd22abf) |
@@ -627,6 +628,24 @@ Source: [`packages/experimental/hook-protocol/src/types.ts:19`](../packages/expe
 ```
 
 Source: [`packages/experimental/hook-protocol/src/types.ts:31`](../packages/experimental/hook-protocol/src/types.ts)
+
+### `hyperpipe/*`
+
+<a id="hyperpipecontext-mask--log-only"></a>
+
+#### `hyperpipe/context-mask` — log-only
+
+```ts persistence-catalog
+/**
+ * Replace cited old tool-observation nodes with stable masked placeholders.
+ * Targets name unique current tool/result surface nodes in strictly increasing
+ * sequence order. The message nodes and call identities remain unchanged.
+ * @messageProjection
+ */
+'hyperpipe/context-mask': ContextMaskData
+```
+
+Source: [`packages/context/hyperpipe-context/src/mask.ts:47`](../packages/context/hyperpipe-context/src/mask.ts)
 
 ### `image/*`
 
@@ -2024,6 +2043,14 @@ SHA-256: `a9059a81430b320792bbb7c2ee1f8f6c77ff71e40ee44c18aec72e157c522694`
 SHA-256: `bb94f3217aa56c8876bbff0b8460d6a73cbead545659abb29e76cd0cf2cb92d6`
 
 `"hooks-codex"`
+
+<a id="persistence-type-sha256-40ad5a31af080f0ad49861f2ee5b9bc77ac419f33a078917bf56948f672f8d3e"></a>
+
+### `"hyperpipe/context-mask"`
+
+SHA-256: `40ad5a31af080f0ad49861f2ee5b9bc77ac419f33a078917bf56948f672f8d3e`
+
+`"hyperpipe/context-mask"`
 
 <a id="persistence-type-sha256-b8cce99008f6354056db88916f496253e5a85a151339eccba55a87fc07430fbe"></a>
 
@@ -3515,6 +3542,25 @@ SHA-256: `b52f215a6cd691058a3413c12f161fa3b563a2f4895adb3df6f744ec4b0a6ef1`
 
 Array of [`ContentBlock`](#persistence-type-sha256-8064c03c87c357fd1575cb9395ce86e6dcbe2d275bf7717864a02cddf01827d5).
 
+<a id="persistence-type-sha256-70e240697a79eae7a4fcc03e6454a9f553f4f0ee5f90542f2c517b5da24112af"></a>
+
+<a id="persistence-type-contextmaskdata"></a>
+
+<a id="persistence-type-packagescontexthyperpipe-contextsrcmasktscontextmaskdata"></a>
+
+### `ContextMaskData`
+
+SHA-256: `70e240697a79eae7a4fcc03e6454a9f553f4f0ee5f90542f2c517b5da24112af`
+
+Sources: [`packages/context/hyperpipe-context/src/mask.ts:28`](../packages/context/hyperpipe-context/src/mask.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `boundaryTurn` | required | `number` |
+| `epoch` | required | `number` |
+| `keepRecent` | required | `number` |
+| `targets` | required | [`MaskTarget[]`](#persistence-type-sha256-e8d7b48b63ade11c7fdcf6bfe05b8a2fe9ac4b2d57065ad20768bb9da6197e53) |
+
 <a id="persistence-type-sha256-86e1e384495ee09ac2d60c9db3610f1f1fddac2d248f6f1d6000e78054680219"></a>
 
 <a id="persistence-type-contextsnapshotsection"></a>
@@ -4297,6 +4343,31 @@ Sources: [`packages/llm/llm-retry/src/types.ts:43`](../packages/llm/llm-retry/sr
 | `retryId` | required | `string` |
 | `step` | required | `number` |
 | `turn` | required | `number` |
+
+<a id="persistence-type-sha256-e60d67c28ab2caa7c1d31e964efcf7900e667fc74c710d6a67adcd4ee8237496"></a>
+
+<a id="persistence-type-masktarget"></a>
+
+<a id="persistence-type-packagescontexthyperpipe-contextsrcmasktsmasktarget"></a>
+
+### `MaskTarget`
+
+SHA-256: `e60d67c28ab2caa7c1d31e964efcf7900e667fc74c710d6a67adcd4ee8237496`
+
+Sources: [`packages/context/hyperpipe-context/src/mask.ts:20`](../packages/context/hyperpipe-context/src/mask.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `handle` | required | `string` |
+| `seq` | required | `number` |
+
+<a id="persistence-type-sha256-e8d7b48b63ade11c7fdcf6bfe05b8a2fe9ac4b2d57065ad20768bb9da6197e53"></a>
+
+### `MaskTarget[]`
+
+SHA-256: `e8d7b48b63ade11c7fdcf6bfe05b8a2fe9ac4b2d57065ad20768bb9da6197e53`
+
+Array of [`MaskTarget`](#persistence-type-sha256-e60d67c28ab2caa7c1d31e964efcf7900e667fc74c710d6a67adcd4ee8237496).
 
 <a id="persistence-type-sha256-ca4e733d6234d53e4d63c368085daefab192f766dad35077fe37ce1ec52445e8"></a>
 
@@ -9123,6 +9194,22 @@ SHA-256: `e75916628f3f10c2d50658bd143052a46285fbf1a9a700ba54947614603d26b4`
 | `seq` | required | `number` |
 | `time` | required | `number` |
 | `type` | required | `"hook/result"` |
+
+<a id="persistence-type-sha256-eca938b2db1071def24e8938d8b71e0df3cde0104e7cec18fcf7eaf2a72e3486"></a>
+
+<a id="persistence-type-eventhyperpipecontext-mask"></a>
+
+### `{ type: "hyperpipe/context-mask" }`
+
+SHA-256: `eca938b2db1071def24e8938d8b71e0df3cde0104e7cec18fcf7eaf2a72e3486`
+
+| Property | Presence | Type |
+|---|---|---|
+| `data` | required | [`ContextMaskData`](#persistence-type-sha256-70e240697a79eae7a4fcc03e6454a9f553f4f0ee5f90542f2c517b5da24112af) |
+| `ignorable` | optional | `true` |
+| `seq` | required | `number` |
+| `time` | required | `number` |
+| `type` | required | `"hyperpipe/context-mask"` |
 
 <a id="persistence-type-sha256-b222069eea2d768065161c1147b1f2c78c1b54328c84b3586ae5c8f91b8ed35e"></a>
 

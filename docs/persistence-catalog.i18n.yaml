@@ -9,8 +9,8 @@
   en: 1387c4505dde2faf
   zh: 48570fa1c13d6910
 /session-persistence-event-catalog/persistence-type-fingerprints:
-  en: 77ada057353cc30e
-  zh: 4f6f75d7e8f14ab7
+  en: f23383ce5f1dec68
+  zh: d6fadfedf508d034
 /session-persistence-event-catalog/event-envelope:
   en: 7b7caed05ef68351
   zh: 07ea9ddacce164d1
@@ -119,6 +119,12 @@
 /session-persistence-event-catalog/events/hook/hook-result-log-only:
   en: b84c2cbfca534935
   zh: ee1d71fad6dfb896
+/session-persistence-event-catalog/events/hyperpipe:
+  en: 1081ae3f3c412786
+  zh: 1081ae3f3c412786
+/session-persistence-event-catalog/events/hyperpipe/hyperpipe-context-mask-log-only:
+  en: f2e67e1b3a04881a
+  zh: 27d89f25c662dcf4
 /session-persistence-event-catalog/events/image:
   en: 4378f94cd30a2ba8
   zh: 4378f94cd30a2ba8
@@ -561,8 +567,11 @@
   en: 074796bd0f1328cb
   zh: 074796bd0f1328cb
 /session-persistence-event-catalog/resolved-persistence-types/hooks-codex:
-  en: c6140867d78e34b5
-  zh: c6140867d78e34b5
+  en: d7b03f0c251e1385
+  zh: d7b03f0c251e1385
+/session-persistence-event-catalog/resolved-persistence-types/hyperpipe-context-mask:
+  en: d7179a883ade94f0
+  zh: d7179a883ade94f0
 /session-persistence-event-catalog/resolved-persistence-types/im:
   en: 857eba07960302bd
   zh: 857eba07960302bd
@@ -1065,8 +1074,11 @@
   en: d51d3737a6f1208f
   zh: 7109487fbfaee359
 /session-persistence-event-catalog/resolved-persistence-types/contentblock~2:
-  en: 9207aa0489ccf8db
-  zh: 850dd92da6769998
+  en: a8f8ddd8da2558fe
+  zh: 9cce82e1f7bb0c38
+/session-persistence-event-catalog/resolved-persistence-types/contextmaskdata:
+  en: eae327621b2373b0
+  zh: f0d99f793cc33bbb
 /session-persistence-event-catalog/resolved-persistence-types/contextsnapshotsection:
   en: 147c4af9218e2d58
   zh: 54b1c3d96c1aab3b
@@ -1191,8 +1203,14 @@
   en: 6dbe099c62f7c226
   zh: 6fd788f63c038c91
 /session-persistence-event-catalog/resolved-persistence-types/llmretrystartedeventdata:
-  en: 2c8909dbfcb92b07
-  zh: 9128d18eecc1577e
+  en: 9228d0618f66fa9f
+  zh: fc04036ceeba9bbe
+/session-persistence-event-catalog/resolved-persistence-types/masktarget:
+  en: 5889e7079cdfd6e9
+  zh: 5155c90cc0430759
+/session-persistence-event-catalog/resolved-persistence-types/masktarget~2:
+  en: aaadf48c80a4f5b4
+  zh: bf39e616836ddca7
 /session-persistence-event-catalog/resolved-persistence-types/message:
   en: aa03b2e571960939
   zh: e812927ce4fbefe5
@@ -2196,8 +2214,11 @@
   en: 842db5f476294b7c
   zh: d32a12954b73ef9a
 /session-persistence-event-catalog/resolved-persistence-types/type-hook-result:
-  en: 8b523e0be5327519
-  zh: 86ec891087b8bf24
+  en: 2ed40f93312a34ec
+  zh: 07685d8b885234fc
+/session-persistence-event-catalog/resolved-persistence-types/type-hyperpipe-context-mask:
+  en: 96eed71122b5bdc2
+  zh: 0b6829f8cb9a66fd
 /session-persistence-event-catalog/resolved-persistence-types/type-image-offload:
   en: bf512693267d4262
   zh: 805710898b4e913a

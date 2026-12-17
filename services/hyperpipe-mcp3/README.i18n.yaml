@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write services/hyperpipe-mcp3/README.md
+/hyperpipe-mcp3-sidecar-service:
+  en: 6c8850e32a4adc2a
+  zh: 17c3424375c73ffd
+/hyperpipe-mcp3-sidecar-service/layout:
+  en: 1ab8b509e0fe148b
+  zh: c5295d9510d025f5
+/hyperpipe-mcp3-sidecar-service/wire-contract-blueprint-3-1:
+  en: d225e5f452ac8448
+  zh: e497c5e5a9e77980
+/hyperpipe-mcp3-sidecar-service/confinement:
+  en: debeba6912cfd456
+  zh: dd997e4a87baabea
+/hyperpipe-mcp3-sidecar-service/install-and-run:
+  en: 1cca0ef40aec63e8
+  zh: 61b59da68eadabb7
+/hyperpipe-mcp3-sidecar-service/boundary-invariants:
+  en: fa6d1b60a780a4e3
+  zh: 555588801cfe1457
+/hyperpipe-mcp3-sidecar-service/re-vendoring:
+  en: 6bd596e43fd8d684
+  zh: 6a08816d808edf35

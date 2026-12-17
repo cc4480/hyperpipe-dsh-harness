@@ -111,6 +111,8 @@ export const SERVICE_PAGE: Record<string, string> = {
   fileReferences: 'session-reference.md',
   fs: 'filesystem.md',
   hashlineSnapshots: 'filesystem.md',
+  hyperpipeContext: 'hyperpipe.md',
+  hyperpipeSandbox: 'hyperpipe.md',
   goals: 'goal.md',
   schedule: 'schedule.md',
   im: 'im.md',
@@ -1360,6 +1362,13 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   AgentTerminalRequest: 'Agent terminal allocation fields are owned by packages/api/terminal-controller/README.md',
   TerminalScreenRequest: 'Browser terminal screen reads are owned by packages/api/terminal-controller/README.md',
   TerminalScreenPage: 'Browser terminal screen reads are owned by packages/api/terminal-controller/README.md',
+  SessionContextStats: 'context-usage counters are owned by packages/context/hyperpipe-context/README.md',
+  ExecutionRequest: 'confined worker dispatch input is owned by packages/hyperpipe/sandbox/README.md',
+  ExecutionResult: 'confined worker dispatch result is owned by packages/hyperpipe/sandbox/README.md',
+  ToolInvoker: 'host-side tool dispatcher callback is owned by packages/hyperpipe/sandbox/README.md',
+  SandboxStatus: 'confinement and pool counters are owned by packages/hyperpipe/sandbox/README.md',
+  RevertOutcome: 'snapshot revert outcome is owned by packages/fs/tool-fs-hashline/README.md',
+  RollbackResult: 'batched snapshot rollback outcome is owned by packages/fs/tool-fs-hashline/README.md',
 }
 
 /** Repository data policy consumed by the Cordis catalog projector. */

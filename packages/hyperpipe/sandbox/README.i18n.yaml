@@ -1,0 +1,85 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/hyperpipe/sandbox/README.md
+/:
+  en: ad275664f8c711bd
+  zh: 6232f455514e5dc8
+/deepseek-ai-dsh-hyperpipe-sandbox:
+  en: e96a71c0be2b1a87
+  zh: 60acbec92a72d0c5
+/deepseek-ai-dsh-hyperpipe-sandbox/summary:
+  en: b11bdf5507969688
+  zh: 6f82fc3ab4c3c55b
+/deepseek-ai-dsh-hyperpipe-sandbox/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 405b30feaf48c087
+/deepseek-ai-dsh-hyperpipe-sandbox/use-this-package:
+  en: 9c4acf5813942078
+  zh: f45d5068b9d767a3
+/deepseek-ai-dsh-hyperpipe-sandbox/use-this-package/usage:
+  en: 83ece7b15e2f08fe
+  zh: 26ddb9d810a6f6a1
+/deepseek-ai-dsh-hyperpipe-sandbox/use-this-package/configuration:
+  en: a31277981556acf9
+  zh: fe1b89ad182e0caa
+/deepseek-ai-dsh-hyperpipe-sandbox/use-this-package/wire-contract-blueprint-3-1:
+  en: d4e0a8ff014b38a3
+  zh: e2dfa32ab9e87258
+/deepseek-ai-dsh-hyperpipe-sandbox/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-hyperpipe-sandbox/understand-the-implementation/what-it-does:
+  en: 228d3ce9b2738a44
+  zh: 3daf69e0f837ee6f
+/deepseek-ai-dsh-hyperpipe-sandbox/understand-the-implementation/latency:
+  en: 3c1e3921b7df4b39
+  zh: d37a8ff994ee32be
+/deepseek-ai-dsh-hyperpipe-sandbox/understand-the-implementation/failure-semantics:
+  en: c6d29e8012ad4942
+  zh: 51a45dab093d6a12
+/deepseek-ai-dsh-hyperpipe-sandbox/understand-the-implementation/confinement:
+  en: 682b6dff55a9a972
+  zh: c227fd47bd47a35e
+/deepseek-ai-dsh-hyperpipe-sandbox/understand-the-implementation/tests:
+  en: 7af599ab5f3ea41e
+  zh: 1652b8a351fcdb67
+/deepseek-ai-dsh-hyperpipe-sandbox/understand-the-implementation/boundary:
+  en: 574ede2e4b37bbef
+  zh: c04628682bcec94b
+/deepseek-ai-dsh-hyperpipe-sandbox/further-exploration:
+  en: 4947c250573fab47
+  zh: fdfd234cdafce67b
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience/code-mode-execution-results:
+  en: ad1d8b36096abbf2
+  zh: 5790f1cfc805a607
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience/code-mode-execution-results/what-the-model-sees:
+  en: 4fc7d8728f0890c4
+  zh: 6c686238dc003474
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience/code-mode-execution-results/token-effect:
+  en: 60a1e64ba96e91d1
+  zh: 05c849e308a3ac2b
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience/code-mode-execution-results/kv-cache-effect:
+  en: e5ca03cb622121f8
+  zh: 3f234207d14fee63
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience/paused-approval-point:
+  en: 3089a2f0ad20c5a3
+  zh: 8884bc3682ab1266
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience/paused-approval-point/what-the-model-sees:
+  en: 4dccc9208c0d930f
+  zh: 92ffd4e6807fb284
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience/paused-approval-point/token-effect:
+  en: 7520a7f1bf89b82d
+  zh: a58f1f65c607d297
+/deepseek-ai-dsh-hyperpipe-sandbox/model-experience/paused-approval-point/kv-cache-effect:
+  en: a746a06fbe798795
+  zh: cbfa20f902e463bc
+/deepseek-ai-dsh-hyperpipe-sandbox/known-limitations-and-deferred-work:
+  en: d5fe44fa9e2307ef
+  zh: fa6af320cfe0c29f
+/deepseek-ai-dsh-hyperpipe-sandbox/known-limitations-and-deferred-work/dev-note:
+  en: 4d29def3a5f6695d
+  zh: b7b3ba0e77b8fbca

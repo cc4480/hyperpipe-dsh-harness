@@ -9,8 +9,8 @@
   en: 066f9812e4654a0e
   zh: 856d14e1884d4efe
 /tool-schema-catalog/tool-package-map:
-  en: 01e6fca1cbef8b18
-  zh: ce8655906427cf9c
+  en: d8875e6689264f59
+  zh: 9784d43a77d00409
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -188,6 +188,9 @@
 /tool-schema-catalog/deepseek-ai-dsh-tool-fs-hashline/pc-read-file:
   en: a61cf68f6d2b4c93
   zh: f780e93e85443a51
+/tool-schema-catalog/deepseek-ai-dsh-tool-fs-hashline/pc-revert-hashline:
+  en: 90ce2d793d1adf0c
+  zh: f81feea005e8c4cd
 /tool-schema-catalog/deepseek-ai-dsh-tool-fs-hashline/pc-search-files:
   en: 2107fd0772a955a2
   zh: 9feb317a18deb754
@@ -384,8 +387,14 @@
   en: 96bffc40b80df4b8
   zh: 96bffc40b80df4b8
 /tool-schema-catalog/deepseek-ai-dsh-tool-workspace-dependencies/load-workspace-dependencies:
-  en: 77b88764ff3464e9
-  zh: a9ca7eeb15ada747
+  en: 85d21d65524feceb
+  zh: baa88c25ffc66427
+/tool-schema-catalog/deepseek-ai-dsh-tool-binaries:
+  en: 4c801d2df0aeea65
+  zh: 4c801d2df0aeea65
+/tool-schema-catalog/deepseek-ai-dsh-tool-binaries/bin-node:
+  en: f2c3ed5d43616b32
+  zh: b9027c2c9979d986
 /tool-schema-catalog/deepseek-ai-dsh-tool-web:
   en: 4b9918342d3aa931
   zh: 4b9918342d3aa931

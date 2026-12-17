@@ -689,6 +689,28 @@ export interface AccountNotificationsConfig {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-account-notifications -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-client-ui-artifacts -->
+<a id="deepseek-aidsh-client-ui-artifacts"></a>
+
+## `@deepseek-ai/dsh-client-ui-artifacts`
+
+- `inject`: `connection` · `workspaceChanges`
+- `source`: [`packages/client/ui-artifacts/src/index.ts:25`](../packages/client/ui-artifacts/src/index.ts)
+
+```ts config-catalog
+/** Store placement and capture bounds. Invalid values fail plugin load. */
+export interface Config {
+  /**
+   * Directory holding the saved copies and the index file. An empty value
+   * resolves to an `artifacts` directory under the Host working directory.
+   */
+  root: string
+  /** Bytes a file may hold to be saved; a larger file is skipped. */
+  maxFileBytes: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-artifacts -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-client-ui-context-menu -->
 <a id="deepseek-aidsh-client-ui-context-menu"></a>
 
@@ -2315,7 +2337,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-host-frontend-static`
 
 - `inject`: `webServer` · `connection`
-- `source`: [`packages/host/frontend-static/src/index.ts:34`](../packages/host/frontend-static/src/index.ts)
+- `source`: [`packages/host/frontend-static/src/index.ts:35`](../packages/host/frontend-static/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: the dist anchor. */
@@ -2447,6 +2469,94 @@ export interface TlsConfig {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-webserver -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-hyperpipe-codemode -->
+<a id="deepseek-aidsh-hyperpipe-codemode"></a>
+
+## `@deepseek-ai/dsh-hyperpipe-codemode`
+
+- `inject`: `tools`
+- `source`: [`packages/hyperpipe/codemode/src/index.ts:54`](../packages/hyperpipe/codemode/src/index.ts)
+
+```ts config-catalog
+/** Plugin configuration. */
+export interface Config {
+  /** MCP Streamable HTTP endpoint, e.g. `http://127.0.0.1:8790/mcp`. */
+  endpoint: string
+  /** Scope key for private catalogs, e.g. the session id. */
+  scope?: string
+  /** Trust lifetime granted when the server omits `ttlMs`. */
+  ttlMs?: number
+  /** Emitted-character budget; never above {@link RETURN_CAP}. */
+  returnCap?: number
+  /** Extra headers merged into every request. */
+  headers?: Record<string, string>
+  /** Per-request timeout in ms. */
+  requestTimeoutMs?: number
+  /** Bound on `tools/list` pages per catalog. */
+  maxPages?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-hyperpipe-codemode -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-hyperpipe-context -->
+<a id="deepseek-aidsh-hyperpipe-context"></a>
+
+## `@deepseek-ai/dsh-hyperpipe-context`
+
+- `inject`: `sessions`
+- `source`: [`packages/context/hyperpipe-context/src/config.ts:12`](../packages/context/hyperpipe-context/src/config.ts)
+
+```ts config-catalog
+/**
+ * Raw plugin configuration accepted from cordis.yml.
+ *
+ * Every field is optional so a profile can mount the plugin with the
+ * HyperPipe defaults.
+ */
+export interface Config {
+  /** Completed turns always kept verbatim behind the masking horizon. Defaults to `4`. */
+  keepRecent?: number
+  /** Turns per epoch; observation masking lands only on the first turn of each epoch. Defaults to `7`. */
+  epochInterval?: number
+  /** Whether old tool observations are masked at all. Defaults to `true`. */
+  maskObservations?: boolean
+  /** Whether tool results are wrapped in `<untrusted_tool_output>` delimiters. Defaults to `true`. */
+  wrapUntrustedOutput?: boolean
+  /** Whether prefix drift and dynamic system markers throw instead of only being counted. Defaults to `false`. */
+  strictFrozenPrefix?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-hyperpipe-context -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-hyperpipe-sandbox -->
+<a id="deepseek-aidsh-hyperpipe-sandbox"></a>
+
+## `@deepseek-ai/dsh-hyperpipe-sandbox`
+
+- `inject`: `subprocess`
+- `source`: [`packages/hyperpipe/sandbox/src/index.ts:79`](../packages/hyperpipe/sandbox/src/index.ts)
+
+```ts config-catalog
+/** Plugin configuration. */
+export interface Config {
+  /** Interpreter for workers (default `python3` on `PATH`). */
+  pythonPath?: string
+  /** Worker program (default: the vendored `services/hyperpipe-mcp3/hyperpipe_worker.py`). */
+  workerPath?: string
+  /** Idle workers kept warm, 2–4 (default 2). */
+  poolSize?: number
+  /** Default per-execution budget in milliseconds (default 60000). */
+  timeoutMs?: number
+  /** Worker cwd (default: the sidecar service directory). */
+  cwd?: string
+  /** Layer-2 rung: detect automatically, or force bwrap / plain subprocess. */
+  confinement?: 'auto' | 'bwrap' | 'subprocess'
+  /** Deadline for one `{"ready": true}` handshake (default 15000). */
+  readyTimeoutMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-hyperpipe-sandbox -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-im -->
 <a id="deepseek-aidsh-im"></a>
@@ -5269,6 +5379,43 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-bash-persistent -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-binaries -->
+<a id="deepseek-aidsh-tool-binaries"></a>
+
+## `@deepseek-ai/dsh-tool-binaries`
+
+- `inject`: `tools` · `subprocess` · `workingDirectory`
+- `source`: [`packages/hyperpipe/tool-binaries/src/index.ts:40`](../packages/hyperpipe/tool-binaries/src/index.ts)
+
+```ts config-catalog
+/** Plugin configuration. */
+export interface Config {
+  /** The binaries to expose, one tool each. */
+  binaries: BinaryEntry[]
+  /** Hosts besides this machine that network binaries may target; `.example.com` covers subdomains. */
+  allowedTargets?: string[]
+  /** Default run budget in ms (default 120000). */
+  defaultTimeoutMs?: number
+  /** Upper bound a call may request in ms (default 600000). */
+  maxTimeoutMs?: number
+  /** Bytes of stdout kept per run (default 65536); stderr keeps a quarter of this. */
+  maxOutputBytes?: number
+}
+
+/** One curated binary. */
+export interface BinaryEntry {
+  /** Tool suffix and display name, e.g. `jq` → `bin_jq`. */
+  name: string
+  /** Absolute path of the executable. */
+  path: string
+  /** One line telling the model what the binary does. */
+  description: string
+  /** When true, every host the argv names must pass the target scope gate. */
+  network?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-binaries -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-document -->
 <a id="deepseek-aidsh-tool-document"></a>
 
@@ -5333,7 +5480,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-tool-fs-hashline`
 
 - `inject`: `tools` · `fs` · `subprocess` · `workingDirectory`
-- `source`: [`packages/fs/tool-fs-hashline/src/index.ts:30`](../packages/fs/tool-fs-hashline/src/index.ts)
+- `source`: [`packages/fs/tool-fs-hashline/src/index.ts:32`](../packages/fs/tool-fs-hashline/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for the hashline tools. */
@@ -5348,6 +5495,10 @@ export interface Config {
   maxNoopEdits?: number
   /** Characters of the anchored preview returned after an edit (default 1500). */
   previewChars?: number
+  /** Pre-edit bytes retained for revert in all; the oldest snapshots are evicted past it (default 16777216, about 16 MiB). */
+  snapshotBudgetBytes?: number
+  /** Retained edit snapshots; the oldest are evicted past it (default 128). */
+  maxSnapshots?: number
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-fs-hashline -->
@@ -5954,7 +6105,7 @@ export interface WebRuntimeConfig {
 ## `@deepseek-ai/dsh-web-app`
 
 - `inject`: `webServer`
-- `source`: [`packages/bundle/web-app/src/index.ts:55`](../packages/bundle/web-app/src/index.ts)
+- `source`: [`packages/bundle/web-app/src/index.ts:67`](../packages/bundle/web-app/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: composed deployment settings plus per-invocation command-line values. */
@@ -6057,6 +6208,28 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-fetch-http -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-brave -->
+<a id="deepseek-aidsh-web-search-brave"></a>
+
+## `@deepseek-ai/dsh-web-search-brave`
+
+- `inject`: `web`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/web/web-search-brave/src/index.ts:35`](../packages/web/web-search-brave/src/index.ts)
+
+```ts config-catalog
+/** Plugin config (all optional — the schema carries the endpoint and key-reference defaults). */
+export interface Config {
+  /** Literal Brave API key; prefer {@link apiKeyEnv} so no secret enters configuration files. */
+  apiKey: Volatile<string | undefined>
+  /** Credential reference resolved for each search; defaults to `BRAVE_API_KEY`. */
+  apiKeyEnv: Volatile<string>
+  /** Brave Search API endpoint base; `/web/search` is appended. */
+  baseURL: Volatile<string>
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-search-brave -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-deepseek -->
 <a id="deepseek-aidsh-web-search-deepseek"></a>
@@ -6263,6 +6436,7 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-session-status` | `remoteAccess` · `sessions` · `sessionPersistence` · `typert` | [`packages/client/ui-session-status/src/index.ts`](../packages/client/ui-session-status/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings` | — | [`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-agent-loop` | — | [`packages/client/ui-settings-agent-loop/src/index.ts`](../packages/client/ui-settings-agent-loop/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-settings-brave-search` | — | [`packages/client/ui-settings-brave-search/src/index.ts`](../packages/client/ui-settings-brave-search/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-session-log` | — | [`packages/client/ui-settings-session-log/src/index.ts`](../packages/client/ui-settings-session-log/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-shell` | — | [`packages/client/ui-settings-shell/src/index.ts`](../packages/client/ui-settings-shell/src/index.ts) |

@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## 摘要
+## 概述
 
 本包负责保存工件：当一轮结束且 Host 宣布其更改的文件时，节点半部会将每个列出的文件复制到带有 JSONL 索引的持久存储目录中，其生命周期超过 Session 和 Host 进程。浏览器半部在右侧边栏添加一个工件页面，按从新到旧的顺序列出保存的副本并打开每个副本。更改文件卡片和审查仍归 [ui-deliverables](../ui-deliverables/README.zh.md) 所有；本包仅拥有持久副本及其页面。
 
@@ -18,6 +18,7 @@ kind: "package-reference"
 - [进一步探索](#further-exploration)
 - [模型体验](#model-experience)
 - [已知限制与后续工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 ---
 
@@ -40,9 +41,35 @@ kind: "package-reference"
 <a id="model-experience"></a>
 ## 模型体验
 
-模型无需做任何新事情：它通过常规工具创建或更改的文件由 Host 在回合结束时保存。本包不添加任何工具、提示文本或 Session 事件，因此本包的任何内容都不会进入模型请求。
+### 保存的工件副本
 
-<a id="known-limitations-and-deferred-work"></a>
+#### 模型看到什么
+
+模型看不到任何新东西。本包不注册任何工具、提示词段或 Session 事件；模型通过普通工具创建或更改的文件由 Host 在回合结束后复制，触发条件是 `workspace-changes` 已经记录的 `workspace/changes` 事件，模型不会收到任何工件句柄、列表或确认。
+
+#### Token 影响
+
+无 token 成本：不向任何请求添加工具定义、提示词文本或结果文本。
+
+#### KV Cache 影响
+
+无影响：本包不追加任何提示词文本、工具定义或 Session 消息，因此请求前缀不变。
+
 ## 已知限制与后续工作
 
-一轮中删除的文件不会被保存（回合摘要到达时它们已不存在），超过 `maxFileBytes` 的文件会被跳过并在 Host 日志中留下警告。页面不提供删除或重命名；存储目录在磁盘上管理。副本保留文件的基名，因此同一 Session 同一天的两个同名文件共享一个目录，后一个带有哈希后缀。
+<a id="known-limitations-and-deferred-work"></a>
+
+- **删除的文件不会保存**——一轮中删除的文件在回合摘要到达时已不存在，因此不会复制。
+- **超限文件会被跳过**——超过 `maxFileBytes`（默认 25 MB）的文件不会被复制，并在 Host 日志中留下警告。
+- **页面不提供删除或重命名**——存储目录在磁盘上管理，而不是通过工件页面操作。
+- **同名文件共享目录**——副本保留文件的基名，因此同一 Session 同一天的两个同名文件落在同一目录，后一个带有哈希后缀。
+
+<a id="dev-note"></a>
+### 开发备注
+
+<details>
+<summary>维护者的工作上下文——点击展开</summary>
+
+无。
+
+</details>

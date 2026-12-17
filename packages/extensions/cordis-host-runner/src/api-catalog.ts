@@ -2362,20 +2362,50 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   },
   {
     key: 'hashlineSnapshots',
-    summary: 'Records the text a `pc_edit_hashline` call replaced and restores it on request.',
-    description: 'Records the text a `pc_edit_hashline` call replaced and restores it on request.',
+    summary: 'Records the bytes a `pc_edit_hashline` call replaced and restores them on request.',
+    description: 'Records the bytes a `pc_edit_hashline` call replaced and restores them on request. Ids are the edit result\'s `revertId`; a second revert of the same id is a no-op, and rollbackMany undoes a sequence newest-first.',
     methods: [
       {
+        signature: 'has(id: SnapshotId): boolean',
+        description: 'Whether one snapshot id is still retained.',
+        parameters: [{ name: 'id', description: 'the snapshot id to look up.' }],
+        returns: 'true when the snapshot id remains in the retained set.',
+      },
+      {
+        signature: 'capture(target: FsTarget, before: string, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId | null',
+        description: 'Capture the bytes an edit is about to replace, BEFORE the write. Seal the returned id with the write outcome (seal); discard it when the write fails (discard).',
+        parameters: [{ name: 'target', description: 'the edited file.' }, { name: 'before', description: 'the file text before the edit.' }, { name: 'sandboxPolicy', description: 'the policy the edit runs under, reused for the revert.' }],
+        returns: 'the snapshot id, or `null` when the bytes alone exceed the budget and are not kept.',
+      },
+      {
         signature: 'record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId | null',
-        description: 'Record the text an edit replaced.',
-        parameters: [{ name: 'target', description: 'the edited file.' }, { name: 'before', description: 'the file text before the edit.' }, { name: 'afterVersion', description: 'the version the edit produced; revert succeeds only while the file is still at it.' }, { name: 'sandboxPolicy', description: 'the policy the edit ran under, reused for the revert.' }],
+        description: 'Record the text an edit replaced in one shot (the compatibility form of capture + seal).',
+        parameters: [{ name: 'target', description: 'the edited file.' }, { name: 'before', description: 'the file text before the edit.' }, { name: 'afterVersion', description: 'the version the edit produced; revert succeeds while the file is still at it.' }, { name: 'sandboxPolicy', description: 'the policy the edit ran under, reused for the revert.' }],
         returns: 'the snapshot id, or `null` when the text alone exceeds the budget and is not kept.',
       },
       {
-        signature: 'async revert(id: SnapshotId, signal: AbortSignal): Promise<void>',
-        description: 'Restore the exact pre-edit text.',
-        parameters: [{ name: 'id', description: 'a snapshot id from {@link record}.' }, { name: 'signal', description: 'aborts before the write publishes.' }],
-        throws: ['HashlineError `HASHLINE_INVALID_PATCH` for an unknown id, `HASHLINE_FILE_CHANGED` when the file changed after the edit.'],
+        signature: 'seal(id: SnapshotId | null, afterVersion: FsVersion): void',
+        description: 'Attach the version a guarded write produced to a captured snapshot.',
+        parameters: [{ name: 'id', description: 'the id {@link capture} returned, or `null` when nothing was captured.' }, { name: 'afterVersion', description: 'the version the edit produced.' }],
+      },
+      {
+        signature: 'discard(id: SnapshotId | null): void',
+        description: 'Forget a captured snapshot whose write failed.',
+        parameters: [{ name: 'id', description: 'the id {@link capture} returned, or `null` when nothing was captured.' }],
+      },
+      {
+        signature: 'async revert(id: SnapshotId, signal: AbortSignal, expectedVersion?: FsVersion): Promise<RevertOutcome>',
+        description: 'Restore the exact pre-edit bytes atomically. Reverting an id whose bytes are already in place is a no-op, so the same revert may be retried.',
+        parameters: [{ name: 'id', description: 'a snapshot id from {@link capture} or {@link record}.' }, { name: 'signal', description: 'aborts before the write publishes.' }, { name: 'expectedVersion', description: 'the version a chained {@link rollbackMany} expects, overriding the snapshot\'s own.' }],
+        returns: 'whether this call restored the bytes, the file and its version.',
+        throws: ['HashlineError `HASHLINE_INVALID_PATCH` for an unknown id, `HASHLINE_FILE_CHANGED` when the file changed since the edit.'],
+      },
+      {
+        signature: 'async rollbackMany(ids: readonly SnapshotId[], signal: AbortSignal): Promise<RollbackResult>',
+        description: 'Undo a sequence of edits to its original state by reverting newest-first. Every id is checked before anything is written, so a typo cannot leave a half-applied rollback. Ids must be in the order the edits were applied.',
+        parameters: [{ name: 'ids', description: 'the edits\' revert ids, in edit order.' }, { name: 'signal', description: 'aborts before the next write publishes.' }],
+        returns: 'one entry per id, in the order the restores were applied.',
+        throws: ['HashlineError `HASHLINE_INVALID_PATCH` for an unknown id, `HASHLINE_FILE_CHANGED` when a file is no longer at the expected version.'],
       },
     ],
   },
@@ -2456,6 +2486,65 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'requiredIds', description: 'Entry ids whose inactive state is reported as a failure even when it predates this call.' }],
         returns: 'Inactive-entry diagnostics, the changed modules that load after a restart, and a profile-wide restart reason.',
         throws: ['The patch read, publication, preparation, apply, or activation failure of the recomposition, including a replacement plugin that fails to load or start, whose previous code no longer runs.'],
+      },
+    ],
+  },
+  {
+    key: 'hyperpipeContext',
+    summary: 'HyperPipe epoch context service.',
+    description: 'HyperPipe epoch context service.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedConfig',
+        description: 'Resolved immutable policy.',
+        parameters: [],
+      },
+      {
+        signature: 'stats(session: Session): SessionContextStats',
+        description: 'Read the current immutable counters for one session.',
+        parameters: [{ name: 'session', description: 'session to inspect.' }],
+        returns: 'a detached snapshot of the session\'s policy counters.',
+      },
+    ],
+  },
+  {
+    key: 'hyperpipeSandbox',
+    summary: 'Pre-warmed, OS-confined Code Mode execution for HyperPipe-MCP3.',
+    description: 'Pre-warmed, OS-confined Code Mode execution for HyperPipe-MCP3.\n\nPrewarm once (`await ctx.hyperpipeSandbox.prewarm()`), then dispatch with HyperPipeSandbox.execute. A dispatch to a warm worker costs a queue pop; a cold one pays a confined fork, which the pool hides after startup.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedConfig',
+        description: 'Resolved launch configuration.',
+        parameters: [],
+      },
+      {
+        signature: 'async prewarm(): Promise<number>',
+        description: 'Fill the idle set. Optional: the first dispatch fills it on demand.',
+        parameters: [],
+        returns: 'how many workers are idle afterwards.',
+      },
+      {
+        signature: 'async execute(request: ExecutionRequest): Promise<ExecutionResult>',
+        description: 'Execute one async Python body.',
+        parameters: [{ name: 'request', description: 'code, tool dispatcher, deadline and execution id.' }],
+        returns: 'the classified execution result.',
+      },
+      {
+        signature: 'async run(code: string, invoke: ToolInvoker, options: { timeoutMs?: number; executionId?: string } = {}): Promise<ExecutionResult>',
+        description: 'Convenience dispatch that services tool calls from one callback.',
+        parameters: [{ name: 'code', description: 'async Python body.' }, { name: 'invoke', description: 'tool dispatcher.' }, { name: 'options', description: 'optional deadline and execution id.' }],
+        returns: 'the classified execution result.',
+      },
+      {
+        signature: 'status(): SandboxStatus',
+        description: 'Confinement facts plus pool counters and dispatch latencies.',
+        parameters: [],
+        returns: 'the current sandbox status and pool statistics.',
+      },
+      {
+        signature: 'async shutdown(): Promise<void>',
+        description: 'Terminate every idle worker and wait for in-flight spawns.',
+        parameters: [],
       },
     ],
   },
@@ -7592,6 +7681,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ConfinedSandboxMode = Exclude<SandboxMode, \'danger-full-access\'>;',
   },
   {
+    name: 'ConfinementMode',
+    declaration: 'export type ConfinementMode = \'os_bwrap_unshare_net\' | \'subprocess_isolated\';',
+  },
+  {
     name: 'ConnectionAuthentication',
     declaration: 'export class ConnectionAuthentication extends Service {\n    constructor(ctx: Context);\n    register(provider: AuthenticationProvider): () => Promise<void>;\n    authenticate(request: ConnectionTrustRequest): PeerAdmission;\n}',
   },
@@ -8214,6 +8307,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EveryScheduleRecord',
     declaration: 'export interface EveryScheduleRecord {\n    readonly id: ScheduleId;\n    readonly kind: \'every\';\n    readonly title: string;\n    readonly prompt: string;\n    readonly everySeconds: number;\n    readonly scheduledAt: string;\n}',
+  },
+  {
+    name: 'ExecutionRequest',
+    declaration: 'export interface ExecutionRequest {\n    readonly code: string;\n    readonly invoke: ToolInvoker;\n    readonly timeoutMs?: number;\n    readonly executionId?: string;\n}',
+  },
+  {
+    name: 'ExecutionResult',
+    declaration: 'export interface ExecutionResult {\n    readonly executionId: string;\n    readonly status: ExecutionStatus;\n    readonly result?: unknown;\n    readonly error?: string;\n    readonly pausedAt?: PausedCall;\n    readonly toolCalls: number;\n    readonly dispatchMs: number;\n    readonly durationMs: number;\n    readonly wasWarm: boolean;\n}',
+  },
+  {
+    name: 'ExecutionStatus',
+    declaration: 'export type ExecutionStatus = \'completed\' | \'paused\' | \'timeout\' | \'failed\';',
   },
   {
     name: 'FeedbackCategory',
@@ -9924,6 +10029,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface PatchHunk {\n    lineNumber: number;\n    context?: string;\n    oldLines: string[];\n    newLines: string[];\n    isEndOfFile: boolean;\n}',
   },
   {
+    name: 'PausedCall',
+    declaration: 'export interface PausedCall {\n    readonly seq: number;\n    readonly tool: string;\n    readonly arguments: Record<string, unknown>;\n}',
+  },
+  {
     name: 'PeerAdmission',
     declaration: 'export type PeerAdmission = {\n    readonly peer: PeerScope;\n} | {\n    readonly rejection: 401 | 403 | 503;\n};',
   },
@@ -10106,6 +10215,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PluginVersionList',
     declaration: 'export type PluginVersionList = {\n    readonly status: \'listed\';\n    readonly installed: string;\n    readonly registry: Registry;\n    readonly attempts: readonly RegistryAttempt[];\n    readonly versions: readonly PluginVersion[];\n    readonly omitted: number;\n} | {\n    readonly status: \'refused\';\n    readonly problem: \'not-updatable\' | \'not-found\' | \'network\' | \'unknown\';\n    readonly reason: string;\n    readonly attempts: readonly RegistryAttempt[];\n};',
+  },
+  {
+    name: 'PoolStats',
+    declaration: 'export interface PoolStats {\n    readonly dispatches: number;\n    readonly warmDispatches: number;\n    readonly coldDispatches: number;\n    readonly lastDispatchMs: number;\n    readonly maxWarmDispatchMs: number;\n    readonly dispatchSamplesMs: readonly number[];\n    readonly timeouts: number;\n    readonly restarts: number;\n    readonly idle: number;\n    readonly warm: number;\n}',
   },
   {
     name: 'PostToolDecision',
@@ -10584,12 +10697,24 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type RetryPolicyConfig = NormalRetryPolicyConfig | AlwaysRetryPolicyConfig;',
   },
   {
+    name: 'RevertOutcome',
+    declaration: 'export interface RevertOutcome {\n    restored: boolean;\n    target: FsTarget;\n    version: FsVersion;\n}',
+  },
+  {
     name: 'ReviewDecision',
     declaration: 'export type ReviewDecision = \'approved\' | \'changes-requested\' | \'review-required\' | \'none\';',
   },
   {
     name: 'ReviewVerdict',
     declaration: 'export type ReviewVerdict = \'approved\' | \'changes-requested\' | \'commented\' | \'dismissed\';',
+  },
+  {
+    name: 'RollbackEntry',
+    declaration: 'export interface RollbackEntry extends RevertOutcome {\n    id: SnapshotId;\n}',
+  },
+  {
+    name: 'RollbackResult',
+    declaration: 'export interface RollbackResult {\n    entries: RollbackEntry[];\n}',
   },
   {
     name: 'RpcId',
@@ -10626,6 +10751,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SandboxPolicyRequest',
     declaration: 'export interface SandboxPolicyRequest {\n    session?: Session;\n    mode?: SandboxMode;\n}',
+  },
+  {
+    name: 'SandboxStatus',
+    declaration: 'export interface SandboxStatus {\n    mode: ConfinementMode;\n    bwrapPath: string | undefined;\n    pythonPath: string;\n    workerPath: string;\n    poolSize: number;\n    stats: PoolStats;\n}',
   },
   {
     name: 'SaveFileAttachment',
@@ -10874,6 +11003,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionChangeRequestsListener',
     declaration: 'export type SessionChangeRequestsListener = (changeRequests: readonly SessionChangeRequest[]) => void;',
+  },
+  {
+    name: 'SessionContextStats',
+    declaration: 'export interface SessionContextStats {\n    readonly systemPrefixSha: string | undefined;\n    readonly systemPrefixVariants: number;\n    readonly systemPrefixVerifications: number;\n    readonly systemPrefixResets: number;\n    readonly dynamicSystemMarkers: number;\n    readonly maskEvents: number;\n    readonly maskedObservations: number;\n    readonly maskedCharsSaved: number;\n    readonly untrustedWrapped: number;\n}',
   },
   {
     name: 'SessionControlBaseline',
@@ -12316,6 +12449,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ToolBatchResult {\n    readonly results: readonly ToolCallResult[];\n    readonly additionalContexts: readonly UserMessage[];\n    readonly concluded: boolean;\n}',
   },
   {
+    name: 'ToolCall',
+    declaration: 'export interface ToolCall {\n    readonly name: string;\n    readonly args: Record<string, unknown>;\n}',
+  },
+  {
     name: 'ToolCallBlock',
     declaration: 'export interface ToolCallBlock {\n    type: \'tool-call\';\n    id: ToolCallId;\n    name: string;\n    arguments: string;\n}',
   },
@@ -12396,8 +12533,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ToolInfo {\n    name: string;\n    description: string;\n}',
   },
   {
+    name: 'ToolInvoker',
+    declaration: 'export type ToolInvoker = (call: ToolCall, seq: number) => Promise<ToolOutcome>;',
+  },
+  {
     name: 'ToolMessageSource',
     declaration: 'export interface ToolMessageSource {\n    kind: \'tool\';\n    callId: ToolCallId;\n}',
+  },
+  {
+    name: 'ToolOutcome',
+    declaration: 'export type ToolOutcome = {\n    readonly status: \'result\';\n    readonly value: unknown;\n} | {\n    readonly status: \'paused\';\n    readonly arguments: Record<string, unknown>;\n} | {\n    readonly status: \'error\';\n    readonly message: string;\n};',
   },
   {
     name: 'ToolOutputDefinition',

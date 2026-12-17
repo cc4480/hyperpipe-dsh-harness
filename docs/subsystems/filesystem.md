@@ -656,26 +656,73 @@ Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 
 ### `ctx.hashlineSnapshots` — `HashlineSnapshots`
 
-Records the text a `pc_edit_hashline` call replaced and restores it on request.
+Records the bytes a `pc_edit_hashline` call replaced and restores them on request. Ids are the edit result's `revertId`; a second revert of the same id is a no-op, and rollbackMany undoes a sequence newest-first.
 
 ```ts cordis-catalog
 /**
- * Record the text an edit replaced.
+ * Whether one snapshot id is still retained.
+ * @param id - the snapshot id to look up.
+ * @returns true when the snapshot id remains in the retained set.
+ */
+has(id: SnapshotId): boolean
+
+/**
+ * Capture the bytes an edit is about to replace, BEFORE the write. Seal the
+ * returned id with the write outcome ({@link seal}); discard it when the
+ * write fails ({@link discard}).
  * @param target - the edited file.
  * @param before - the file text before the edit.
- * @param afterVersion - the version the edit produced; revert succeeds only while the file is still at it.
+ * @param sandboxPolicy - the policy the edit runs under, reused for the revert.
+ * @returns the snapshot id, or `null` when the bytes alone exceed the budget and are not kept.
+ */
+capture(target: FsTarget, before: string, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId | null
+
+/**
+ * Record the text an edit replaced in one shot (the compatibility form of
+ * {@link capture} + {@link seal}).
+ * @param target - the edited file.
+ * @param before - the file text before the edit.
+ * @param afterVersion - the version the edit produced; revert succeeds while the file is still at it.
  * @param sandboxPolicy - the policy the edit ran under, reused for the revert.
  * @returns the snapshot id, or `null` when the text alone exceeds the budget and is not kept.
  */
 record(target: FsTarget, before: string, afterVersion: FsVersion, sandboxPolicy?: SandboxExecutionPolicy): SnapshotId | null
 
 /**
- * Restore the exact pre-edit text.
- * @param id - a snapshot id from {@link record}.
- * @param signal - aborts before the write publishes.
- * @throws HashlineError `HASHLINE_INVALID_PATCH` for an unknown id, `HASHLINE_FILE_CHANGED` when the file changed after the edit.
+ * Attach the version a guarded write produced to a captured snapshot.
+ * @param id - the id {@link capture} returned, or `null` when nothing was captured.
+ * @param afterVersion - the version the edit produced.
  */
-async revert(id: SnapshotId, signal: AbortSignal): Promise<void>
+seal(id: SnapshotId | null, afterVersion: FsVersion): void
+
+/**
+ * Forget a captured snapshot whose write failed.
+ * @param id - the id {@link capture} returned, or `null` when nothing was captured.
+ */
+discard(id: SnapshotId | null): void
+
+/**
+ * Restore the exact pre-edit bytes atomically. Reverting an id whose bytes are
+ * already in place is a no-op, so the same revert may be retried.
+ * @param id - a snapshot id from {@link capture} or {@link record}.
+ * @param signal - aborts before the write publishes.
+ * @param expectedVersion - the version a chained {@link rollbackMany} expects, overriding the snapshot's own.
+ * @returns whether this call restored the bytes, the file and its version.
+ * @throws HashlineError `HASHLINE_INVALID_PATCH` for an unknown id, `HASHLINE_FILE_CHANGED` when the file changed since the edit.
+ */
+async revert(id: SnapshotId, signal: AbortSignal, expectedVersion?: FsVersion): Promise<RevertOutcome>
+
+/**
+ * Undo a sequence of edits to its original state by reverting newest-first.
+ * Every id is checked before anything is written, so a typo cannot leave a
+ * half-applied rollback. Ids must be in the order the edits were applied.
+ * @param ids - the edits' revert ids, in edit order.
+ * @param signal - aborts before the next write publishes.
+ * @returns one entry per id, in the order the restores were applied.
+ * @throws HashlineError `HASHLINE_INVALID_PATCH` for an unknown id,
+ * `HASHLINE_FILE_CHANGED` when a file is no longer at the expected version.
+ */
+async rollbackMany(ids: readonly SnapshotId[], signal: AbortSignal): Promise<RollbackResult>
 ```
 
 Types: [SandboxExecutionPolicy](sandbox.md)

@@ -25,7 +25,7 @@ Source = "https://github.com/deepseek-ai/deepseek-harness/tree/main/services/hyp
 
 [tool.setuptools]
 # `hyperpipe_mcp3/` is the vendored upstream package, byte-for-byte
-# (provenance.json + scripts/verify_vendored.py enforce it).
+# (upstream-manifest.json + scripts/verify_vendored.py enforce it).
 # `hyperpipe_worker.py` is the NDJSON worker entry point, extracted verbatim
 # from `hyperpipe_mcp3/sandbox_os.py::_WORKER_CODE`; the TypeScript host in
 # packages/hyperpipe/sandbox spawns this same program.

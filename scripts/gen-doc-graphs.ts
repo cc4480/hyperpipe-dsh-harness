@@ -122,6 +122,20 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Holds the exact pre-edit text of each changing pc_edit_hashline edit and restores it only while the file still has the post-edit version.',
   },
   {
+    key: 'hyperpipeContext',
+    pkg: 'hyperpipe-context',
+    title: 'HyperPipe request-context policy',
+    mode: 'service',
+    note: 'Verifies the committed system prefix on every step, records epoch-boundary observation masks as durable events, and envelops untrusted tool output; stats(session) exposes the per-session counters.',
+  },
+  {
+    key: 'hyperpipeSandbox',
+    pkg: 'hyperpipe-sandbox',
+    title: 'Confined Code Mode worker pool',
+    mode: 'service',
+    note: 'Pre-warms confined Python workers that execute async bodies against host-injected tools.* callbacks over the vendored sidecar NDJSON protocol; a deadline kills and replaces the worker.',
+  },
+  {
     key: 'actionCards',
     pkg: 'action-cards',
     title: 'Optional action cards',

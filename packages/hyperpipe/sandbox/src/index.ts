@@ -309,7 +309,10 @@ export class HyperPipeSandbox extends Service {
     return this.execute({ code, invoke, ...options })
   }
 
-  /** Confinement facts plus pool counters and dispatch latencies. */
+  /**
+   * Confinement facts plus pool counters and dispatch latencies.
+   * @returns the current sandbox status and pool statistics.
+   */
   status(): SandboxStatus {
     return {
       mode: this.config.mode,

@@ -13,6 +13,10 @@ flowchart LR
   svc_remoteConnection["ctx.remoteConnection<br/>Remote browser login"]
   pkg_tool_fs_hashline["tool-fs-hashline"]
   svc_hashlineSnapshots["ctx.hashlineSnapshots<br/>Hashline rollback snapshots"]
+  pkg_hyperpipe_context["hyperpipe-context"]
+  svc_hyperpipeContext["ctx.hyperpipeContext<br/>HyperPipe request-context policy"]
+  pkg_hyperpipe_sandbox["hyperpipe-sandbox"]
+  svc_hyperpipeSandbox["ctx.hyperpipeSandbox<br/>Confined Code Mode worker pool"]
   pkg_action_cards["action-cards"]
   svc_actionCards["ctx.actionCards<br/>Optional action cards"]
   pkg_creation_recommendations["creation-recommendations"]
@@ -456,6 +460,8 @@ flowchart LR
   pkg_host_directory_picker_native --> svc_directoryPicker
   pkg_host_product_telemetry_otel --> svc_productTelemetry
   pkg_host_webserver --> svc_webServer
+  pkg_hyperpipe_context --> svc_hyperpipeContext
+  pkg_hyperpipe_sandbox --> svc_hyperpipeSandbox
   pkg_im --> svc_im
   pkg_inspector --> svc_inspector
   pkg_jobs --> svc_jobs
@@ -746,6 +752,8 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- |
 | `ctx.remoteConnection` | `service` | [`client-remote-connection`](../packages/client/remote-connection) | - | - | - | 管理二维码邀请、获批的配对申请、Remote 浏览器凭据和匿名登录文档；Client 提供审批控件及独立的 Token 链接入口。 |
 | `ctx.hashlineSnapshots` | `service` | [`tool-fs-hashline`](../packages/fs/tool-fs-hashline) | - | - | - | 保存每次有变化的 pc_edit_hashline 编辑前的原文，并且仅在文件仍为编辑后版本时将其恢复。 |
+| `ctx.hyperpipeContext` | `service` | [`hyperpipe-context`](../packages/context/hyperpipe-context) | - | - | - | 在每一步校验已提交的系统前缀，把 epoch 边界观察掩码记为持久事件，并封装不可信的工具输出；stats(session) 暴露各会话的计数器。 |
+| `ctx.hyperpipeSandbox` | `service` | [`hyperpipe-sandbox`](../packages/hyperpipe/sandbox) | - | - | - | 预热受限的 Python worker，通过随包附带的 sidecar NDJSON 协议对宿主注入的 tools.* 回调执行异步函数体；超时会终止并替换 worker。 |
 | `ctx.actionCards` | `service` | [`action-cards`](../packages/interaction/action-cards) | - | [`creation-recommendations`](../packages/extensions/creation-recommendations), [`client-ui-action-cards`](../packages/client/ui-action-cards) | - | 负责卡片状态、用户操作和状态通知；各卡片种类注册自己的动作和处理器。 |
 | `ctx.pluginRecommendations` | `service` | [`plugin-recommendations`](../packages/extensions/plugin-recommendations) | - | [`client-ui-plugin-recommendations`](../packages/client/ui-plugin-recommendations) | - | 读取官方插件卡片的当前目录文本，并在用户点击后通过配置插件管理器启用该插件。 |
 | `ctx.deepseekChatImport` | `service` | [`deepseek-chat-import`](../packages/experimental/deepseek-chat-import) | - | - | - | 提供仅 owner 可用的上传路由，把 DeepSeek 会话导出的每个对话导入为一个会话，并提供浏览器先行检查的上传上限。 |

@@ -18,6 +18,7 @@ kind: "package-reference"
 - [进一步探索](#further-exploration)
 - [模型体验](#model-experience)
 - [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
@@ -154,3 +155,13 @@ kind: "package-reference"
 - **没有请求节流**——与 [dsh-web-deepseek-api](../web-deepseek-api/README.zh.md) 不同，本提供方不对请求节流；Brave 免费额度允许每秒一次请求，HTTP 429 会使调用失败。
 - **`count` 上限为 20**——更大的 `maxResults` 只能由服务在事后截断，超量返回的来源仍消耗 token。
 - **`snippet` 与 `summary` 取决于响应**——不返回 `description` 或 `extra_snippets` 的端点产生没有它们的来源。
+
+<a id="dev-note"></a>
+### 开发备注
+
+<details>
+<summary>维护者的工作上下文——点击展开</summary>
+
+`tests/brave.spec.ts` 覆盖响应映射、可用性与就绪判断、搜索调用（含重定向拒绝与缺密钥错误）以及插件注册；`tests/settings.spec.ts` 覆盖 web 设置段。编辑行为时，以上模型体验与限制仍是权威依据。
+
+</details>

@@ -37,7 +37,7 @@
 | `@deepseek-ai/dsh-tool-pwsh-persistent` | `pwsh` | `ctx.workingDirectory`、`ctx.tools`、`ctx.terminals`、`an owning Agent at execution time` | `tool/call`、`PTY shell state`、`tool/result` | - | 一个按所有者隔离的持久 pwsh 工具，持久 bash 工具的 Windows 对应物；部署组合提供 pwsh 方言的 PTY 后端，并可覆盖面向模型的环境描述。 |
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`、`ctx.fs` | `tool/call`、`fs/observed after view presence/absence, edit absence, or successful mutation`、`tool/result` | - | 基于文件系统 seam 的独立查看／创建／唯一字面量替换／按行插入工具；可与任何 shell 或终端接口组合。 |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`、`edit`、`read`、`read_image`、`write` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (image-tool registration)`、`ctx.llm + an image-capable route (image-tool execution)` | `tool/call`、`fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`、`fs/observed after read presence/absence or successful file operation`、`durable attachment (read_image)`、`tool/result` | - | 先读后写／编辑策略由 `@deepseek-ai/dsh-fs-observation-policy` 添加；它是一个 `fs/*` 事件门禁插件，不会改变 schema。随发行版交付的组合保持该行禁用，因此除非部署启用它，修改都是无条件的。没有 `ctx.attachments` 时图片工具不会注册；其 schema 与路由无关，执行时除非确切路由的模型声明图片输入，否则拒绝。`applyPatch` 解析为 true 时注册 `apply_patch`；未设置时它跟随 `edit`，因此每个保留 `edit` 的内置组合都提供它，包括 Web 的 `standard`、`ptc`、`cordis` preset。 |
-| `@deepseek-ai/dsh-tool-fs-hashline` | `pc_edit_hashline`、`pc_read_file`、`pc_search_files` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.subprocess` | `tool/call`、`fs/edit-intent for edits`、`fs/observed after read presence/absence or successful edit`、`tool/result` | - | HyperPipe LINE#HASH 工具：带锚点的读取、带锚点的 ripgrep 搜索，以及拒绝过期锚点、内联语法诊断并提供回滚快照的锚点编辑。 |
+| `@deepseek-ai/dsh-tool-fs-hashline` | `pc_edit_hashline`、`pc_read_file`、`pc_revert_hashline`、`pc_search_files` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.subprocess` | `tool/call`、`fs/edit-intent for edits`、`fs/observed after read presence/absence or successful edit`、`tool/result` | - | HyperPipe LINE#HASH 工具：带锚点的读取、带锚点的 ripgrep 搜索，以及拒绝过期锚点、内联语法诊断并提供回滚快照的锚点编辑。 |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`、`grep` | `ctx.workingDirectory`、`ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`、`terminal_list`、`terminal_open`、`terminal_read`、`terminal_send`、`terminal_signal` | `ctx.workingDirectory`、`ctx.tools`、`ctx.terminals`、`ctx.systemPrompt`、`ctx.jobs at call time for run_in_background` | `tool/call`、`tool/result` | - | 这 6 个终端工具需要选择启用，用于补充一次性 bash／文件系统工具。`terminal_send(run_in_background: true)` 会注册到 `ctx.jobs`；schema 不包含 TUI、具名按键序列、BEL、调整尺寸、自动启动和跨 agent 共享。 |
 | `@deepseek-ai/dsh-terminal-panel` | `user_terminal_list`、`user_terminal_read` | `ctx.tools`、`ctx.systemPrompt`、`ctx.terminals`、`ctx.terminalController`、`ctx.sandboxPolicy`、`a calling Agent` | `tool/call`、`tool/result` | - | 本包还用 Web 侧栏终端承载 6 个 `terminal_*` 工具。`user_terminal_list` 和 `user_terminal_read` 只读取用户控制的终端；`readUserTerminals: false` 会移除这两个工具。 |
@@ -53,6 +53,7 @@
 | `@deepseek-ai/dsh-tool-subagent-control` | `interrupt_agent`、`list_agents`、`send_message`、`wait_agent` | `ctx.tools`、`ctx.subagents`、`ctx.agents` | `tool/call`、`tool/result`、`child session events through ctx.subagents` | - | 共享控制工具发现并联系 subagent 树中的 Agent，中断有权控制的后代，并等待调用者收件箱中的输入。绑定提供方的 `tool-subagent` 实例提供委派工具。 |
 | `@deepseek-ai/dsh-tool-jobs` | `job_kill`、`job_list`、`job_output` | `ctx.tools`、`ctx.jobs`、`ctx.systemPrompt` | `tool/call`、`tool/result`、`user/message via agent.inject() for background completion notices` | - | 与任务种类无关的后台任务控制器：后台 bash 命令与 PTY 发送 都通过相同的 3 个工具读取、列出和终止。加载该插件会挂接控制器，从而启用生产方的 `ctx.jobs.start()`。 |
 | `@deepseek-ai/dsh-tool-agent-team` | `team_task_create`, `team_task_get`, `team_task_list`, `team_task_update` | `ctx.tools`, `ctx.systemPrompt`, `ctx.agentTeams`, `ctx.subagents`, `an exact live Team member Agent` | `tool/call`, `team/task`, `tool/result` | - | 四个任务板工具共享 subagent 树的根 Session。在根 Session 开启 Team 模式，会在标准 subagent 委派和控制工具之外增加任务板指导。标准 subagent 控制工具提供必需身份，不受 Team 模式影响；其结果汇报要求仅在 Team 模式关闭时出现。 |
+| `@deepseek-ai/dsh-tool-binaries` | `bin_node` | `ctx.tools`、`ctx.subprocess`、`ctx.workingDirectory` | `tool/call`、`tool/result` | - | manifest 属于部署配置：本目录启动一个代表性条目（运行中 Node 可执行文件对应的 `node`），展示其 `bin_<name>` schema；每个已配置的二进制都会注册一个等价工具，其描述会写明该二进制名称，`network: true` 的二进制还会加上允许目标警告。 |
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`、`owning Agent session` | `tool/call`、`todo/write`、`tool/result` | - | todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。 |
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | 在 Web 和 Desktop 上通过变更请求与工作树组合包启用；其他 profile 可以选择独立组合包。`enter_worktree` 把 Session 移入名称在它所在检出的池中选中的工作树，没有同名工作树时在现有写权限下从固定的本地提交创建新分支与检出目录。`exit_worktree` 把 Session 送回它来自的检出目录；分支与检出目录保留。 |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
@@ -1600,6 +1601,30 @@ Desktop 标准模式、创造模式和 SDK profile 提供一个只读运行时�
   },
   "required": [
     "path"
+  ]
+}
+```
+
+来源：[`packages/fs/tool-fs-hashline/src/index.ts`](../packages/fs/tool-fs-hashline/src/index.ts)
+
+### `pc_revert_hashline`
+
+按 pc_edit_hashline 每次返回的 revertId 撤销该调用。按最新编辑优先的顺序恢复编辑前的精确字节；对已撤销的 id 再次撤销是空操作。若文件在编辑后已变化，则以 [E_FILE_CHANGED] 拒绝。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "edit_ids": {
+      "type": "array",
+      "description": "revertId values from pc_edit_hashline, in the order the edits were applied.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "edit_ids"
   ]
 }
 ```
@@ -3190,6 +3215,37 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 ```
 
 来源：[`packages/skill/tool-workspace-dependencies/src/index.ts`](../packages/skill/tool-workspace-dependencies/src/index.ts)
+
+<a id="deepseek-aidsh-tool-binaries"></a>
+
+## `@deepseek-ai/dsh-tool-binaries`
+
+### `bin_node`
+
+运行 node：Node.js 运行时。参数以数组形式传入；不支持 shell、管道或通配符。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "args": {
+      "type": "array",
+      "description": "Argument array, e.g. [\"--version\"].",
+      "items": {
+        "type": "string"
+      }
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "description": "Run budget in ms (default 120000, max 600000)."
+    }
+  }
+}
+```
+
+来源：[`packages/hyperpipe/tool-binaries/src/index.ts`](../packages/hyperpipe/tool-binaries/src/index.ts)
+
+manifest 属于部署配置：本目录启动一个代表性条目（运行中 Node 可执行文件对应的 `node`）并展示其 `bin_<name>` schema；每个已配置的二进制都会注册一个等价工具，其描述会写明该二进制名称，`network: true` 的二进制还会加上允许目标警告。
 
 <a id="deepseek-aidsh-tool-web"></a>
 

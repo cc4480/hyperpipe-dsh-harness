@@ -18,6 +18,7 @@ This package saves artifacts: when a turn ends and the Host announces the files 
 - [Further Exploration](#further-exploration)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 ---
 
@@ -40,9 +41,35 @@ The node half listens for `workspace/changes` Session events, resolves each summ
 <a id="model-experience"></a>
 ## Model Experience
 
-The model does nothing new: files it creates or changes through its ordinary tools are saved by the Host at turn end. No tool, prompt text, or session event is added, so nothing about this package reaches a model request.
+### Saved artifact copies
 
-<a id="known-limitations-and-deferred-work"></a>
+#### What the model sees
+
+The model sees nothing new. This package registers no tool, prompt section, or session event; files the model creates or changes through its ordinary tools are copied by the Host after the turn ends, triggered by the `workspace/changes` event that `workspace-changes` already logs, and the model receives no artifact handle, list, or confirmation.
+
+#### Token effect
+
+No token cost: no tool definition, prompt text, or result text is added to any request.
+
+#### KV Cache effect
+
+No effect: the package appends no prompt text, tool definition, or session message, so the request prefix is unchanged.
+
 ## Known Limitations and Deferred Work
 
-Files a turn deletes are not saved (they no longer exist when the turn's summary lands), and a file over `maxFileBytes` is skipped with a Host log warning. The page offers no delete or rename; the store directory is managed on disk. Copies keep the file's basename, so two same-named files from one Session and day share a directory with a hash suffix on the later one.
+<a id="known-limitations-and-deferred-work"></a>
+
+- **Deleted files are not saved** — a file a turn deletes no longer exists when the turn's summary lands, so nothing is copied for it.
+- **Oversized files are skipped** — a file over `maxFileBytes` (25 MB by default) is not copied and leaves a Host log warning.
+- **The page has no delete or rename** — the store directory is managed on disk, not from the Artifacts page.
+- **Same-named files share a directory** — copies keep the file's basename, so two same-named files from one Session and day land in one directory with a hash suffix on the later one.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+None.
+
+</details>

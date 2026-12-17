@@ -18,6 +18,7 @@ With `dsh-web-search-brave`, the harness searches the web through the Brave Sear
 - [Further Exploration](#further-exploration)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 -----
 
@@ -154,3 +155,13 @@ These limits define when the provider is incomplete or costly. They are current 
 - **No request pacing** — unlike [dsh-web-deepseek-api](../web-deepseek-api/README.md), this provider does not pace its requests; Brave's free tier allows one request per second, and an HTTP 429 fails the call.
 - **`count` is capped at 20** — a larger `maxResults` is enforced only post-hoc by service truncation, so over-returned sources still cost tokens.
 - **`snippet` and `summary` depend on the response** — an endpoint that returns no `description` or `extra_snippets` yields sources without them.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+`tests/brave.spec.ts` covers response mapping, availability and readiness, search calls (including redirect refusal and missing-key errors), and plugin registration; `tests/settings.spec.ts` covers the web settings section. The model experience and limits above remain the authority when editing behavior.
+
+</details>

@@ -11,6 +11,10 @@ flowchart LR
   svc_remoteConnection["ctx.remoteConnection<br/>Remote browser login"]
   pkg_tool_fs_hashline["tool-fs-hashline"]
   svc_hashlineSnapshots["ctx.hashlineSnapshots<br/>Hashline rollback snapshots"]
+  pkg_hyperpipe_context["hyperpipe-context"]
+  svc_hyperpipeContext["ctx.hyperpipeContext<br/>HyperPipe request-context policy"]
+  pkg_hyperpipe_sandbox["hyperpipe-sandbox"]
+  svc_hyperpipeSandbox["ctx.hyperpipeSandbox<br/>Confined Code Mode worker pool"]
   pkg_action_cards["action-cards"]
   svc_actionCards["ctx.actionCards<br/>Optional action cards"]
   pkg_creation_recommendations["creation-recommendations"]
@@ -454,6 +458,8 @@ flowchart LR
   pkg_host_directory_picker_native --> svc_directoryPicker
   pkg_host_product_telemetry_otel --> svc_productTelemetry
   pkg_host_webserver --> svc_webServer
+  pkg_hyperpipe_context --> svc_hyperpipeContext
+  pkg_hyperpipe_sandbox --> svc_hyperpipeSandbox
   pkg_im --> svc_im
   pkg_inspector --> svc_inspector
   pkg_jobs --> svc_jobs
@@ -744,6 +750,8 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- |
 | `ctx.remoteConnection` | `service` | [`client-remote-connection`](../packages/client/remote-connection) | - | - | - | Owns QR invitations, approved pairing requests, Remote browser credentials and the anonymous login document; its Client provides approval controls and an independent Token-link shortcut. |
 | `ctx.hashlineSnapshots` | `service` | [`tool-fs-hashline`](../packages/fs/tool-fs-hashline) | - | - | - | Holds the exact pre-edit text of each changing pc_edit_hashline edit and restores it only while the file still has the post-edit version. |
+| `ctx.hyperpipeContext` | `service` | [`hyperpipe-context`](../packages/context/hyperpipe-context) | - | - | - | Verifies the committed system prefix on every step, records epoch-boundary observation masks as durable events, and envelops untrusted tool output; stats(session) exposes the per-session counters. |
+| `ctx.hyperpipeSandbox` | `service` | [`hyperpipe-sandbox`](../packages/hyperpipe/sandbox) | - | - | - | Pre-warms confined Python workers that execute async bodies against host-injected tools.* callbacks over the vendored sidecar NDJSON protocol; a deadline kills and replaces the worker. |
 | `ctx.actionCards` | `service` | [`action-cards`](../packages/interaction/action-cards) | - | [`creation-recommendations`](../packages/extensions/creation-recommendations), [`client-ui-action-cards`](../packages/client/ui-action-cards) | - | Owns card state, user actions and status notices; card kinds register their actions and handlers. |
 | `ctx.pluginRecommendations` | `service` | [`plugin-recommendations`](../packages/extensions/plugin-recommendations) | - | [`client-ui-plugin-recommendations`](../packages/client/ui-plugin-recommendations) | - | Reads the current catalog text of an official plugin card and enables the plugin through the profile plugin manager after a click. |
 | `ctx.deepseekChatImport` | `service` | [`deepseek-chat-import`](../packages/experimental/deepseek-chat-import) | - | - | - | Serves the owner-only upload route that imports each conversation of a DeepSeek chat export as a Session, and the upload limits the browser checks first. |

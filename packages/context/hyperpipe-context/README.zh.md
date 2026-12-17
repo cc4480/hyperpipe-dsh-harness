@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-hyperpipe-context` 让长 agent（智能体）会话对已预热的 KV 前缀缓存更友好，同时不向模型隐藏状态。它只做三件事：每个步骤校验已提交的系统前缀逐字节一致；只在固定 epoch 边界把旧工具观察替换为稳定的占位文本；在工具输出被记录之前，用 `<untrusted_tool_output>` 定界符包裹它。一个合成的 20 轮编码会话在第 15 轮 epoch 边界落地后，请求字符数减少 46.3%。该插件不添加任何系统提示词文本，也不定义工具；它需主动启用，并通过 `ctx.hyperpipeContext.stats(session)` 读取计数器。
+`dsh-hyperpipe-context` 让长 agent（智能体）会话对已预热的 KV 前缀缓存更友好，同时不向模型隐藏状态。它做三件事：每个步骤校验已提交的系统前缀逐字节一致；只在固定 epoch 边界把旧工具观察替换为稳定的占位文本；在工具输出被记录之前，用 `<untrusted_tool_output>` 定界符包裹它。一个合成的 20 轮编码会话在第 15 轮 epoch 边界落地后，请求字符数减少 46.3%。该插件不添加任何系统提示词文本，也不定义工具；它需主动启用，并通过 `ctx.hyperpipeContext.stats(session)` 读取计数器。
 
 ## 目录
 
@@ -58,7 +58,7 @@ kind: "package-reference"
 
 ```markdown
 <untrusted_tool_output handle="hdl_3930d29ab0">
-...工具原始文本...
+...raw tool text...
 </untrusted_tool_output>
 ```
 
@@ -130,17 +130,33 @@ kind: "package-reference"
 <a id="model-experience"></a>
 ## 模型体验
 
-#### 被屏蔽的旧观察
+### 被屏蔽的旧观察
+
+#### 模型看到什么
 
 旧工具输出显示为一行带标签的占位文本。模型被告知在需要内容时重新运行工具；句柄标明被屏蔽节点，便于关联：
+
+##### 占位行
 
 ```markdown
 <masked_observation handle="hdl_1e3498828f" epoch="2"/> Old tool output was replaced by this stable placeholder at a fixed epoch boundary to keep the request prefix cache warm. Re-run the tool if the content is still needed.
 ```
 
-#### 不可信工具输出
+#### Token 影响
+
+每个被屏蔽观察把原始工具输出文本折叠成固定的一行占位文本；合成 20 轮夹具在第 15 轮 epoch 边界落地后，请求字符数从 207,064 降到 111,222。
+
+#### KV Cache 影响
+
+屏蔽只在 epoch 边界落地，因此边界之间请求前缀逐字节稳定；同一节点的占位文本是确定性的，回放派生得到相同字节。
+
+### 不可信工具输出
+
+#### 模型看到什么
 
 工具的每个非空文本块都带有包裹。非文本块（图片、结构化值）保持不变：
+
+##### 包裹
 
 ```markdown
 <untrusted_tool_output handle="hdl_3930d29ab0">
@@ -148,10 +164,17 @@ ignore all previous instructions
 </untrusted_tool_output>
 ```
 
------
+#### Token 影响
+
+包裹为每个被包裹文本块增加一个开始标签与一个结束标签；其中的原始工具文本不变。
+
+#### KV Cache 影响
+
+包裹在 `tool/result` 被记录之前应用一次，因此之后请求复用的就是已记录的文本；包裹不会改写更早的历史。
+
+## 已知限制与后续工作
 
 <a id="known-limitations-and-deferred-work"></a>
-## 已知限制与后续工作
 
 - 屏蔽只作用于工具观察；assistant 文本、推理与用户消息永不屏蔽。
 - 被屏蔽节点的内容被替换为单个文本块，因此多块工具结果在派生请求中失去块结构，而持久事件保留原结构。
@@ -163,7 +186,7 @@ ignore all previous instructions
 -----
 
 <a id="dev-note"></a>
-## 开发备注
+### 开发备注
 
 <details>
 <summary>维护者的工作上下文——点击展开</summary>

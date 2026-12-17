@@ -33,7 +33,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-pwsh-persistent` | `pwsh` | `ctx.workingDirectory`, `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent pwsh tool, the Windows counterpart of the persistent bash tool; deployment composition supplies a pwsh-dialect PTY backend and may override the model-facing environment description. |
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`, `ctx.fs` | `tool/call`, `fs/observed after view presence/absence, edit absence, or successful mutation`, `tool/result` | - | Standalone view/create/unique literal replace/line insert tool over the filesystem seam; it composes with any shell or terminal API. |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`, `edit`, `read`, `read_image`, `write` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@deepseek-ai/dsh-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); the shipped compositions leave its row disabled, so mutations are unconditional unless a deployment enables it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. `apply_patch` registers when `applyPatch` resolves to true; unset, it follows `edit`, so every shipped composition that keeps `edit` offers it, including the Web `standard`, `ptc`, and `cordis` presets. |
-| `@deepseek-ai/dsh-tool-fs-hashline` | `pc_edit_hashline`, `pc_read_file`, `pc_search_files` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `fs/edit-intent for edits`, `fs/observed after read presence/absence or successful edit`, `tool/result` | - | HyperPipe LINE#HASH tools: anchored read, ripgrep search with anchors, and anchored edit with stale-anchor rejection, inline syntax diagnostics and rollback snapshots. |
+| `@deepseek-ai/dsh-tool-fs-hashline` | `pc_edit_hashline`, `pc_read_file`, `pc_revert_hashline`, `pc_search_files` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `fs/edit-intent for edits`, `fs/observed after read presence/absence or successful edit`, `tool/result` | - | HyperPipe LINE#HASH tools: anchored read, ripgrep search with anchors, and anchored edit with stale-anchor rejection, inline syntax diagnostics and rollback snapshots. |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`, `grep` | `ctx.workingDirectory`, `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.workingDirectory`, `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
 | `@deepseek-ai/dsh-terminal-panel` | `user_terminal_list`, `user_terminal_read` | `ctx.tools`, `ctx.systemPrompt`, `ctx.terminals`, `ctx.terminalController`, `ctx.sandboxPolicy`, `a calling Agent` | `tool/call`, `tool/result` | - | The package also serves the six `terminal_*` tools from Web sidebar terminals. `user_terminal_list` and `user_terminal_read` only read terminals the user controls; `readUserTerminals: false` removes both. |
@@ -53,6 +53,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | Enabled through the Change requests & worktrees bundle on Web and Desktop; other profiles can select the standalone bundle. `enter_worktree` moves the Session into the worktree a name selects in the pool of the checkout it works in, creating a new branch and checkout from a pinned local commit under existing write permissions when none has that name. `exit_worktree` returns the Session to the checkout it came from; the branch and checkout remain. |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
+| `@deepseek-ai/dsh-tool-binaries` | `bin_node` | `ctx.tools`, `ctx.subprocess`, `ctx.workingDirectory` | `tool/call`, `tool/result` | - | The manifest is deployment configuration: this catalog boots one representative entry (`node` at the running Node executable) and shows its `bin_<name>` schema; every configured binary registers an equivalent tool whose description names that binary, and `network: true` binaries add the allowed-target warning. |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt`, `ctx.agents` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
 
 <a id="deepseek-aidsh-im"></a>
@@ -1594,6 +1595,30 @@ Read a file. Every line is prefixed `LINE#HASH: `; pass those anchors to pc_edit
   },
   "required": [
     "path"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-fs-hashline/src/index.ts`](../packages/fs/tool-fs-hashline/src/index.ts)
+
+### `pc_revert_hashline`
+
+Revert pc_edit_hashline calls by the revertId each returned. Restores the exact pre-edit bytes, newest edit first; reverting an already-reverted id is a no-op. Refuses with [E_FILE_CHANGED] when the file changed since the edit.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "edit_ids": {
+      "type": "array",
+      "description": "revertId values from pc_edit_hashline, in the order the edits were applied.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "edit_ids"
   ]
 }
 ```
@@ -3183,6 +3208,37 @@ Get absolute paths to bundled Python and library directories, plus bundled Pytho
 ```
 
 Source: [`packages/skill/tool-workspace-dependencies/src/index.ts`](../packages/skill/tool-workspace-dependencies/src/index.ts)
+
+<a id="deepseek-aidsh-tool-binaries"></a>
+
+## `@deepseek-ai/dsh-tool-binaries`
+
+### `bin_node`
+
+Run node: Node.js runtime. Pass arguments as an array; no shell, pipes or globs.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "args": {
+      "type": "array",
+      "description": "Argument array, e.g. [\"--version\"].",
+      "items": {
+        "type": "string"
+      }
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "description": "Run budget in ms (default 120000, max 600000)."
+    }
+  }
+}
+```
+
+Source: [`packages/hyperpipe/tool-binaries/src/index.ts`](../packages/hyperpipe/tool-binaries/src/index.ts)
+
+The manifest is deployment configuration: this catalog boots one representative entry (`node` at the running Node executable) and shows its `bin_<name>` schema; every configured binary registers an equivalent tool whose description names that binary, and `network: true` binaries add the allowed-target warning.
 
 <a id="deepseek-aidsh-tool-web"></a>
 

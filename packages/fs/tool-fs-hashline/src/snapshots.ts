@@ -109,7 +109,11 @@ export class HashlineSnapshots {
     return this.snapshots.size
   }
 
-  /** Whether one snapshot id is still retained. */
+  /**
+   * Whether one snapshot id is still retained.
+   * @param id - the snapshot id to look up.
+   * @returns true when the snapshot id remains in the retained set.
+   */
   has(id: SnapshotId): boolean {
     return this.snapshots.has(id)
   }

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/hyperpipe/README.md
+/:
+  en: 81699cf93cca1adb
+  zh: fda0aec6c8795dca
+/hyperpipe-hyperpipe-extension-packages:
+  en: 680133e08c53abca
+  zh: ae74cf742ee49cfb
+/hyperpipe-hyperpipe-extension-packages/summary:
+  en: b5870029c14a7e66
+  zh: 448def1a57a36f71
+/hyperpipe-hyperpipe-extension-packages/table-of-contents:
+  en: 1eb35b015a6c423f
+  zh: a8a3dceee2c9e943
+/hyperpipe-hyperpipe-extension-packages/packages:
+  en: 83555ade9694800c
+  zh: ffa5752839223d1b
+/hyperpipe-hyperpipe-extension-packages/related-documentation:
+  en: 3a0d5e2e1c13e897
+  zh: e938723ea8597f32
+/hyperpipe-hyperpipe-extension-packages/dev-note:
+  en: 5de1d6304e00c58f
+  zh: 8d8225361cfa29e5

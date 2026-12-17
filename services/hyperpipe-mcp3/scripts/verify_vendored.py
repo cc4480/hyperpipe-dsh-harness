@@ -4,7 +4,7 @@
 Three invariants, all enforced by exit code (non-zero on the first violation):
 
 1. Every file under ``hyperpipe_mcp3/`` matches the sha256 recorded in
-   ``provenance.json`` — nobody hand-edited the vendored upstream logic.
+   ``upstream-manifest.json`` — nobody hand-edited the vendored upstream logic.
 2. The file set is exactly the manifest: a new ``*.py`` inside the vendored
    package is a boundary violation, not an extension point.
 3. ``hyperpipe_worker.py`` equals ``sandbox_os._WORKER_CODE`` with leading
@@ -26,7 +26,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PROVENANCE = ROOT / "provenance.json"
+MANIFEST = ROOT / "upstream-manifest.json"
 VERSION = ROOT / "VERSION"
 PYPROJECT = ROOT / "pyproject.toml"
 VENDORED = ROOT / "hyperpipe_mcp3"
@@ -66,13 +66,13 @@ def _worker_code_from_vendored() -> str:
 
 def verify() -> dict[str, object]:
     """Check every invariant and return the facts a caller reports on success."""
-    manifest = json.loads(PROVENANCE.read_text(encoding="utf-8"))
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 
     pinned = VERSION.read_text(encoding="utf-8").strip()
     declared = _pyproject_version()
     if not pinned or pinned != declared or pinned != manifest["version"]:
         raise BoundaryViolation(
-            f"version pin drifts: VERSION={pinned!r} pyproject={declared!r} provenance={manifest['version']!r}"
+            f"version pin drifts: VERSION={pinned!r} pyproject={declared!r} manifest={manifest['version']!r}"
         )
 
     recorded: dict[str, str] = {name: entry["sha256"] for name, entry in manifest["vendored"].items()}

@@ -96,7 +96,7 @@ Wrap ordinary prose in `Card` + `TextContent`/`Markdown`; see
    ```
    ``````
    The fence language may also be `oui`, `openui-lang`, or `openui_lang`
-   (all four keys registered by the fence layer, Phase 1 commit `0cac4871`).
+   (all four keys registered by the fence layer).
    The renderer mounts when the message settles; while streaming it shows
    source. A fence pasted in a USER message shows as source — only
    assistant fences render (proven Phase 1).
