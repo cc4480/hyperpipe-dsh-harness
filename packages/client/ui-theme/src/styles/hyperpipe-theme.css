@@ -1,0 +1,801 @@
+/* Hyperpipe theme — exact tokens from ~/Desktop/hyperpipe-dsh-app/website/index.html
+ * (the 4173 blue variant): warm-obsidian browns + blue accent/CTA.
+ * Fonts: Newsreader (serif headings/brand), DM Sans (UI text), JetBrains Mono.
+ * Imported LAST in styles.ts so these aliases win over design-platform.css.
+ * Dark palette only; light appearance is untouched. */
+body[data-ds-dark-theme] {
+  /* Exact left-side tokens */
+  --hp-bg: #111110;
+  --hp-bg-soft: #171715;
+  --hp-surface: #1b1b18;
+  --hp-panel: #20201d;
+  --hp-muted: #282723;
+  --hp-muted-2: #31302b;
+  --hp-border: #2e2d28;
+  --hp-border-soft: #252420;
+  --hp-border-strong: #49473f;
+  --hp-ink: #f4f2ec;
+  --hp-text-soft: #d5d1c7;
+  --hp-muted-fg: #a9a499;
+  --hp-accent: #6aa9e9;
+  --hp-accent-soft: rgba(106, 169, 233, 0.14);
+  --hp-accent-strong: #9cc8f5;
+  --hp-cta: #1d4e89;
+  --hp-cta-hover: #2563ad;
+
+  /* Browns: every surface layer is warm obsidian, never blue-gray */
+  --dsw-alias-bg-base: var(--hp-bg);
+  --dsw-alias-bg-layer-1: var(--hp-bg-soft);
+  --dsw-alias-bg-layer-2: var(--hp-panel);
+  --dsw-alias-bg-layer-3: var(--hp-muted);
+  --dsw-alias-bg-module-platform: var(--hp-surface);
+  --dsw-alias-bg-multi-select: var(--hp-muted);
+  --dsw-alias-bg-overlay: var(--hp-muted-2);
+  --dsw-alias-bg-document-preview: var(--hp-bg-soft);
+  --dsw-alias-card-fill: var(--hp-surface);
+  --dsw-alias-card-fill-hover: var(--hp-panel);
+  --dsw-specific-sidebar-fill: var(--hp-bg-soft);
+  --dsw-specific-sidebar-nav-item-active: var(--hp-muted);
+  --dsw-specific-sidebar-nav-item-active-accent: var(--hp-accent);
+  --dsw-specific-input-major: var(--hp-panel);
+  --dsw-specific-login-input: var(--hp-bg-soft);
+  --dsw-specific-selector: var(--hp-muted);
+  --dsw-specific-tip: var(--hp-muted);
+  --dsw-specific-bubble: var(--hp-panel);
+  --dsw-specific-bubble-highlight: var(--hp-accent-soft);
+  /* menu fill token lives in design-platform.css (owner) */
+  --dsw-alias-menu-group-header-fill: rgba(27, 27, 24, 0.94);
+  --dsw-alias-hovercard-bg: var(--hp-panel);
+  --dsw-alias-toast-bg: var(--hp-muted);
+  --dsw-alias-tooltip-bg: var(--hp-muted);
+  --dsw-alias-markdown-code-block: var(--hp-bg-soft);
+  --dsw-alias-markdown-code-block-banner: var(--hp-panel);
+  --dsw-alias-markdown-inline-code: var(--hp-muted);
+  --dsw-alias-markdown-citation: var(--hp-muted);
+  --dsw-alias-markdown-tag: var(--hp-muted);
+  --dsw-alias-markdown-placeholder: var(--hp-panel);
+  --dsw-alias-markdown-code-segment-selected: var(--hp-muted);
+  --dsw-alias-markdown-code-segment-unselected: var(--hp-bg-soft);
+  --dsw-alias-button-elevated-fill: var(--hp-muted);
+  --dsw-alias-button-floating-fill: var(--hp-panel);
+  --dsw-alias-button-floating-hover: var(--hp-muted);
+  --dsw-alias-button-ghost-active-fill: var(--hp-muted);
+  --dsw-alias-button-ghost-active-hover: var(--hp-muted-2);
+  --dsw-alias-button-ghost-active-border: var(--hp-border-strong);
+  --dsw-alias-button-primary-dimmed: var(--hp-muted);
+  --dsw-alias-appearance-selected-border: var(--hp-accent);
+  --dsw-alias-border-selected: var(--hp-accent);
+
+  /* Brown borders */
+  --dsw-alias-border-l1: var(--hp-border-soft);
+  --dsw-alias-border-l2: var(--hp-border);
+  --dsw-alias-border-l2-darkmode-thin: var(--hp-border);
+  --dsw-alias-border-l3: var(--hp-border);
+  --dsw-alias-border-l4: var(--hp-border-strong);
+  --dsw-alias-border-inverted: var(--hp-border-soft);
+  --dsw-alias-border-inverted2: var(--hp-border);
+  --dsw-alias-scrollbar-bg-l1: var(--hp-muted-2);
+  --dsw-alias-scrollbar-bg-l2: var(--hp-muted-2);
+  --dsw-alias-scrollbar-hover-l1: var(--hp-border-strong);
+  --dsw-alias-scrollbar-hover-l2: var(--hp-border-strong);
+
+  /* Cream lettering */
+  --dsw-alias-label-primary: var(--hp-ink);
+  --dsw-alias-label-primary-dimmed: var(--hp-ink);
+  --dsw-alias-label-secondary: var(--hp-text-soft);
+  --dsw-alias-label-tertiary: var(--hp-muted-fg);
+  --dsw-alias-label-caption: var(--hp-muted-fg);
+  --dsw-alias-label-document-preview: var(--hp-text-soft);
+  --dsw-alias-menu-icon: var(--hp-text-soft);
+  --dsw-alias-hovercard-label-primary: var(--hp-ink);
+  --dsw-alias-hovercard-label-secondary: var(--hp-text-soft);
+  --dsw-alias-hovercard-label-tertiary: var(--hp-muted-fg);
+
+  /* Blues: accent, CTA, links, selection, interactive states */
+  --dsw-alias-brand-primary: var(--hp-accent);
+  --dsw-alias-brand-text: var(--hp-accent-strong);
+  --dsw-alias-brand-primary-new-colorprimary-new-color: var(--hp-accent);
+  --dsw-alias-button-primary-fill: var(--hp-cta);
+  --dsw-alias-button-primary-hover: var(--hp-cta-hover);
+  --dsw-alias-button-info-fill: var(--hp-cta);
+  --dsw-alias-button-info-hover: var(--hp-cta-hover);
+  --dsw-alias-button-contrast-fill: var(--hp-cta);
+  --dsw-alias-link: var(--hp-accent);
+  --dsw-alias-label-primary-bluish: var(--hp-accent-strong);
+  --dsw-alias-bg-document-selection: color-mix(in srgb, var(--hp-accent) 40%, transparent);
+  --dsw-alias-interactive-bg-hover: var(--hp-accent-soft);
+  --dsw-alias-interactive-bg-hover-accent: rgba(106, 169, 233, 0.22);
+  --dsw-alias-interactive-bg-active: rgba(106, 169, 233, 0.28);
+  --dsw-alias-interactive-bg-hover-solid: var(--hp-muted);
+  --dsw-alias-state-business-primary: var(--hp-accent);
+  --dsw-alias-state-business-tertiary: var(--hp-cta);
+  --dsw-alias-trajectory-accent: var(--hp-accent);
+  --dsw-alias-chart-messages: var(--hp-accent);
+  --dsw-alias-toast-action: var(--hp-accent-strong);
+  --dsw-specific-sidebar-right-flash: var(--hp-accent);
+
+  background-color: var(--hp-bg);
+  color: var(--hp-ink);
+  font-family: var(--dsw-font-family);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Letter styling from the left side: serif display headings, tight tracking,
+ * italic blue emphasis (h1 em on the website). */
+body[data-ds-dark-theme] h1,
+body[data-ds-dark-theme] h2,
+body[data-ds-dark-theme] h3 {
+  font-family: var(--dsw-font-family-brand);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+body[data-ds-dark-theme] h1 em,
+body[data-ds-dark-theme] h2 em {
+  color: var(--hp-accent);
+  font-style: italic;
+}
+body[data-ds-dark-theme] ::selection {
+  background: color-mix(in srgb, var(--hp-accent) 40%, transparent);
+}
+
+/* Hero title ("Into the Unknown") in Newsreader like the website h1. */
+body[data-ds-dark-theme] [class*="_titleGroup"] > span:first-child {
+  font-family: var(--dsw-font-family-brand);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* Subtle blue glow background effects (Carlos): soft radial washes of the
+ * exact accent/CTA blues over the warm-obsidian browns — ambient, never neon. */
+body[data-ds-dark-theme] {
+  background-image:
+    radial-gradient(1100px 620px at 78% -10%, rgba(37, 99, 173, 0.20), transparent 62%),
+    radial-gradient(900px 560px at 12% 108%, rgba(29, 78, 137, 0.16), transparent 60%),
+    radial-gradient(640px 420px at 52% 42%, rgba(106, 169, 233, 0.055), transparent 65%);
+  background-attachment: fixed;
+}
+/* Hero title: gentle blue text glow. */
+body[data-ds-dark-theme] [class*="_titleGroup"] > span:first-child {
+  text-shadow: 0 0 26px rgba(106, 169, 233, 0.28);
+}
+/* Primary / send buttons: exact website CTA — solid #1d4e89→#2563ad + glow shadow. */
+body[data-ds-dark-theme] button[class*="_primary"],
+body[data-ds-dark-theme] button[class*="_send"] {
+  background: linear-gradient(135deg, var(--hp-cta-hover), var(--hp-cta)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px -6px rgba(29, 78, 137, 0.65);
+}
+
+/* Architecture-panel reference (Carlos): blue-highlighted selected cards,
+ * thin blue borders, dark brown/black panels, blue glow behind for 3D depth. */
+/* Sidebar: dark brown panel, thin blue edge, inner glow */
+body[data-ds-dark-theme] [class*="_sidebarCol"] {
+  background: linear-gradient(180deg, #1b1b18 0%, #141412 55%, #111110 100%) !important;
+  border-right: 1px solid rgba(106, 169, 233, 0.22) !important;
+  box-shadow: inset -18px 0 38px -28px rgba(37, 99, 173, 0.55), 12px 0 34px -22px rgba(37, 99, 173, 0.45);
+}
+/* Main panel: blue glow behind content for depth */
+body[data-ds-dark-theme] [class*="_mainPanel"] {
+  background:
+    radial-gradient(980px 560px at 72% -8%, rgba(37, 99, 173, 0.24), transparent 62%),
+    radial-gradient(820px 520px at 18% 112%, rgba(29, 78, 137, 0.18), transparent 60%),
+    linear-gradient(180deg, #141412 0%, #111110 100%) !important;
+}
+/* New Session button: exact website CTA pill — solid blue, not translucent. */
+body[data-ds-dark-theme] [class$="_newSession"] {
+  background: linear-gradient(135deg, var(--hp-cta-hover), var(--hp-cta)) !important;
+  border: 1px solid rgba(156, 200, 245, 0.45) !important;
+  box-shadow: 0 6px 18px -6px rgba(29, 78, 137, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+/* Selected rows/cards: exact website "hot node" treatment — accent-soft fill, accent border, glow */
+body[data-ds-dark-theme] [aria-current="true"],
+body[data-ds-dark-theme] [data-active="true"],
+body[data-ds-dark-theme] [class*="_navItemActive"],
+body[data-ds-dark-theme] [class*="_sessionActive"],
+body[data-ds-dark-theme] [class*="_itemActive"] {
+  background: linear-gradient(180deg, var(--hp-accent-soft), color-mix(in srgb, var(--hp-panel) 72%, transparent)) !important;
+  border: 1px solid rgba(106, 169, 233, 0.55) !important;
+  box-shadow: 0 0 0 1px rgba(106, 169, 233, 0.10), 0 10px 30px -12px rgba(37, 99, 173, 0.65), inset 0 1px 0 rgba(156, 200, 245, 0.18) !important;
+  color: var(--hp-ink) !important;
+}
+/* Unselected cards / panel entries: dark brown, thin brown border; hover = blue */
+body[data-ds-dark-theme] [class*="_panelEntry"] {
+  border: 1px solid rgba(73, 71, 63, 0.55);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+@media (hover: hover) {
+  body[data-ds-dark-theme] [class*="_panelEntry"]:hover {
+    border-color: rgba(106, 169, 233, 0.50);
+    box-shadow: 0 8px 26px -14px rgba(37, 99, 173, 0.70);
+  }
+}
+/* Message box: blue-tinted group panel like the reference middle tier.
+   Hero phase: the card chrome belongs to the InputBar card itself — the
+   headline and workspace row ride ABOVE it on the page background, outside
+   the bordered box. Docked phase: no hero chrome exists, so the stack as a
+   whole keeps the panel treatment. */
+body[data-ds-dark-theme] [class*="_composerStack"]:not([class*="_composerHero"]) {
+  background: linear-gradient(180deg, rgba(106, 169, 233, 0.10), rgba(27, 27, 24, 0.96) 42%, #1b1b18) !important;
+  border: 1px solid rgba(106, 169, 233, 0.42) !important;
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(106, 169, 233, 0.08), 0 22px 54px -20px rgba(37, 99, 173, 0.75), inset 0 1px 0 rgba(156, 200, 245, 0.14) !important;
+}
+body[data-ds-dark-theme] [class*="_composerStack"]:not([class*="_composerHero"]):focus-within {
+  border-color: rgba(106, 169, 233, 0.68) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent), 0 26px 62px -18px rgba(37, 99, 173, 0.90), inset 0 1px 0 rgba(156, 200, 245, 0.20) !important;
+}
+body[data-ds-dark-theme] [class*="_composerHero"] [class*="_card"] {
+  background: linear-gradient(180deg, rgba(106, 169, 233, 0.10), rgba(27, 27, 24, 0.96) 42%, #1b1b18) !important;
+  border: 1px solid rgba(106, 169, 233, 0.42) !important;
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(106, 169, 233, 0.08), 0 22px 54px -20px rgba(37, 99, 173, 0.75), inset 0 1px 0 rgba(156, 200, 245, 0.14) !important;
+}
+body[data-ds-dark-theme] [class*="_composerHero"]:focus-within [class*="_card"] {
+  border-color: rgba(106, 169, 233, 0.68) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent), 0 26px 62px -18px rgba(37, 99, 173, 0.90), inset 0 1px 0 rgba(156, 200, 245, 0.20) !important;
+}
+/* Menus / dialogs / popovers: thin blue border + glow depth */
+body[data-ds-dark-theme] [role="menu"],
+body[data-ds-dark-theme] [role="dialog"],
+body[data-ds-dark-theme] [role="listbox"] {
+  border: 1px solid rgba(106, 169, 233, 0.38) !important;
+  box-shadow: 0 24px 60px -22px rgba(37, 99, 173, 0.80), inset 0 1px 0 rgba(156, 200, 245, 0.12) !important;
+}
+/* Message bubbles: brown card, thin border; user bubble blue-tinted */
+body[data-ds-dark-theme] [class*="_bubble"] {
+  border: 1px solid rgba(73, 71, 63, 0.55);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.80);
+}
+
+/* GLOBAL: every page/panel/modal/settings/plugins/automation/code-review/
+ * timeline/artifacts/files/terminal carries the same style. */
+/* Panels, modals, drawers, sheets, popovers, tooltips */
+body[data-ds-dark-theme] [class*="_panel"],
+body[data-ds-dark-theme] [class*="_modal"],
+body[data-ds-dark-theme] [class*="_drawer"],
+body[data-ds-dark-theme] [class*="_sheet"],
+body[data-ds-dark-theme] [class*="_popover"],
+body[data-ds-dark-theme] [class*="_dialog"],
+body[data-ds-dark-theme] [class*="_settings"],
+body[data-ds-dark-theme] [class*="_terminal"],
+body[data-ds-dark-theme] [class*="_timeline"],
+body[data-ds-dark-theme] [class*="_artifact"],
+body[data-ds-dark-theme] [class*="_fileTree"],
+body[data-ds-dark-theme] [class*="_rightbar"],
+body[data-ds-dark-theme] [class*="_dock"] {
+  --dsw-alias-bg-layer-1: var(--hp-bg-soft);
+  --dsw-alias-bg-layer-2: var(--hp-panel);
+  --dsw-alias-bg-layer-3: var(--hp-muted);
+  --dsw-alias-border-l2: var(--hp-border);
+  --dsw-alias-label-primary: var(--hp-ink);
+  --dsw-alias-label-secondary: var(--hp-text-soft);
+  --dsw-alias-label-tertiary: var(--hp-muted-fg);
+  --dsw-alias-link: var(--hp-accent);
+}
+/* Settings / modal surfaces: brown panel, thin blue border, glow depth */
+body[data-ds-dark-theme] [class*="_modal"],
+body[data-ds-dark-theme] [class*="_dialog"],
+body[data-ds-dark-theme] [class*="_settingsCard"],
+body[data-ds-dark-theme] [class*="_settingsGroup"] {
+  background: linear-gradient(180deg, rgba(106,169,233,.08), rgba(27,27,24,.97) 34%, #1b1b18) !important;
+  border: 1px solid rgba(106,169,233,.34) !important;
+  box-shadow: 0 24px 60px -24px rgba(37,99,173,.75), inset 0 1px 0 rgba(156,200,245,.12) !important;
+}
+/* Terminal / code / pre: darkest brown, blue selection */
+body[data-ds-dark-theme] [class*="_terminal"],
+body[data-ds-dark-theme] pre,
+body[data-ds-dark-theme] code {
+  font-family: var(--ds-font-family-code);
+}
+body[data-ds-dark-theme] [class*="_terminal"] {
+  background: #141412 !important;
+  border: 1px solid rgba(106,169,233,.26) !important;
+  box-shadow: inset 0 0 44px -18px rgba(37,99,173,.55);
+}
+/* Inputs everywhere */
+body[data-ds-dark-theme] input,
+body[data-ds-dark-theme] select,
+body[data-ds-dark-theme] textarea {
+  background-color: var(--hp-panel);
+  border-color: var(--hp-border);
+  color: var(--hp-ink);
+  font-family: var(--dsw-font-family);
+}
+body[data-ds-dark-theme] input:focus,
+body[data-ds-dark-theme] select:focus,
+body[data-ds-dark-theme] textarea:focus {
+  border-color: rgba(106,169,233,.65) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent), 0 10px 30px -16px rgba(37,99,173,.80);
+  outline: none;
+}
+/* Tables / lists / rows */
+body[data-ds-dark-theme] table { color: var(--hp-text-soft); }
+body[data-ds-dark-theme] th {
+  color: var(--hp-muted-fg);
+  font-family: var(--ds-font-family-code);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+body[data-ds-dark-theme] tr { border-color: var(--hp-border-soft); }
+@media (hover: hover) {
+  body[data-ds-dark-theme] [role="row"]:hover,
+  body[data-ds-dark-theme] [role="option"]:hover,
+  body[data-ds-dark-theme] [role="menuitem"]:hover {
+    background: var(--hp-accent-soft) !important;
+  }
+}
+body[data-ds-dark-theme] [role="option"][aria-selected="true"],
+body[data-ds-dark-theme] [role="tab"][aria-selected="true"] {
+  background: linear-gradient(135deg, var(--hp-cta-hover), var(--hp-cta)) !important;
+  border: 1px solid rgba(106,169,233,.55) !important;
+  color: var(--hp-ink) !important;
+  box-shadow: 0 8px 26px -14px rgba(37,99,173,.75);
+}
+/* Buttons everywhere: brown thin-border; hover blue */
+body[data-ds-dark-theme] button {
+  font-family: var(--dsw-font-family);
+}
+@media (hover: hover) {
+  body[data-ds-dark-theme] button:hover {
+    border-color: rgba(106,169,233,.45);
+  }
+}
+/* Focus ring + scrollbar, global */
+body[data-ds-dark-theme] :focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)) !important;
+  outline-offset: 2px;
+}
+body[data-ds-dark-theme] ::-webkit-scrollbar-thumb {
+  background: var(--hp-muted-2);
+  border: 2px solid var(--hp-bg);
+  border-radius: 999px;
+  corner-shape: round;
+}
+@media (hover: hover) {
+  body[data-ds-dark-theme] ::-webkit-scrollbar-thumb:hover { background: var(--hp-cta); }
+}
+body[data-ds-dark-theme] ::-webkit-scrollbar-track { background: transparent; }
+/* Headings on every page */
+body[data-ds-dark-theme] h4,
+body[data-ds-dark-theme] h5 {
+  font-family: var(--dsw-font-family-brand);
+  font-weight: 500;
+  letter-spacing: -.01em;
+  color: var(--hp-ink);
+}
+
+/* Hero heading exact: Hyperpipe: DeepSeek-Native SuperAgent Harness. */
+body[data-ds-dark-theme] [class*="_titleGroup"] > span:first-child {
+  font-size: clamp(26px, 4.2vw, 44px);
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+  max-width: min(92vw, 880px);
+}
+body[data-ds-dark-theme] [class*="_titleGroup"] em {
+  color: var(--hp-accent);
+  font-style: italic;
+  text-shadow: 0 0 30px rgba(106,169,233,.45);
+}
+body[data-ds-dark-theme] [class*="_headline"] { padding-top: 18px; }
+
+/* Hero takeover (Carlos): title twice as big + glowing, pushed high, blue
+ * light washes filling the blank field around it. The washes live on the
+ * hero root itself — body backgrounds hide behind the root's solid fill. */
+body[data-ds-dark-theme] [data-phase='hero'],
+body[data-ds-dark-theme] [data-content-phase='hero'] {
+  background:
+    radial-gradient(980px 560px at 50% 26%, rgba(37, 99, 173, 0.34), transparent 65%),
+    radial-gradient(720px 520px at 88% 8%, rgba(106, 169, 233, 0.18), transparent 60%),
+    radial-gradient(840px 620px at 8% 92%, rgba(29, 78, 137, 0.26), transparent 62%),
+    radial-gradient(760px 540px at 92% 88%, rgba(37, 99, 173, 0.15), transparent 60%),
+    var(--dsw-alias-bg-base) !important;
+}
+/* Push the centered hero stack up toward the top of the field. */
+body[data-ds-dark-theme] [data-phase='hero'] [class*="_scrollBody"],
+body[data-ds-dark-theme] [data-content-phase='hero'] [class*="_scrollBody"] {
+  justify-content: flex-start !important;
+  padding-top: 5vh;
+}
+/* Twice as big, glowing. */
+body[data-ds-dark-theme] [class*="_titleGroup"] > span:first-child {
+  font-size: clamp(48px, 5.2vw, 84px) !important;
+  line-height: 1.04 !important;
+  max-width: 100% !important;
+  text-shadow:
+    0 0 24px rgba(106, 169, 233, 0.55),
+    0 0 64px rgba(37, 99, 173, 0.45),
+    0 0 128px rgba(29, 78, 137, 0.35) !important;
+}
+body[data-ds-dark-theme] [class*="_titleGroup"] em {
+  /* Same size as the rest of the heading (Carlos): Newsreader italic caps
+   * read optically larger, so a hair under 1em lands cap-height-equal with
+   * the roman words; weight/spacing match, glow softened to heading level. */
+  font-size: 0.94em !important;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  vertical-align: baseline;
+  text-shadow:
+    0 0 24px rgba(106, 169, 233, 0.55),
+    0 0 64px rgba(37, 99, 173, 0.45) !important;
+}
+/* Blue halo of light breathing behind the headline. */
+body[data-ds-dark-theme] [class*="_headline"] {
+  position: relative;
+  isolation: isolate;
+}
+body[data-ds-dark-theme] [class*="_headline"]::before {
+  content: '';
+  position: absolute;
+  inset: -70% -25%;
+  background: radial-gradient(closest-side, rgba(37, 99, 173, 0.42), rgba(106, 169, 233, 0.16) 55%, transparent 75%);
+  filter: blur(6px);
+  z-index: -1;
+  pointer-events: none;
+  animation: hp-hero-halo 5s ease-in-out infinite alternate;
+}
+@keyframes hp-hero-halo {
+  from { opacity: 0.55; }
+  to { opacity: 0.95; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-ds-dark-theme] [class*="_headline"]::before { animation: none; }
+}
+/* The mark scales with the title; the badge keeps pace. */
+body[data-ds-dark-theme] svg[class*="_fish"] {
+  width: 68px !important;
+  height: auto !important;
+}
+body[data-ds-dark-theme] [class*="_previewBadge"] {
+  font-size: 15px !important;
+  padding: 3px 12px 2px !important;
+}
+/* Hero split: title pinned high, chat box pinned to the bottom. The seat
+ * and stack grow to the full column height; the workspace row's auto top
+ * margin pushes the composer group (row + dock + input card) to the foot,
+ * above the stack's own 32px bottom padding. */
+body[data-ds-dark-theme] [data-phase='hero'] [class*="_composerSeat"],
+body[data-ds-dark-theme] [data-content-phase='hero'] [class*="_composerSeat"] {
+  flex: 1 0 auto !important;
+}
+body[data-ds-dark-theme] [data-phase='hero'] [class*="_composerHero"],
+body[data-ds-dark-theme] [data-content-phase='hero'] [class*="_composerHero"] {
+  flex: 1 0 auto !important;
+}
+/* Full-height stack would stretch the hero shell (height: 100%) and
+ * re-center the title mid-field — keep it content-sized at the top. */
+body[data-ds-dark-theme] [class*="_composerHero"] > [class*="_root"]:has([class*="_headline"]) {
+  height: auto !important;
+}
+body[data-ds-dark-theme] [class*="_heroWorkspaceRow"] {
+  margin-top: auto !important;
+}
+
+/* ── Chat window: blue accents that stay readable; body text keeps the cream ink. ── */
+/* Transcript field: the hero's blue light washes, scoped to the chat column. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] {
+  background-image:
+    radial-gradient(900px 520px at 85% -6%, rgba(37, 99, 173, 0.16), transparent 62%),
+    radial-gradient(760px 480px at 8% 104%, rgba(29, 78, 137, 0.14), transparent 60%);
+}
+
+/* User message bubble: CTA blue gradient with a soft blue glow. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_userStack"] > * {
+  background: linear-gradient(135deg, var(--hp-cta-hover), var(--hp-cta)) !important;
+  border: 1px solid rgba(156, 200, 245, 0.35) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 28px -12px rgba(37, 99, 173, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Assistant prose: keep the ink color; only headings and links take the accent. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_root"] h1,
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_root"] h2,
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_root"] h3 {
+  color: var(--hp-accent-strong);
+  font-family: var(--dsw-font-family-brand);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_root"] a {
+  color: var(--hp-accent);
+  text-decoration-color: rgba(106, 169, 233, 0.45);
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_root"] a:hover {
+  color: var(--hp-accent-strong);
+}
+
+/* Inline code: a small green chip, so code reads as its own thing. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_root"] :not(pre) > code {
+  color: #9be3b8;
+  background: rgba(78, 201, 140, 0.10);
+  border: 1px solid rgba(78, 201, 140, 0.22);
+  border-radius: 6px;
+  padding: 0 5px;
+}
+
+/* Blockquotes: blue rail, muted text. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_root"] blockquote {
+  border-left: 2px solid var(--hp-accent);
+  color: var(--hp-muted-fg);
+  background: rgba(106, 169, 233, 0.05);
+}
+
+/* Reasoning rows: blue rail, muted text. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_reasoning"] {
+  color: var(--hp-muted-fg);
+  border-left: 2px solid rgba(106, 169, 233, 0.35);
+}
+
+/* Running indicator glows blue (off under reduced motion). */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_runningIcon"] {
+  color: var(--hp-accent);
+  filter: drop-shadow(0 0 6px rgba(106, 169, 233, 0.6));
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_runningIcon"] { filter: none; }
+}
+
+/* ── Buttons in the conversation column: the architecture card's language. ── */
+/* Standard buttons: dark panel fill, hairline blue edge, glow on hover. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] button:not([class*="_primary"]):not([class*="_send"]):not([role="tab"]) {
+  background: linear-gradient(180deg, #211f1b 0%, #181714 100%);
+  border: 1px solid rgba(106, 169, 233, 0.20);
+  border-radius: 10px;
+  color: var(--hp-text-soft);
+  box-shadow: inset 0 1px 0 rgba(156, 200, 245, 0.08);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+@media (hover: hover) {
+  body[data-ds-dark-theme] [data-conversation-region="chat"] button:not([class*="_primary"]):not([class*="_send"]):not([role="tab"]):not(:disabled):hover {
+    border-color: rgba(106, 169, 233, 0.55);
+    box-shadow: 0 0 0 1px rgba(106, 169, 233, 0.10), 0 8px 22px -12px rgba(37, 99, 173, 0.75), inset 0 1px 0 rgba(156, 200, 245, 0.14);
+    color: var(--hp-ink);
+  }
+}
+
+/* Segmented tabs (Research / Code & Sandbox / IM Bot): solid blue pill when active. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [role="tablist"] {
+  background: #1b1b18;
+  border: 1px solid rgba(106, 169, 233, 0.22);
+  border-radius: 999px;
+  padding: 3px;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] [role="tab"] {
+  color: var(--hp-muted-fg);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] [role="tab"][aria-selected="true"] {
+  background: linear-gradient(135deg, var(--hp-cta-hover), var(--hp-cta)) !important;
+  color: #ffffff !important;
+  border-color: rgba(156, 200, 245, 0.40);
+  box-shadow: 0 6px 18px -8px rgba(37, 99, 173, 0.80), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Primary and send buttons: solid CTA with a blue glow and a light top edge. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] button[class*="_primary"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] button[class*="_send"] {
+  background: linear-gradient(135deg, var(--hp-cta-hover), var(--hp-cta)) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(156, 200, 245, 0.40) !important;
+  box-shadow: 0 6px 18px -6px rgba(37, 99, 173, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Icon-only buttons: a small tile with a blue-tinted fill, like the architecture icons. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] button:not(:has(span, [class*="_label"])):has(> svg:only-child),
+body[data-ds-dark-theme] [data-conversation-region="chat"] button:has(> img:only-child) {
+  background: radial-gradient(circle at 50% 35%, rgba(106, 169, 233, 0.20), rgba(27, 27, 24, 0.96) 70%);
+  border: 1px solid rgba(106, 169, 233, 0.30);
+}
+
+/* Blue status dot, as on the architecture card. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_statusDot"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_dot"] {
+  background: var(--hp-accent);
+  box-shadow: 0 0 8px rgba(106, 169, 233, 0.9);
+}
+
+/* ── Blue glowing outline on every enabled button (sidebar, header, conversation). ── */
+body[data-ds-dark-theme] button:not(:disabled) {
+  border-color: rgba(106, 169, 233, 0.55) !important;
+  box-shadow:
+    0 0 0 1px rgba(106, 169, 233, 0.22),
+    0 0 14px -3px rgba(106, 169, 233, 0.60),
+    inset 0 1px 0 rgba(156, 200, 245, 0.12) !important;
+}
+body[data-ds-dark-theme] button:not(:disabled):hover {
+  border-color: rgba(156, 200, 245, 0.85) !important;
+  box-shadow:
+    0 0 0 1px rgba(106, 169, 233, 0.40),
+    0 0 20px -2px rgba(106, 169, 233, 0.80),
+    inset 0 1px 0 rgba(156, 200, 245, 0.18) !important;
+}
+
+/* ── Carlos 2026-12-15: MORE blue highlight/glow on every square/rectangular
+ * surface, especially inside the chat window. Renderings/cards get an outer
+ * glow; the chat window/composer (barely visible before) is highlighted
+ * like the in-chat cards. Shadow/border-color only — no layout shift. ── */
+/* Chat column itself: blue frame + inner glow so the window reads clearly. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] {
+  box-shadow:
+    inset 0 0 0 1px rgba(106, 169, 233, 0.38),
+    inset 0 0 42px -12px rgba(37, 99, 173, 0.55) !important;
+}
+/* Composer / chat box (docked + hero): strong blue edge, outer glow ring. */
+body[data-ds-dark-theme] [class*="_composerStack"]:not([class*="_composerHero"]),
+body[data-ds-dark-theme] [class*="_composerHero"] [class*="_card"] {
+  border: 1px solid rgba(106, 169, 233, 0.78) !important;
+  box-shadow:
+    0 0 0 1px rgba(106, 169, 233, 0.30),
+    0 0 26px -4px rgba(106, 169, 233, 0.65),
+    0 22px 54px -20px rgba(37, 99, 173, 0.85),
+    inset 0 1px 0 rgba(156, 200, 245, 0.22) !important;
+}
+body[data-ds-dark-theme] [class*="_composerStack"]:not([class*="_composerHero"]):focus-within,
+body[data-ds-dark-theme] [class*="_composerHero"]:focus-within [class*="_card"] {
+  border-color: rgba(156, 200, 245, 0.95) !important;
+  box-shadow:
+    0 0 0 2px rgba(106, 169, 233, 0.38),
+    0 0 36px -4px rgba(106, 169, 233, 0.85),
+    0 26px 62px -18px rgba(37, 99, 173, 0.95),
+    inset 0 1px 0 rgba(156, 200, 245, 0.28) !important;
+}
+/* In-chat rectangular renderings/cards: blue edge + outer glow. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_card"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_panel"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_artifact"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_tool"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_bubble"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_render"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_preview"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] details,
+body[data-ds-dark-theme] [data-conversation-region="chat"] pre,
+body[data-ds-dark-theme] [data-conversation-region="chat"] table,
+body[data-ds-dark-theme] [data-conversation-region="chat"] blockquote,
+body[data-ds-dark-theme] [data-conversation-region="chat"] iframe {
+  border-color: rgba(106, 169, 233, 0.55) !important;
+  box-shadow:
+    0 0 0 1px rgba(106, 169, 233, 0.18),
+    0 0 20px -6px rgba(106, 169, 233, 0.60),
+    0 14px 36px -18px rgba(37, 99, 173, 0.75),
+    inset 0 1px 0 rgba(156, 200, 245, 0.12) !important;
+}
+/* Media renderings inside chat glow from the outside too. */
+body[data-ds-dark-theme] [data-conversation-region="chat"] img,
+body[data-ds-dark-theme] [data-conversation-region="chat"] video,
+body[data-ds-dark-theme] [data-conversation-region="chat"] canvas {
+  box-shadow:
+    0 0 0 1px rgba(106, 169, 233, 0.45),
+    0 0 24px -6px rgba(106, 169, 233, 0.65) !important;
+}
+/* Everywhere else rectangular: panels/modals/menus/inputs/rows stronger. */
+body[data-ds-dark-theme] [class*="_panelEntry"],
+body[data-ds-dark-theme] [class*="_modal"],
+body[data-ds-dark-theme] [class*="_dialog"],
+body[data-ds-dark-theme] [class*="_settingsCard"],
+body[data-ds-dark-theme] [class*="_settingsGroup"],
+body[data-ds-dark-theme] [role="menu"],
+body[data-ds-dark-theme] [role="dialog"],
+body[data-ds-dark-theme] [role="listbox"],
+body[data-ds-dark-theme] input,
+body[data-ds-dark-theme] select,
+body[data-ds-dark-theme] textarea {
+  border-color: rgba(106, 169, 233, 0.50) !important;
+  box-shadow:
+    0 0 0 1px rgba(106, 169, 233, 0.16),
+    0 0 18px -6px rgba(106, 169, 233, 0.55),
+    inset 0 1px 0 rgba(156, 200, 245, 0.10) !important;
+}
+@media (hover: hover) {
+  body[data-ds-dark-theme] [class*="_panelEntry"]:hover,
+  body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_card"]:hover {
+    border-color: rgba(156, 200, 245, 0.85) !important;
+    box-shadow:
+      0 0 0 1px rgba(106, 169, 233, 0.35),
+      0 0 28px -4px rgba(106, 169, 233, 0.80),
+      inset 0 1px 0 rgba(156, 200, 245, 0.18) !important;
+  }
+}
+
+/* ── Carlos 2026-12-15 (2nd pass): glow must COME OUT. 1px/soft halo read as
+ * nothing on his screen (and stale-index caching hid the bundle entirely).
+ * Bright 2px outline + hard ring + wide halo on composer (docked stack,
+ * hero card, inner input card), chat column frame, in-chat cards/renderings. ── */
+body[data-ds-dark-theme] [data-conversation-region="composer"] [class*="_composerStack"],
+body[data-ds-dark-theme] [class*="_composerHero"] [class*="_card"],
+body[data-ds-dark-theme] [data-conversation-region="composer"] [class*="_card"] {
+  border: 2px solid #9cc8f5 !important;
+  outline: 1px solid rgba(106, 169, 233, 0.85) !important;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px rgba(106, 169, 233, 0.55),
+    0 0 38px 4px rgba(106, 169, 233, 0.85),
+    0 0 96px -6px rgba(37, 99, 173, 0.95),
+    inset 0 1px 0 rgba(156, 200, 245, 0.35) !important;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] {
+  box-shadow:
+    inset 0 0 0 2px rgba(106, 169, 233, 0.65),
+    inset 0 0 64px -8px rgba(37, 99, 173, 0.75) !important;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_card"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_panel"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_artifact"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_tool"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_bubble"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_render"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_preview"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] details,
+body[data-ds-dark-theme] [data-conversation-region="chat"] pre,
+body[data-ds-dark-theme] [data-conversation-region="chat"] table,
+body[data-ds-dark-theme] [data-conversation-region="chat"] blockquote,
+body[data-ds-dark-theme] [data-conversation-region="chat"] iframe,
+body[data-ds-dark-theme] [data-conversation-region="chat"] img,
+body[data-ds-dark-theme] [data-conversation-region="chat"] video,
+body[data-ds-dark-theme] [data-conversation-region="chat"] canvas {
+  border-color: #9cc8f5 !important;
+  outline: 1px solid rgba(106, 169, 233, 0.70) !important;
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 1px rgba(106, 169, 233, 0.45),
+    0 0 34px 2px rgba(106, 169, 233, 0.75),
+    0 18px 44px -16px rgba(37, 99, 173, 0.90),
+    inset 0 1px 0 rgba(156, 200, 245, 0.25) !important;
+}
+
+/* ── Carlos 2026-12-15: chat text like a TERMINAL. Monospace everywhere in
+ * chat + composer, syntax colors: user=green, assistant=cream, headings=
+ * amber/blue, links=cyan, code/tool=amber/green. Glow/theme untouched. ── */
+body[data-ds-dark-theme] [data-conversation-region="chat"],
+body[data-ds-dark-theme] [data-conversation-region="chat"] p,
+body[data-ds-dark-theme] [data-conversation-region="chat"] li,
+body[data-ds-dark-theme] [data-conversation-region="chat"] td,
+body[data-ds-dark-theme] [data-conversation-region="chat"] th,
+body[data-ds-dark-theme] [data-conversation-region="chat"] blockquote,
+body[data-ds-dark-theme] [data-conversation-region="composer"] textarea,
+body[data-ds-dark-theme] [data-conversation-region="composer"] [contenteditable] {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  letter-spacing: 0.01em;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] { color: #d8e6c3; line-height: 1.65; }
+body[data-ds-dark-theme] [data-conversation-region="chat"] [data-message-bubble] {
+  color: #7ee787 !important;
+  text-shadow: 0 0 8px rgba(126, 231, 135, 0.35);
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] h1,
+body[data-ds-dark-theme] [data-conversation-region="chat"] h2 { color: #ffb86b !important; text-shadow: 0 0 10px rgba(255,184,107,.35); }
+body[data-ds-dark-theme] [data-conversation-region="chat"] h3,
+body[data-ds-dark-theme] [data-conversation-region="chat"] h4,
+body[data-ds-dark-theme] [data-conversation-region="chat"] h5,
+body[data-ds-dark-theme] [data-conversation-region="chat"] h6 { color: #79c0ff !important; }
+body[data-ds-dark-theme] [data-conversation-region="chat"] a { color: #56d4dd !important; text-decoration: underline dotted; }
+body[data-ds-dark-theme] [data-conversation-region="chat"] strong { color: #f2cc60 !important; }
+body[data-ds-dark-theme] [data-conversation-region="chat"] em { color: #d2a8ff !important; }
+body[data-ds-dark-theme] [data-conversation-region="chat"] code {
+  color: #ffa657 !important; background: rgba(255,166,87,.10) !important;
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] pre {
+  color: #a5d6a7 !important; background: #0a0f0a !important;
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] blockquote { color: #8b949e !important; border-left: 3px solid #3fb950 !important; }
+body[data-ds-dark-theme] [data-conversation-region="chat"] th { color: #79c0ff !important; }
+body[data-ds-dark-theme] [data-conversation-region="chat"] [class*="_tool"] { color: #e3b341 !important; }
+body[data-ds-dark-theme] [data-conversation-region="chat"] ::selection { background: rgba(63,185,80,.45); color: #ffffff; }
+body[data-ds-dark-theme] [data-conversation-region="composer"] textarea,
+body[data-ds-dark-theme] [data-conversation-region="composer"] [contenteditable] {
+  color: #7ee787 !important; caret-color: #3fb950 !important;
+}
+body[data-ds-dark-theme] [data-conversation-region="chat"] *:not(svg):not(path) {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+}
+/* Hero heading stays serif/beautiful — terminal is chat text only. */
+body[data-ds-dark-theme] [class*="_titleGroup"],
+body[data-ds-dark-theme] [class*="_titleGroup"] * {
+  font-family: var(--dsw-font-family-brand) !important;
+}
+body[data-ds-dark-theme] [class*="_titleGroup"] em { color: var(--hp-accent) !important; font-style: italic; }

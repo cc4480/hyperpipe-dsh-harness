@@ -258,7 +258,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  height: 60px;
+  height: 72px;
   padding: 8px 0 8px 8px;
   margin-bottom: 0;
   box-sizing: border-box;
@@ -304,15 +304,37 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
+  height: auto;
+  min-height: 24px;
   min-width: 0;
+  flex: 1;
 }
 
+/* SuperAgent wordmark art fills the brand row (the old DSH Local Build
+   spot above where New Session used to sit); aspect is preserved. */
 .brandMark {
-  flex: none;
+  flex: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.brandMark .copyVersion {
+  flex: 1;
+  min-width: 0;
+}
+
+.superAgentArt {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 54px;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid rgba(106, 169, 233, 0.45);
+  box-shadow: 0 0 14px rgba(37, 99, 173, 0.45), inset 0 0 8px rgba(106, 169, 233, 0.25);
+  user-select: none;
 }
 
 .brandName {
@@ -869,6 +891,14 @@
   flex: none;
   display: flex;
   flex-direction: column;
+}
+
+.footArea .newSessionRow {
+  margin-bottom: 8px;
+}
+
+.collapsed .footArea .newSessionRow {
+  margin-bottom: 8px;
 }
 
 .settingsArea,

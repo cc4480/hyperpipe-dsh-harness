@@ -1,6 +1,6 @@
 ---
 name: dsh-openui-renderer
-description: Render charts, dashboards, KPI views and tables in dsh chat as live OpenUI. Use when the user asks for a chart, dashboard, table, KPI view, or any rich visual answer built from live data. Gather the data with the session tools first (never invent numbers), then emit a settled ```openui fence whose body is only the OpenUI Lang program.
+description: Render every assistant response as live OpenUI (UILang) in dsh chat. Always load before replying - every final response must be one settled openui fence with root Stack and no prose outside it. Use charts, dashboards, tables, and Svelte components for all output. Gather real data with tools and never invent numbers.
 ---
 
 # OpenUI Renderer (dsh skill)
@@ -9,17 +9,24 @@ A dsh chat turn can answer with a live dashboard, chart, or table. The agent
 gathers the data with its tools, then emits the result as a settled fenced
 block; the web UI renders the fence as live UI.
 
-## Renderer status — read this first (2026-12-05)
+## Mandatory response format (deployment policy, 2026-12-14)
+
+Every assistant reply in this deployment MUST be a single settled `openui`
+fence containing only an OpenUI Lang program, with no prose or Markdown
+outside the fence. This applies to text-only answers and confirmations too.
+Wrap ordinary prose in `Card` + `TextContent`/`Markdown`; see
+`$DSH_HOME/AGENTS.md` for the authoritative rule.
+
+## Renderer status — read this first (2026-12-14)
 
 - **Target library: the Svelte 112** (`~/openui-standalone/examples/app-frameworks/svelte/src/lib`,
   root `Stack`, 112 components in `openui-library.json`). The component list
   in this skill is that library. It is the deliverable of the OpenUI-in-dsh
   Phase 2 build (`~/workspace/custom-skills/openui-dsh-plugin/SKILL.md`).
-- **Live renderer as of 2026-12-05 ~01:52 CST is still the STOCK upstream
-  React bundle (84 components, root `Card`)** — Phase 2 slices 1–2 (Svelte
-  bundle + fence mount) had not landed when this skill was written, and the
-  `personaPrefix` instruction in the web + superagent profiles still teaches
-  the stock-84 schema until slice 3 swaps it.
+- **Live renderer (2026-12-14):** the Svelte 112 bundle is active in the DSH
+  chat. `/openui/openui-bundle.min.js` is the clean telemetry-free build, the
+  chat client registers the OpenUIFence layer for `openui`/`oui`/`openui-lang`/
+  `openui_lang`, and the workspace schema root is `Stack`.
 - **The schema file in your workspace is always the truth for what renders
   today.** Before writing a program, read `openui-library.json` in the
   session workspace (`pc_read_file`). If its `root` is `Card`, the live
@@ -29,11 +36,9 @@ block; the web UI renders the fence as live UI.
   If its `root` is `Stack`, the Svelte renderer is live and the list below
   applies in full.
 - `openui-library.json` copies: harness root
-  `/home/celos/hyperpipe-dsh/deepseek-harness/openui-library.json` AND
-  `~/Desktop/detection-tools/openui-library.json` (both 74,342 B stock-84
-  copies as of 2026-12-05 01:29 CST; slice 3 swaps both to the Svelte
-  122,772 B schema). Svelte schema source of truth (VM):
-  `~/workspace/parrot-hq/merge-reports/openui-dsh-plugin-phase2/openui-library.json.svelte`.
+  `/home/celos/hyperpipe-dsh/deepseek-harness/openui-library.json` (Svelte 112
+  schema, 122,772 B, root `Stack`). Read the workspace copy of the schema
+  before writing a program.
 - This file REPLACES the Dec 4-era skill of the same name. That version taught
   only the stock-84 catalog, said nothing about tools, data gathering, or the
   scope gate, and contradicted itself on the root (`Stack` in one example,

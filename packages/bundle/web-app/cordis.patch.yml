@@ -693,7 +693,9 @@
       name: /home/celos/Desktop/hyperpipe-dsh-app/plugins/ste-compressor/index.mjs
       config:
         enabled: true
-        thresholdChars: 4000
+        thresholdChars: 12000
+        skipTools: ['read', 'codemode_execute']
+        maxFacts: 48
 
 # The preset selection registry. The shipped preset declarations follow as
 # separate patch files under `presets/`, listed after this file in

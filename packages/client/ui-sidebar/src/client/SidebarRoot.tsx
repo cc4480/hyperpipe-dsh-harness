@@ -33,6 +33,7 @@ import type {
 } from './contract/slots.ts'
 import { FIXED_PANEL_ID } from './panel-pins.ts'
 import { createScrollHandoff } from './scroll-handoff.ts'
+import superAgentArt from './assets/superagent.webp'
 import css from './SidebarRoot.module.css'
 
 /** Wide-content unmount delay; matches the 150ms wide-content fade-out. */
@@ -311,22 +312,15 @@ export function SidebarRoot({
               <span className={css.brandMark}>
                 {renderSlot('sidebar.brand.mark', { size: 24 }, {
                   fallback: buildVersion === undefined
-                    ? <FishLogo size={24} />
-                    : <span className={css.copyVersion} data-copy-version onClick={copyVersion(buildVersion)}><FishLogo size={24} /></span>,
-                })}
-              </span>
-              <span className={css.brandName}>
-                {renderSlot('sidebar.brand.name', {}, {
-                  fallback: buildVersion === undefined
-                    ? <span className={css.fallbackBrandName}>{t('brand.localBuild')}</span>
+                    ? <img className={css.superAgentArt} src={superAgentArt} alt="SuperAgent" draggable={false} />
                     : (
-                      <span className={clsx(css.localBuildBrand, css.copyVersion)} data-copy-version onClick={copyVersion(buildVersion)}>
-                        <span className={css.localBuildTitle}>{t('brand.localBuild')}</span>
-                        <span className={css.buildVersion}>{buildVersion}</span>
+                      <span className={css.copyVersion} data-copy-version onClick={copyVersion(buildVersion)}>
+                        <img className={css.superAgentArt} src={superAgentArt} alt="SuperAgent" draggable={false} />
                       </span>
                     ),
                 })}
               </span>
+              {renderSlot('sidebar.brand.name', {}, { fallback: null })}
             </span>
           )
           return darwinDesktop || !canStartSession
@@ -348,35 +342,6 @@ export function SidebarRoot({
         })()}
         {!darwinDesktop && toggle}
       </div>
-
-      {/* The label fades before the hover/focus shortcut, including on translucent backgrounds. */}
-      {canStartSession && (
-        <div className={css.newSessionRow}>
-          {renderSlot('sidebar.session.action', { wide }, {
-            children: (
-              <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500} side={captionTooltipSide} disabled={wide}>
-                <button
-                  type="button"
-                  className={css.newSession}
-                  aria-label={t('session.new.label')}
-                  aria-keyshortcuts={newShortcut?.aria}
-                  onClick={openNewSession}
-                >
-                  <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>
-                    {wide
-                      ? <IconNewChatOutlineMedium size={14} />
-                      : <IconNewChatOutlineRegular size={windowsTitlebar ? 16 : 18} />}
-                    {wide && <span className={clsx(css.newSessionLabel, css.wide)}>{t('session.new')}</span>}
-                  </span></span>
-                  {wide && newShortcut !== undefined && newShortcut.keys.length > 0 && <span className={css.newSessionShortcut} aria-hidden="true">
-                    <ShortcutKeys keys={newShortcut.keys} />
-                  </span>}
-                </button>
-              </Tooltip>
-            ),
-          })}
-        </div>
-      )}
 
       <div className={css.scrollRegion}>
         <div
@@ -437,6 +402,35 @@ export function SidebarRoot({
 
       {/* Footer actions stack above Settings in both sidebar widths. */}
       <div className={css.footArea}>
+        {/* The label fades before the hover/focus shortcut, including on translucent backgrounds. */}
+        {canStartSession && (
+          <div className={css.newSessionRow}>
+            {renderSlot('sidebar.session.action', { wide }, {
+              children: (
+                <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500} side={captionTooltipSide} disabled={wide}>
+                  <button
+                    type="button"
+                    className={css.newSession}
+                    aria-label={t('session.new.label')}
+                    aria-keyshortcuts={newShortcut?.aria}
+                    onClick={openNewSession}
+                  >
+                    <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>
+                      {wide
+                        ? <IconNewChatOutlineMedium size={14} />
+                        : <IconNewChatOutlineRegular size={windowsTitlebar ? 16 : 18} />}
+                      {wide && <span className={clsx(css.newSessionLabel, css.wide)}>{t('session.new')}</span>}
+                    </span></span>
+                    {wide && newShortcut !== undefined && newShortcut.keys.length > 0 && <span className={css.newSessionShortcut} aria-hidden="true">
+                      <ShortcutKeys keys={newShortcut.keys} />
+                    </span>}
+                  </button>
+                </Tooltip>
+              ),
+            })}
+          </div>
+        )}
+
         <div className={css.footerActions}>
           {renderSlot('sidebar.footer.action', { wide })}
         </div>
