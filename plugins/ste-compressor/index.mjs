@@ -27,14 +27,14 @@ export const inject = ['tools', 'sessions']
 
 const DEFAULTS = {
   enabled: true,
-  thresholdChars: 4000,
+  thresholdChars: 12000, // STE-lite (Carlos 2026-12-12): middle ground
   maxTokensPerCall: 400,
   maxOutputTokens: 300,
   slotContextTokens: 8192,
   outputReserveTokens: 300,
-  skipTools: ['read'],
+  skipTools: ['read', 'codemode_execute'], // STE-lite: never compress code-mode results
   appendNumbers: true,
-  maxFacts: 24,
+  maxFacts: 48,
   maxFactChars: 6000,
   spillDir: '/home/celos/Desktop/hyperpipe-dsh-app/vault/logs/ste-originals',
   vaultSessionsDir: '/home/celos/Desktop/hyperpipe-dsh-app/vault/sessions',
